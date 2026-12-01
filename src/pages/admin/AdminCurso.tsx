@@ -2,12 +2,30 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Campo, Cargando, Vacio, useDatos } from '@/components/ui';
-import { cn, fechaCorta } from '@/lib/util';
+import { Aviso, Campo, Cargando, Pestanas, Vacio, useDatos } from '@/components/ui';
+import { Aro, FondoTecnico } from '@/components/efectos';
+import { cn, fechaCorta, precioTexto } from '@/lib/util';
+import { Persona, Tabla } from './Admin';
+
+/** Bloque del formulario: ícono, título y contenido en una tarjeta amplia. */
+function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Award; titulo: string; bajada?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-foreground/10 bg-card p-6 shadow-soft transition-shadow duration-500 focus-within:shadow-medium md:p-8">
+      <header className="mb-6 flex items-center gap-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent"><Icono className="h-5 w-5" /></span>
+        <div>
+          <h2 className="text-lg font-black leading-tight">{titulo}</h2>
+          {bajada && <p className="text-sm font-medium text-muted-foreground">{bajada}</p>}
+        </div>
+      </header>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
 
 interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; transcripcion: string; resumen: string }
 interface Modulo { id: string; titulo: string; clases: Clase[] }
@@ -19,9 +37,12 @@ interface Curso {
 }
 
 const Interruptor = ({ activo, alCambiar, children }: { activo: boolean; alCambiar: (v: boolean) => void; children: React.ReactNode }) => (
-  <label className="flex cursor-pointer items-start gap-3">
-    <input type="checkbox" className="mt-1 h-4 w-4 accent-[hsl(var(--accent))]" checked={activo} onChange={(e) => alCambiar(e.target.checked)} />
-    <span className="text-sm">{children}</span>
+  <label className={cn('flex cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-3.5 transition-all duration-300', activo ? 'border-accent/40 bg-accent/5' : 'border-foreground/10 hover:border-accent/30')}>
+    <input type="checkbox" className="peer sr-only" checked={activo} onChange={(e) => alCambiar(e.target.checked)} />
+    <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-accent/30', activo ? 'bg-accent' : 'bg-foreground/20')}>
+      <span className={cn('absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300', activo && 'translate-x-5')} />
+    </span>
+    <span className="text-sm font-bold">{children}</span>
   </label>
 );
 
@@ -70,8 +91,7 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
 
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); void guardar(curso.estado, 'guardar'); }} className="space-y-6">
-      <div className="tarjeta space-y-4 p-6">
-        <h2 className="font-bold">Presentación</h2>
+      <Seccion icono={FileText} titulo="Presentación" bajada="Lo que ve cualquiera en el catálogo y en la página del curso.">
         <Campo rotulo="Título"><input className="campo" required minLength={3} value={f.titulo} onChange={(e) => poner({ titulo: e.target.value })} /></Campo>
         <Campo rotulo="Dirección" ayuda={`El curso se abre en /cursos/${f.slug}. Si ya lo compartiste, cambiarla rompe los enlaces viejos.`}>
           <input className="campo font-mono" required value={f.slug} onChange={(e) => poner({ slug: e.target.value.toLowerCase() })} />
@@ -94,10 +114,9 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
         <Campo rotulo="Imagen de portada (opcional)" ayuda="Enlace https a una imagen horizontal (16:9). Sin imagen se usa una placa con el monograma del estudio.">
           <input className="campo" type="url" placeholder="https://…" value={f.portada_url} onChange={(e) => poner({ portada_url: e.target.value })} />
         </Campo>
-      </div>
+      </Seccion>
 
-      <div className="tarjeta space-y-4 p-6">
-        <h2 className="font-bold">Precio</h2>
+      <Seccion icono={BadgeDollarSign} titulo="Precio" bajada="Gratis, en pesos, en dólares o en ambas monedas.">
         <Interruptor activo={f.es_gratis} alCambiar={(v) => poner({ es_gratis: v })}>Curso gratuito <span className="text-muted-foreground">(igual exige crear una cuenta y confirmar el email)</span></Interruptor>
         {!f.es_gratis && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -109,10 +128,9 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
             </Campo>
           </div>
         )}
-      </div>
+      </Seccion>
 
-      <div className="tarjeta space-y-4 p-6">
-        <h2 className="font-bold">Certificado</h2>
+      <Seccion icono={Award} titulo="Certificado" bajada="Qué tiene que cumplir el alumno para recibirlo.">
         <Interruptor activo={f.requiere_examen} alCambiar={(v) => poner({ requiere_examen: v })}>
           Exigir examen final <span className="text-muted-foreground">(si no, el certificado se emite al completar todas las clases)</span>
         </Interruptor>
@@ -124,12 +142,13 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
             </Campo>
           </div>
         )}
-      </div>
+      </Seccion>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Barra de acciones siempre a mano */}
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-foreground/10 bg-card/90 p-3 shadow-strong backdrop-blur-xl">
         <button className="btn-primario" disabled={!!ocupado}>{ocupado === 'guardar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar cambios</button>
         {curso.estado === 'borrador'
-          ? <button type="button" className="btn-secundario" disabled={!!ocupado} onClick={() => guardar('publicado', 'publicar')}>{ocupado === 'publicar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar y publicar</button>
+          ? <button type="button" className="btn-acento" disabled={!!ocupado} onClick={() => guardar('publicado', 'publicar')}>{ocupado === 'publicar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar y publicar</button>
           : <button type="button" className="btn-secundario" disabled={!!ocupado} onClick={() => guardar('borrador', 'ocultar')}>Pasar a borrador</button>}
         <button type="button" className="btn-peligro ml-auto" onClick={borrar}><Trash2 className="h-4 w-4" /> Borrar curso</button>
       </div>
@@ -181,7 +200,7 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void guardar(); }} className="space-y-4 border-t bg-muted/30 p-4">
+    <form onSubmit={(e) => { e.preventDefault(); void guardar(); }} className="animate-fade-in space-y-5 border-t border-accent/20 px-5 py-6 md:px-8">
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
         <Campo rotulo="Título de la clase"><input className="campo" required value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Campo>
         <Campo rotulo="Duración (min)"><input className="campo" type="number" min={0} value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: Number(e.target.value) })} /></Campo>
@@ -259,9 +278,10 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
   return (
     <div className="space-y-4">
       {curso.modulos.map((m, mi) => (
-        <div key={m.id} className="tarjeta overflow-hidden">
-          <div className="flex items-center gap-1 border-b bg-muted/50 px-4 py-2.5">
-            <h2 className="flex-1 font-semibold">{mi + 1}. {m.titulo}</h2>
+        <div key={m.id} className="overflow-hidden rounded-3xl border border-foreground/10 bg-card shadow-soft transition-shadow duration-500 hover:shadow-medium">
+          <div className="flex items-center gap-1 border-b bg-foreground/[0.025] px-5 py-3.5">
+            <span className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-sm font-black text-white">{String(mi + 1).padStart(2, '0')}</span>
+            <h2 className="flex-1 font-black leading-tight">{m.titulo}<span className="block text-xs font-semibold text-muted-foreground">{m.clases.length} {m.clases.length === 1 ? 'clase' : 'clases'}</span></h2>
             <button className="btn-fantasma btn-chico" onClick={() => { const t = window.prompt('Título del módulo:', m.titulo); if (t?.trim()) void accion(() => api(`/admin/modulos/${m.id}`, { metodo: 'PATCH', body: { titulo: t.trim() } })); }}>Renombrar</button>
             <button className="btn-fantasma btn-chico" disabled={mi === 0} onClick={() => moverModulo(mi, -1)} aria-label="Subir módulo"><ArrowUp className="h-3.5 w-3.5" /></button>
             <button className="btn-fantasma btn-chico" disabled={mi === ultimoModulo} onClick={() => moverModulo(mi, 1)} aria-label="Bajar módulo"><ArrowDown className="h-3.5 w-3.5" /></button>
@@ -270,11 +290,11 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
           </div>
 
           {m.clases.map((cl, ci) => (
-            <div key={cl.id} className="border-b last:border-b-0">
-              <div className="flex items-center gap-1 px-4 py-2">
-                <button className="flex flex-1 items-center gap-2 py-1 text-left text-sm" onClick={() => setAbierta(abierta === cl.id ? null : cl.id)} aria-expanded={abierta === cl.id}>
-                  {abierta === cl.id ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-                  <span className="font-medium">{cl.titulo}</span>
+            <div key={cl.id} className={cn('border-b transition-colors duration-300', abierta === cl.id ? 'bg-accent/[0.04]' : 'hover:bg-foreground/[0.02]')}>
+              <div className="flex items-center gap-1 px-5 py-2.5">
+                <button className="flex flex-1 flex-wrap items-center gap-2 py-1.5 text-left text-sm" onClick={() => setAbierta(abierta === cl.id ? null : cl.id)} aria-expanded={abierta === cl.id}>
+                  {abierta === cl.id ? <ChevronDown className="h-4 w-4 shrink-0 text-accent" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                  <span className="font-bold">{cl.titulo}</span>
                   {!cl.youtube_id && <span className="insignia bg-amber-100 text-amber-900">sin video</span>}
                   {!cl.transcripcion && <span className="insignia bg-muted text-muted-foreground">sin transcripción</span>}
                 </button>
@@ -287,10 +307,14 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
             </div>
           ))}
 
-          <button className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-accent hover:bg-muted/50" onClick={() => nuevaClase(m)}><Plus className="h-4 w-4" /> Agregar clase</button>
+          <button className="group flex w-full items-center gap-3 px-5 py-4 text-sm font-bold text-accent transition-colors hover:bg-accent/5" onClick={() => nuevaClase(m)}>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 transition-all duration-300 group-hover:rotate-90 group-hover:bg-accent group-hover:text-white"><Plus className="h-4 w-4" /></span> Agregar clase
+          </button>
         </div>
       ))}
-      <button className="btn-secundario" onClick={nuevoModulo}><Plus className="h-4 w-4" /> Agregar módulo</button>
+      <button className="group flex w-full items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-foreground/15 py-5 text-sm font-bold text-muted-foreground transition-all duration-300 hover:border-accent/50 hover:bg-accent/5 hover:text-accent" onClick={nuevoModulo}>
+        <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" /> Agregar módulo
+      </button>
     </div>
   );
 }
@@ -307,7 +331,7 @@ function EditorPregunta({ inicial, alGuardar, alCancelar }: { inicial: Pregunta;
   const opcion = (i: number, valor: string) => setP({ ...p, opciones: p.opciones.map((o, j) => (j === i ? valor : o)) });
 
   return (
-    <form className="space-y-3 border-t bg-muted/30 p-4" onSubmit={async (e) => { e.preventDefault(); setOcupado(true); await alGuardar(p).finally(() => setOcupado(false)); }}>
+    <form className="animate-fade-in space-y-4 border-t border-accent/20 bg-accent/[0.04] px-5 py-6 md:px-8" onSubmit={async (e) => { e.preventDefault(); setOcupado(true); await alGuardar(p).finally(() => setOcupado(false)); }}>
       <Campo rotulo="Enunciado"><textarea className="campo" required value={p.enunciado} onChange={(e) => setP({ ...p, enunciado: e.target.value })} /></Campo>
       <fieldset>
         <legend className="rotulo">Opciones <span className="font-normal text-muted-foreground">(marcá la correcta)</span></legend>
@@ -385,23 +409,25 @@ function ExamenAdmin({ curso, recargar }: { curso: Curso; recargar: () => void }
       )}
 
       {capacidades.ia && (
-        <div className="tarjeta flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-          <div className="flex-1 text-sm">
-            <p className="font-semibold">Proponer preguntas con IA</p>
-            <p className="text-muted-foreground">Las arma a partir de las transcripciones, apuntes y resúmenes de las clases. Nada se agrega sin tu revisión.</p>
+        <div className="relative flex flex-col gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#01101e] via-[#12324a] to-[#3c7998] p-6 text-white shadow-medium sm:flex-row sm:items-center">
+          <div className="grilla-tec-oscura pointer-events-none absolute inset-0" aria-hidden />
+          <span className="cristal relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-accent-claro"><Sparkles className="h-6 w-6" /></span>
+          <div className="relative flex-1 text-sm">
+            <p className="text-base font-black">Proponer preguntas con IA</p>
+            <p className="font-medium text-white/70">Las arma a partir de las transcripciones, apuntes y resúmenes de las clases. Nada se agrega sin tu revisión.</p>
           </div>
-          <input type="number" min={1} max={20} className="campo w-20" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} aria-label="Cantidad de preguntas" />
-          <button className="btn-secundario shrink-0" onClick={generar} disabled={generando}>{generando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {generando ? 'Armando…' : 'Proponer'}</button>
+          <input type="number" min={1} max={20} className="campo relative w-20 border-white/20 bg-white/10 text-center text-white" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} aria-label="Cantidad de preguntas" />
+          <button className="btn-acento relative shrink-0" onClick={generar} disabled={generando}>{generando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {generando ? 'Armando…' : 'Proponer'}</button>
         </div>
       )}
 
       {propuestas.length > 0 && (
-        <div className="tarjeta border-accent/40 p-4">
-          <h2 className="font-bold">Propuestas de la IA</h2>
+        <div className="animate-fade-in-up rounded-3xl border-2 border-accent/40 bg-card p-6 shadow-medium">
+          <h2 className="text-lg font-black">Propuestas de la IA</h2>
           <p className="text-sm text-muted-foreground">Leelas con cuidado: desmarcá las que no sirvan. Después de sumarlas podés editarlas.</p>
           <div className="mt-3 space-y-3">
             {propuestas.map((p, i) => (
-              <label key={i} className="flex cursor-pointer gap-3 rounded-md border p-3">
+              <label key={i} className={cn('flex animate-fade-in-up cursor-pointer gap-3 rounded-2xl border-2 p-4 transition-all duration-300', p.elegida ? 'border-accent/40 bg-accent/5' : 'border-foreground/10 opacity-60')} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[hsl(var(--accent))]" checked={p.elegida} onChange={(e) => setPropuestas(propuestas.map((x, j) => (j === i ? { ...x, elegida: e.target.checked } : x)))} />
                 <div className="min-w-0 text-sm">
                   <p className="font-semibold">{p.enunciado}</p>
@@ -420,14 +446,15 @@ function ExamenAdmin({ curso, recargar }: { curso: Curso; recargar: () => void }
         </div>
       )}
 
-      <div className="tarjeta overflow-hidden">
-        {curso.preguntas.length === 0 && editando !== 'nueva' && <p className="p-6 text-center text-sm text-muted-foreground">Todavía no hay preguntas cargadas.</p>}
+      <div className="overflow-hidden rounded-3xl border border-foreground/10 bg-card shadow-soft">
+        {curso.preguntas.length === 0 && editando !== 'nueva' && <p className="p-10 text-center text-sm font-medium text-muted-foreground">Todavía no hay preguntas cargadas.</p>}
         {curso.preguntas.map((p, i) => (
-          <div key={p.id} className="border-b last:border-b-0">
-            <div className="flex items-start gap-3 px-4 py-3">
+          <div key={p.id} className="border-b transition-colors duration-300 last:border-b-0 hover:bg-foreground/[0.02]">
+            <div className="flex items-start gap-3 px-5 py-4">
+              <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black', p.activa ? 'bg-accent/10 text-accent' : 'bg-foreground/5 text-muted-foreground')}>{i + 1}</span>
               <div className={cn('min-w-0 flex-1 text-sm', !p.activa && 'opacity-50')}>
-                <p className="font-semibold">{i + 1}. {p.enunciado}</p>
-                <p className="mt-0.5 text-exito">✓ {p.opciones[p.correcta]}</p>
+                <p className="font-bold leading-snug">{p.enunciado}</p>
+                <p className="mt-1 font-medium text-exito">✓ {p.opciones[p.correcta]}</p>
               </div>
               <button className="btn-fantasma btn-chico" onClick={() => void guardar({ ...p, activa: !p.activa }, p.id)}>{p.activa ? 'Desactivar' : 'Activar'}</button>
               <button className="btn-fantasma btn-chico" onClick={() => setEditando(editando === p.id ? null : p.id!)}>Editar</button>
@@ -484,7 +511,7 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={inscribir} className="tarjeta flex flex-col gap-2 p-4 sm:flex-row sm:items-end">
+      <form onSubmit={inscribir} className="flex flex-col gap-3 rounded-3xl border border-foreground/10 bg-card p-6 shadow-soft sm:flex-row sm:items-end">
         <div className="flex-1">
           <Campo rotulo="Dar acceso sin pasar por el pago" ayuda="Para becas, invitados o pagos por transferencia. La persona ya tiene que tener cuenta.">
             <input className="campo" type="email" required placeholder="email@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -496,24 +523,22 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
       {error && <Aviso>{error}</Aviso>}
       {datos?.alumnos.length === 0 && <Vacio titulo="Este curso todavía no tiene alumnos" />}
       {datos?.alumnos.length > 0 && (
-        <div className="tarjeta overflow-x-auto">
-          <table className="tabla">
+        <Tabla>
             <thead><tr><th>Alumno</th><th>Ingresó por</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th><th></th></tr></thead>
             <tbody>
               {datos.alumnos.map((a: any) => (
                 <tr key={a.inscripcion_id} className={a.estado === 'activa' ? '' : 'opacity-50'}>
-                  <td><span className="font-semibold">{a.nombre} {a.apellido}</span><br /><span className="text-xs text-muted-foreground">{a.email}</span></td>
-                  <td>{ORIGEN[a.origen]}</td>
+                  <td><Persona nombre={a.nombre} apellido={a.apellido} email={a.email} /></td>
+                  <td><span className="insignia bg-foreground/5">{ORIGEN[a.origen]}</span></td>
                   <td className="whitespace-nowrap">{fechaCorta(a.created_at)}</td>
-                  <td className="whitespace-nowrap">{a.clases_vistas}/{totalClases}</td>
-                  <td>{a.mejor_nota ?? '—'}</td>
+                  <td><span className="flex items-center gap-2.5"><Aro valor={totalClases ? (a.clases_vistas / totalClases) * 100 : 0} tam={38} grosor={4}><span className="text-[10px]">{a.clases_vistas}/{totalClases}</span></Aro></span></td>
+                  <td className="font-bold">{a.mejor_nota ?? '—'}</td>
                   <td className="font-mono text-xs">{a.certificado ? <Link to={`/verificar/${a.certificado}`} className="hover:text-accent">{a.certificado}</Link> : '—'}</td>
                   <td className="text-right"><button className="btn-fantasma btn-chico" onClick={() => cambiarEstado(a)}>{a.estado === 'activa' ? 'Quitar acceso' : 'Devolver acceso'}</button></td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </Tabla>
       )}
     </div>
   );
@@ -541,33 +566,52 @@ export default function AdminCurso() {
   if (!datos) return <Cargando />;
   const curso = datos.curso;
 
+  const totalClases = curso.modulos.reduce((n, m) => n + m.clases.length, 0);
+  const publicado = curso.estado === 'publicado';
+
   return (
-    <div className="container max-w-5xl space-y-6 py-8">
-      <div>
-        <Link to="/admin" className="text-sm text-muted-foreground hover:text-foreground">← Administración</Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{curso.titulo}</h1>
-          <span className={cn('insignia', curso.estado === 'publicado' ? 'bg-exito/10 text-exito' : 'bg-muted text-muted-foreground')}>{curso.estado === 'publicado' ? 'Publicado' : 'Borrador'}</span>
-          <div className="ml-auto flex gap-2">
-            <Link to={`/cursos/${curso.slug}`} className="btn-secundario btn-chico"><ExternalLink className="h-3.5 w-3.5" /> Ver página</Link>
-            <Link to={`/aprender/${curso.slug}`} className="btn-secundario btn-chico"><ExternalLink className="h-3.5 w-3.5" /> Ver aula</Link>
+    <>
+      {/* Cabecera oscura con el curso que se está editando */}
+      <section className="relative -mt-24 overflow-hidden bg-navy-deep pb-20 pt-24 text-white">
+        <FondoTecnico />
+        <div className="container relative max-w-5xl py-8 md:py-10">
+          <Link to="/admin" className="inline-flex animate-fade-in-up items-center gap-1.5 text-sm font-bold text-white/55 transition-colors hover:text-white"><ArrowLeft className="h-4 w-4" /> Administración</Link>
+          <div className="mt-5 flex animate-fade-in-up flex-wrap items-center gap-2 retardo-1">
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest', publicado ? 'bg-emerald-400 text-emerald-950' : 'bg-white/90 text-navy-deep')}>
+              <span className={cn('h-1.5 w-1.5 rounded-full', publicado ? 'animate-pulse bg-emerald-900' : 'bg-navy-deep/40')} />
+              {publicado ? 'Publicado' : 'Borrador'}
+            </span>
+            <span className="cristal rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white/85">{precioTexto(curso) || 'Sin precio'}</span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <h1 className="max-w-3xl animate-fade-in-up text-3xl font-black leading-tight retardo-1 md:text-4xl">{curso.titulo}</h1>
+            <div className="flex animate-fade-in-up gap-2 retardo-2">
+              <Link to={`/cursos/${curso.slug}`} className="btn-cristal btn-chico"><ExternalLink className="h-3.5 w-3.5" /> Ver página</Link>
+              <Link to={`/aprender/${curso.slug}`} className="btn-cristal btn-chico"><MonitorPlay className="h-3.5 w-3.5" /> Ver aula</Link>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="flex gap-1 overflow-x-auto border-b" role="tablist">
-        {PESTANAS.map((p) => (
-          <button key={p.id} role="tab" aria-selected={p.id === pestana} onClick={() => setPestana(p.id)}
-            className={cn('-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold', p.id === pestana ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-            {p.texto}
-          </button>
-        ))}
+      <div className="container relative -mt-12 max-w-5xl space-y-7 pb-16">
+        <Pestanas
+          className="animate-fade-in-up rounded-2xl retardo-2 [&>div]:bg-card [&>div]:shadow-strong"
+          opciones={[
+            { id: 'datos', texto: 'Datos', icono: Settings2 },
+            { id: 'temario', texto: 'Temario', icono: ListVideo, cuenta: totalClases },
+            { id: 'examen', texto: 'Examen', icono: ClipboardCheck, cuenta: curso.preguntas.length },
+            { id: 'alumnos', texto: 'Alumnos', icono: Users },
+          ]}
+          activa={pestana}
+          alCambiar={setPestana}
+        />
+        <div key={pestana} className="animate-fade-in-up">
+          {pestana === 'datos' && <Datos key={JSON.stringify([curso.estado, curso.preguntas.length])} curso={curso} alGuardar={recargar} />}
+          {pestana === 'temario' && <Temario curso={curso} recargar={recargar} />}
+          {pestana === 'examen' && <ExamenAdmin curso={curso} recargar={recargar} />}
+          {pestana === 'alumnos' && <AlumnosCurso curso={curso} />}
+        </div>
       </div>
-
-      {pestana === 'datos' && <Datos key={JSON.stringify([curso.estado, curso.preguntas.length])} curso={curso} alGuardar={recargar} />}
-      {pestana === 'temario' && <Temario curso={curso} recargar={recargar} />}
-      {pestana === 'examen' && <ExamenAdmin curso={curso} recargar={recargar} />}
-      {pestana === 'alumnos' && <AlumnosCurso curso={curso} />}
-    </div>
+    </>
   );
 }

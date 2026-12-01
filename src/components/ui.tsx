@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/util';
 import { mensajeDe } from '@/lib/api';
@@ -40,6 +40,30 @@ export function Sello({ tipo, className }: { tipo: 'exito' | 'error' | 'espera';
           {tipo === 'espera' && <path d="M12 7v5l3.5 2" pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="animate-trazo" />}
         </svg>
       </span>
+    </div>
+  );
+}
+
+/** Pestañas en píldora: la activa queda elevada sobre una pista gris. */
+export function Pestanas<T extends string>({ opciones, activa, alCambiar, className }: {
+  opciones: ReadonlyArray<{ id: T; texto: string; icono?: ComponentType<{ className?: string }>; cuenta?: number }>;
+  activa: T;
+  alCambiar: (id: T) => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn('max-w-full overflow-x-auto', className)}>
+      <div className="inline-flex gap-1 rounded-2xl bg-foreground/[0.06] p-1.5" role="tablist">
+        {opciones.map(({ id, texto, icono: Icono, cuenta }) => (
+          <button key={id} role="tab" aria-selected={id === activa} onClick={() => alCambiar(id)}
+            className={cn('flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-300',
+              id === activa ? 'bg-card text-foreground shadow-medium' : 'text-muted-foreground hover:text-foreground')}>
+            {Icono && <Icono className={cn('h-4 w-4 transition-colors', id === activa && 'text-accent')} />}
+            {texto}
+            {cuenta !== undefined && <span className={cn('rounded-full px-1.5 text-[11px] font-black', id === activa ? 'bg-accent/15 text-accent' : 'bg-foreground/10')}>{cuenta}</span>}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

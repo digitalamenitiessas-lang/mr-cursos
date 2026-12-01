@@ -1,31 +1,68 @@
 // Panel de administración: tablero, cursos, alumnos, pagos y certificados.
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Award, BookOpen, Download, GraduationCap, Loader2, Plus, Search, Sparkles, Users, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
+import { Aviso, Cargando, Pestanas, Vacio, useDatos } from '@/components/ui';
+import { Aparecer, Contador, seguirMouse } from '@/components/efectos';
 import { ars, cn, dinero, fechaCorta, precioTexto, usd } from '@/lib/util';
+import { Portada } from '../Inicio';
+
+/** Cuadrado con las iniciales, como el del menú. */
+export function Iniciales({ nombre, apellido }: { nombre: string; apellido?: string }) {
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#4c93b5] to-[#66accc] text-xs font-black text-navy-deep">
+      {/* Si viene el nombre completo en un solo dato, la segunda inicial sale de la segunda palabra. */}
+      {((nombre?.[0] ?? '') + ((apellido ?? nombre?.trim().split(/\s+/)[1])?.[0] ?? '')).toUpperCase()}
+    </span>
+  );
+}
+
+/** Persona en una tabla: iniciales, nombre y email debajo. */
+export function Persona({ nombre, apellido, email }: { nombre: string; apellido?: string; email?: string }) {
+  return (
+    <span className="flex items-center gap-3">
+      <Iniciales nombre={nombre} apellido={apellido} />
+      <span className="min-w-0">
+        <span className="block font-bold leading-tight">{nombre} {apellido}</span>
+        {email && <span className="block text-xs font-medium text-muted-foreground">{email}</span>}
+      </span>
+    </span>
+  );
+}
+
+export const Tabla = ({ children }: { children: ReactNode }) => (
+  <div className="overflow-x-auto rounded-3xl border border-foreground/10 bg-card shadow-soft"><table className="tabla">{children}</table></div>
+);
 
 function Tablero() {
   const { datos } = useDatos(() => api('/admin/resumen'));
   const t = datos?.totales;
-  const cifras = [
-    { rotulo: 'Alumnos registrados', valor: t?.alumnos },
-    { rotulo: 'Inscripciones activas', valor: t?.inscripciones },
-    { rotulo: 'Certificados emitidos', valor: t?.certificados },
-    { rotulo: 'Cobrado', valor: t ? [t.cobrado_ars ? ars(t.cobrado_ars) : null, t.cobrado_usd ? usd(t.cobrado_usd) : null].filter(Boolean).join(' + ') || '$ 0' : undefined },
-    { rotulo: 'IA, últimos 30 días', valor: t ? `US$ ${t.ia_costo_30d.toFixed(2)}` : undefined },
+  const cobrado = t ? [t.cobrado_ars ? ars(t.cobrado_ars) : null, t.cobrado_usd ? usd(t.cobrado_usd) : null].filter(Boolean).join(' + ') || '$ 0' : null;
+  const cifras: Array<{ rotulo: string; icono: typeof Users; numero?: number; texto?: string | null; tono: string }> = [
+    { rotulo: 'Alumnos registrados', icono: Users, numero: t?.alumnos ?? 0, tono: 'from-[#4c93b5] to-[#66accc]' },
+    { rotulo: 'Inscripciones activas', icono: GraduationCap, numero: t?.inscripciones ?? 0, tono: 'from-indigo-500 to-indigo-400' },
+    { rotulo: 'Certificados emitidos', icono: Award, numero: t?.certificados ?? 0, tono: 'from-emerald-600 to-emerald-400' },
+    { rotulo: 'Cobrado', icono: Wallet, texto: cobrado, tono: 'from-[#01101e] to-[#313852]' },
+    { rotulo: 'IA, últimos 30 días', icono: Sparkles, texto: t ? `US$ ${t.ia_costo_30d.toFixed(2)}` : null, tono: 'from-sky-600 to-sky-400' },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      {cifras.map((c) => (
-        <div key={c.rotulo} className="tarjeta p-4">
-          <p className="text-xs text-muted-foreground">{c.rotulo}</p>
-          <p className="mt-1 text-xl font-bold">{c.valor ?? '—'}</p>
-        </div>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      {cifras.map(({ rotulo, icono: Icono, numero, texto, tono }, i) => (
+        <Aparecer key={rotulo} retardo={i * 70} className={i === 4 ? 'col-span-2 lg:col-span-1' : undefined}>
+          <div onMouseMove={seguirMouse} className="tarjeta-tec group h-full !rounded-3xl p-5">
+            <span className={cn('flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition-transform duration-500 group-hover:rotate-3 group-hover:scale-110', tono)}>
+              <Icono className="h-5 w-5" />
+            </span>
+            <p className="mt-4 text-3xl font-black leading-none tracking-tight">
+              {numero !== undefined ? <Contador valor={numero} /> : <span className="text-2xl">{texto ?? '—'}</span>}
+            </p>
+            <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground">{rotulo}</p>
+          </div>
+        </Aparecer>
       ))}
     </div>
   );
@@ -50,31 +87,44 @@ function Cursos() {
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={crear} className="tarjeta flex flex-col gap-2 p-4 sm:flex-row">
-        <input className="campo" placeholder="Título del curso nuevo" value={titulo} onChange={(e) => setTitulo(e.target.value)} required minLength={3} aria-label="Título del curso nuevo" />
-        <button className="btn-primario shrink-0" disabled={creando}>{creando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Crear curso</button>
+    <div className="space-y-6">
+      <form onSubmit={crear} className="flex flex-col gap-2 rounded-3xl border border-foreground/10 bg-card p-2.5 shadow-soft transition-shadow duration-300 focus-within:shadow-medium sm:flex-row">
+        <input className="campo border-transparent text-base focus:border-transparent focus:ring-0" placeholder="Título del curso nuevo…" value={titulo} onChange={(e) => setTitulo(e.target.value)} required minLength={3} aria-label="Título del curso nuevo" />
+        <button className="btn-primario group shrink-0" disabled={creando}>
+          <span className="con-brillo absolute inset-0" />{creando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Crear curso
+        </button>
       </form>
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <Aviso>{error}</Aviso>}
       {datos?.cursos.length === 0 && <Vacio titulo="Todavía no hay cursos">Creá el primero con el formulario de arriba.</Vacio>}
       {datos?.cursos.length > 0 && (
-        <div className="tarjeta overflow-x-auto">
-          <table className="tabla">
-            <thead><tr><th>Curso</th><th>Estado</th><th>Precio</th><th>Clases</th><th>Examen</th><th>Inscriptos</th></tr></thead>
-            <tbody>
-              {datos.cursos.map((c: any) => (
-                <tr key={c.id} className="hover:bg-muted/40">
-                  <td><Link to={`/admin/cursos/${c.id}`} className="font-semibold hover:text-accent">{c.titulo}</Link></td>
-                  <td><span className={cn('insignia', c.estado === 'publicado' ? 'bg-exito/10 text-exito' : 'bg-muted text-muted-foreground')}>{c.estado === 'publicado' ? 'Publicado' : 'Borrador'}</span></td>
-                  <td className="whitespace-nowrap">{precioTexto(c) || '—'}</td>
-                  <td>{c.total_clases}</td>
-                  <td>{c.requiere_examen ? `${c.total_preguntas} preguntas` : 'No'}</td>
-                  <td>{c.inscriptos}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {datos.cursos.map((c: any, i: number) => (
+            <Aparecer key={c.id} retardo={i * 80}>
+              <Link to={`/admin/cursos/${c.id}`} onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
+                <div className="relative">
+                  <Portada curso={c} />
+                  <span className={cn('absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest shadow-lg',
+                    c.estado === 'publicado' ? 'bg-emerald-400 text-emerald-950' : 'bg-white/90 text-navy-deep')}>
+                    <span className={cn('h-1.5 w-1.5 rounded-full', c.estado === 'publicado' ? 'animate-pulse bg-emerald-900' : 'bg-navy-deep/40')} />
+                    {c.estado === 'publicado' ? 'Publicado' : 'Borrador'}
+                  </span>
+                  <span className="absolute bottom-4 right-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-black text-navy-deep shadow-lg">{precioTexto(c).split(' · ')[0] || 'Sin precio'}</span>
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="flex-1 text-lg font-black leading-tight transition-colors duration-300 group-hover:text-accent">{c.titulo}</h3>
+                  <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-foreground/10 pt-4 text-center">
+                    {([['Clases', c.total_clases], ['Preguntas', c.requiere_examen ? c.total_preguntas : '—'], ['Inscriptos', c.inscriptos]] as const).map(([rotulo, valor]) => (
+                      <div key={rotulo}>
+                        <dd className="text-xl font-black leading-none">{valor}</dd>
+                        <dt className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">{rotulo}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </Link>
+            </Aparecer>
+          ))}
         </div>
       )}
     </div>
@@ -98,44 +148,46 @@ function Alumnos() {
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={(e) => { e.preventDefault(); setQ(busqueda.trim()); }} className="flex gap-2">
-        <input className="campo max-w-sm" placeholder="Buscar por nombre o email" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar alumnos" />
-        <button className="btn-secundario"><Search className="h-4 w-4" /> Buscar</button>
+    <div className="space-y-5">
+      <form onSubmit={(e) => { e.preventDefault(); setQ(busqueda.trim()); }} className="flex max-w-lg gap-2 rounded-3xl border border-foreground/10 bg-card p-2 shadow-soft transition-shadow duration-300 focus-within:shadow-medium">
+        <input className="campo border-transparent focus:border-transparent focus:ring-0" placeholder="Buscar por nombre o email…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar alumnos" />
+        <button className="btn-primario shrink-0"><Search className="h-4 w-4" /> Buscar</button>
       </form>
-      {cargando && <Cargando />}
+      {cargando && !datos && <Cargando />}
       {error && <Aviso>{error}</Aviso>}
       {datos?.usuarios.length === 0 && <Vacio titulo="Sin resultados" />}
       {datos?.usuarios.length > 0 && (
-        <div className="tarjeta overflow-x-auto">
-          <table className="tabla">
-            <thead><tr><th>Nombre</th><th>Email</th><th>País</th><th>Cursos</th><th>Alta</th><th>Rol</th><th></th></tr></thead>
-            <tbody>
-              {datos.usuarios.map((u: any) => (
-                <tr key={u.id} className={u.activo ? '' : 'opacity-50'}>
-                  <td className="font-semibold">{u.nombre} {u.apellido}</td>
-                  <td>{u.email} {!u.email_verificado && <span className="insignia bg-amber-100 text-amber-900">sin verificar</span>}</td>
-                  <td>{u.pais || '—'}</td>
-                  <td>{u.cursos}</td>
-                  <td className="whitespace-nowrap">{fechaCorta(u.created_at)}</td>
-                  <td>{u.rol === 'admin' ? <span className="insignia bg-navy-deep text-white">Admin</span> : 'Alumno'}</td>
-                  <td className="whitespace-nowrap text-right">
-                    {u.id !== yo?.id && (
-                      <>
-                        <button className="btn-fantasma btn-chico" onClick={() => cambiar(u.id, { rol: u.rol === 'admin' ? 'alumno' : 'admin' }, u.rol === 'admin' ? `¿Quitarle el rol de administrador a ${u.email}?` : `¿Darle acceso de administrador a ${u.email}? Va a poder editar cursos y ver pagos.`)}>
-                          {u.rol === 'admin' ? 'Quitar admin' : 'Hacer admin'}
-                        </button>
-                        <button className="btn-fantasma btn-chico" onClick={() => cambiar(u.id, { activo: !u.activo }, u.activo ? `¿Deshabilitar la cuenta de ${u.email}? No va a poder ingresar.` : `¿Volver a habilitar la cuenta de ${u.email}?`)}>
-                          {u.activo ? 'Deshabilitar' : 'Habilitar'}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabla>
+          <thead><tr><th>Persona</th><th>País</th><th>Cursos</th><th>Alta</th><th>Rol</th><th></th></tr></thead>
+          <tbody>
+            {datos.usuarios.map((u: any) => (
+              <tr key={u.id} className={u.activo ? '' : 'opacity-50'}>
+                <td>
+                  <span className="flex items-center gap-2">
+                    <Persona nombre={u.nombre} apellido={u.apellido} email={u.email} />
+                    {!u.email_verificado && <span className="insignia bg-amber-100 text-amber-900">sin verificar</span>}
+                  </span>
+                </td>
+                <td>{u.pais || '—'}</td>
+                <td className="font-bold">{u.cursos}</td>
+                <td className="whitespace-nowrap">{fechaCorta(u.created_at)}</td>
+                <td>{u.rol === 'admin' ? <span className="insignia bg-navy-deep text-white">Admin</span> : <span className="insignia bg-foreground/5">Alumno</span>}</td>
+                <td className="whitespace-nowrap text-right">
+                  {u.id !== yo?.id && (
+                    <>
+                      <button className="btn-fantasma btn-chico" onClick={() => cambiar(u.id, { rol: u.rol === 'admin' ? 'alumno' : 'admin' }, u.rol === 'admin' ? `¿Quitarle el rol de administrador a ${u.email}?` : `¿Darle acceso de administrador a ${u.email}? Va a poder editar cursos y ver pagos.`)}>
+                        {u.rol === 'admin' ? 'Quitar admin' : 'Hacer admin'}
+                      </button>
+                      <button className="btn-fantasma btn-chico" onClick={() => cambiar(u.id, { activo: !u.activo }, u.activo ? `¿Deshabilitar la cuenta de ${u.email}? No va a poder ingresar.` : `¿Volver a habilitar la cuenta de ${u.email}?`)}>
+                        {u.activo ? 'Deshabilitar' : 'Habilitar'}
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Tabla>
       )}
     </div>
   );
@@ -145,7 +197,7 @@ const ESTADO_PAGO: Record<string, string> = {
   aprobado: 'bg-exito/10 text-exito',
   pendiente: 'bg-amber-100 text-amber-900',
   rechazado: 'bg-destructive/10 text-destructive',
-  reembolsado: 'bg-muted text-muted-foreground',
+  reembolsado: 'bg-foreground/5 text-muted-foreground',
 };
 const PROVEEDOR: Record<string, string> = { stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba' };
 
@@ -155,24 +207,22 @@ function Pagos() {
   if (error) return <Aviso>{error}</Aviso>;
   if (!datos.pagos.length) return <Vacio titulo="Todavía no hay pagos" />;
   return (
-    <div className="tarjeta overflow-x-auto">
-      <table className="tabla">
-        <thead><tr><th>Fecha</th><th>Alumno</th><th>Curso</th><th>Medio</th><th>Monto</th><th>Estado</th><th>Referencia</th></tr></thead>
-        <tbody>
-          {datos.pagos.map((p: any) => (
-            <tr key={p.id}>
-              <td className="whitespace-nowrap">{fechaCorta(p.created_at)}</td>
-              <td>{p.nombre} {p.apellido}<br /><span className="text-xs text-muted-foreground">{p.email}</span></td>
-              <td>{p.curso}</td>
-              <td>{PROVEEDOR[p.proveedor]}</td>
-              <td className="whitespace-nowrap font-semibold">{dinero(p.monto_centavos, p.moneda)}</td>
-              <td><span className={cn('insignia capitalize', ESTADO_PAGO[p.estado])}>{p.estado}</span></td>
-              <td className="font-mono text-xs text-muted-foreground">{p.pago_externo_id || '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Tabla>
+      <thead><tr><th>Fecha</th><th>Alumno</th><th>Curso</th><th>Medio</th><th>Monto</th><th>Estado</th><th>Referencia</th></tr></thead>
+      <tbody>
+        {datos.pagos.map((p: any) => (
+          <tr key={p.id}>
+            <td className="whitespace-nowrap">{fechaCorta(p.created_at)}</td>
+            <td><Persona nombre={p.nombre} apellido={p.apellido} email={p.email} /></td>
+            <td className="font-medium">{p.curso}</td>
+            <td><span className="insignia bg-foreground/5">{PROVEEDOR[p.proveedor]}</span></td>
+            <td className="whitespace-nowrap text-base font-black">{dinero(p.monto_centavos, p.moneda)}</td>
+            <td><span className={cn('insignia capitalize', ESTADO_PAGO[p.estado])}><span className="h-1.5 w-1.5 rounded-full bg-current" />{p.estado}</span></td>
+            <td className="font-mono text-xs text-muted-foreground">{p.pago_externo_id || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Tabla>
   );
 }
 
@@ -199,59 +249,61 @@ function CertificadosAdmin() {
     }
   }
 
-  if (cargando) return <Cargando />;
+  if (cargando && !datos) return <Cargando />;
   if (error) return <Aviso>{error}</Aviso>;
   if (!datos.certificados.length) return <Vacio titulo="Todavía no se emitieron certificados" />;
   return (
-    <div className="tarjeta overflow-x-auto">
-      <table className="tabla">
-        <thead><tr><th>Código</th><th>Alumno</th><th>Curso</th><th>Nota</th><th>Emitido</th><th>Estado</th><th></th></tr></thead>
-        <tbody>
-          {datos.certificados.map((c: any) => (
-            <tr key={c.id}>
-              <td className="whitespace-nowrap font-mono text-xs font-semibold"><Link to={`/verificar/${c.codigo}`} className="hover:text-accent">{c.codigo}</Link></td>
-              <td>{c.nombre_alumno}<br /><span className="text-xs text-muted-foreground">{c.email}</span></td>
-              <td>{c.titulo_curso}</td>
-              <td>{c.nota ?? '—'}</td>
-              <td className="whitespace-nowrap">{fechaCorta(c.emitido_at)}</td>
-              <td>{c.revocado_at ? <span className="insignia bg-destructive/10 text-destructive" title={c.motivo_revocacion}>Revocado</span> : <span className="insignia bg-exito/10 text-exito">Válido</span>}</td>
-              <td className="whitespace-nowrap text-right">
-                {!c.revocado_at && <a href={`/api/certificados/${c.codigo}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-fantasma btn-chico">PDF</a>}
-                {c.revocado_at ? <button className="btn-fantasma btn-chico" onClick={() => restaurar(c)}>Restaurar</button> : <button className="btn-fantasma btn-chico" onClick={() => revocar(c)}>Revocar</button>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Tabla>
+      <thead><tr><th>Código</th><th>Alumno</th><th>Curso</th><th>Nota</th><th>Emitido</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {datos.certificados.map((c: any) => (
+          <tr key={c.id}>
+            <td className="whitespace-nowrap"><Link to={`/verificar/${c.codigo}`} className="rounded-lg bg-foreground/5 px-2.5 py-1 font-mono text-xs font-bold tracking-wide transition-colors hover:bg-accent/15 hover:text-accent">{c.codigo}</Link></td>
+            <td><Persona nombre={c.nombre_alumno} email={c.email} /></td>
+            <td className="font-medium">{c.titulo_curso}</td>
+            <td className="font-bold">{c.nota ?? '—'}</td>
+            <td className="whitespace-nowrap">{fechaCorta(c.emitido_at)}</td>
+            <td>
+              {c.revocado_at
+                ? <span className="insignia bg-destructive/10 text-destructive" title={c.motivo_revocacion}><span className="h-1.5 w-1.5 rounded-full bg-current" />Revocado</span>
+                : <span className="insignia bg-exito/10 text-exito"><span className="h-1.5 w-1.5 rounded-full bg-current" />Válido</span>}
+            </td>
+            <td className="whitespace-nowrap text-right">
+              {!c.revocado_at && <a href={`/api/certificados/${c.codigo}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-fantasma btn-chico"><Download className="h-3.5 w-3.5" /> PDF</a>}
+              {c.revocado_at ? <button className="btn-fantasma btn-chico" onClick={() => restaurar(c)}>Restaurar</button> : <button className="btn-fantasma btn-chico" onClick={() => revocar(c)}>Revocar</button>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </Tabla>
   );
 }
 
 const PESTANAS = [
-  { id: 'cursos', texto: 'Cursos', componente: Cursos },
-  { id: 'alumnos', texto: 'Alumnos', componente: Alumnos },
-  { id: 'pagos', texto: 'Pagos', componente: Pagos },
-  { id: 'certificados', texto: 'Certificados', componente: CertificadosAdmin },
-];
+  { id: 'cursos', texto: 'Cursos', icono: BookOpen, componente: Cursos },
+  { id: 'alumnos', texto: 'Alumnos', icono: Users, componente: Alumnos },
+  { id: 'pagos', texto: 'Pagos', icono: Wallet, componente: Pagos },
+  { id: 'certificados', texto: 'Certificados', icono: Award, componente: CertificadosAdmin },
+] as const;
 
 export default function Admin() {
+  const { usuario } = useSesion();
   const [params, setParams] = useSearchParams();
   const activa = PESTANAS.find((p) => p.id === params.get('tab')) ?? PESTANAS[0];
   const Componente = activa.componente;
 
   return (
-    <div className="container space-y-6 py-8">
-      <h1 className="text-2xl font-bold">Administración</h1>
-      <Tablero />
-      <div className="flex gap-1 overflow-x-auto border-b" role="tablist">
-        {PESTANAS.map((p) => (
-          <button key={p.id} role="tab" aria-selected={p.id === activa.id} onClick={() => setParams({ tab: p.id })}
-            className={cn('-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold', p.id === activa.id ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-            {p.texto}
-          </button>
-        ))}
+    <div className="relative">
+      <div className="grilla-tec mascara-abajo pointer-events-none absolute inset-x-0 top-0 h-96" aria-hidden />
+      <div className="container relative space-y-8 py-10 md:py-12">
+        <header className="animate-fade-in-up">
+          <span className="pildora">Panel del estudio</span>
+          <h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">Hola, {usuario?.nombre}. <span className="texto-degrade-claro">Así viene la plataforma.</span></h1>
+        </header>
+        <Tablero />
+        <Pestanas opciones={PESTANAS} activa={activa.id} alCambiar={(id) => setParams({ tab: id })} />
+        <div key={activa.id} className="animate-fade-in-up"><Componente /></div>
       </div>
-      <Componente />
     </div>
   );
 }
