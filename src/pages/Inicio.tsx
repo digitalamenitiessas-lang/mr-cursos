@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
-import { Award, BookOpen, CheckCircle2, Clock, PlayCircle } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
-import { duracion, precioTexto } from '@/lib/util';
+import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion } from '@/components/efectos';
+import { cn, duracion, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
+import logoNavy from '@/assets/logo-navy.svg';
 
 export interface CursoLista {
   id: string;
@@ -23,70 +26,278 @@ export interface CursoLista {
   inscripto?: boolean;
 }
 
-/** Portada del curso; si no tiene imagen, una placa con el monograma del estudio. */
-export function Portada({ curso, className = '' }: { curso: Pick<CursoLista, 'portada_url' | 'titulo'>; className?: string }) {
-  if (curso.portada_url) return <img src={curso.portada_url} alt="" loading="lazy" className={`aspect-video w-full object-cover ${className}`} />;
+// Portadas generadas para los cursos sin imagen: siempre dentro de la paleta del estudio.
+const PALETAS = [
+  'from-[#01101e] via-[#12324a] to-[#4c93b5]',
+  'from-[#0b1730] via-[#313852] to-[#6f7bc2]',
+  'from-[#01101e] via-[#1d3a4a] to-[#577c8e]',
+  'from-[#111a33] via-[#2b5266] to-[#66accc]',
+];
+
+/** Portada del curso; si no tiene imagen, una placa con degradé, grilla y el monograma del estudio. */
+export function Portada({ curso, className }: { curso: Pick<CursoLista, 'portada_url' | 'titulo'>; className?: string }) {
+  if (curso.portada_url) {
+    return (
+      <div className={cn('aspect-video w-full overflow-hidden', className)}>
+        <img src={curso.portada_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+      </div>
+    );
+  }
+  const semilla = [...curso.titulo].reduce((n, c) => n + c.charCodeAt(0), 0);
   return (
-    <div className={`flex aspect-video w-full items-center justify-center bg-gradient-to-br from-navy-deep to-navy-medium ${className}`} aria-hidden>
-      <img src={monograma} alt="" className="h-14 w-auto opacity-30" />
+    <div className={cn('relative aspect-video w-full overflow-hidden bg-gradient-to-br', PALETAS[semilla % PALETAS.length], className)} aria-hidden>
+      <div className="grilla-tec-oscura absolute inset-0 transition-transform duration-700 group-hover:scale-110" />
+      <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/20 blur-3xl transition-transform duration-700 group-hover:translate-x-4 group-hover:translate-y-4" />
+      <img src={monograma} alt="" className="absolute -bottom-6 -right-4 h-36 w-auto opacity-[0.13] transition-transform duration-700 group-hover:-translate-y-1.5 group-hover:scale-105" />
+      <img src={monograma} alt="" className="absolute left-5 top-5 h-7 w-auto opacity-90" />
     </div>
   );
 }
 
 export function TarjetaCurso({ curso }: { curso: CursoLista }) {
   return (
-    <Link to={curso.inscripto ? `/aprender/${curso.slug}` : `/cursos/${curso.slug}`} className="tarjeta group flex flex-col overflow-hidden transition-shadow hover:shadow-medium">
-      <Portada curso={curso} />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="mb-2 flex items-center gap-2">
-          <span className="insignia bg-muted text-navy-medium">{curso.nivel}</span>
-          {curso.inscripto && <span className="insignia bg-exito/10 text-exito"><CheckCircle2 className="h-3 w-3" /> Inscripto</span>}
-        </div>
-        <h3 className="text-lg font-bold leading-snug group-hover:text-accent">{curso.titulo}</h3>
-        <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted-foreground">{curso.descripcion_corta}</p>
-        <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm">
-          <span className="flex items-center gap-3 text-muted-foreground">
-            <span className="flex items-center gap-1"><PlayCircle className="h-4 w-4" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>
-            {curso.minutos > 0 && <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {duracion(curso.minutos)}</span>}
+    <Link to={curso.inscripto ? `/aprender/${curso.slug}` : `/cursos/${curso.slug}`} onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
+      <div className="relative">
+        <Portada curso={curso} />
+        <div className="absolute inset-x-4 bottom-4 flex items-end justify-between">
+          <span className="cristal rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">{curso.nivel}</span>
+          <span className={cn('rounded-full px-3.5 py-1.5 text-sm font-black shadow-lg', curso.es_gratis ? 'bg-emerald-400 text-emerald-950' : 'bg-white text-navy-deep')}>
+            {curso.es_gratis ? 'Gratis' : precioTexto(curso).split(' · ')[0]}
           </span>
-          <span className={curso.es_gratis ? 'font-bold text-exito' : 'font-bold'}>{curso.es_gratis ? 'Gratis' : precioTexto(curso).split(' · ')[0]}</span>
+        </div>
+        {curso.inscripto && (
+          <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-1 text-[11px] font-black text-emerald-950 shadow-lg">
+            <CheckCircle2 className="h-3 w-3" /> Inscripto
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="text-xl font-black leading-tight transition-colors duration-300 group-hover:text-accent">{curso.titulo}</h3>
+        <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/65">{curso.descripcion_corta}</p>
+        <div className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4">
+          <span className="flex items-center gap-4 text-xs font-bold text-foreground/60">
+            <span className="flex items-center gap-1.5"><PlayCircle className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>
+            {curso.minutos > 0 && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {duracion(curso.minutos)}</span>}
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent transition-all duration-500 group-hover:bg-accent group-hover:text-white">
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </span>
         </div>
       </div>
     </Link>
   );
 }
 
+// Datos del docente tomados de marcorossi.com.ar (Hero.tsx del sitio).
+const RESPALDO = [
+  { icono: Scale, texto: 'Experiencia como relator y funcionario judicial.' },
+  { icono: Award, texto: 'Especialista en Derecho Procesal Civil · Doctor Honoris Causa (Federación Iberoamericana de Abogados).' },
+  { icono: Newspaper, texto: 'Entrevistado en La Gaceta, LV12 y Show Online.' },
+];
+
+const PASOS = [
+  { icono: UserPlus, titulo: 'Creá tu cuenta', texto: 'Es gratis y te lleva un minuto. Con tu cuenta seguís el avance de cada curso.' },
+  { icono: MonitorPlay, titulo: 'Mirá las clases', texto: 'En video, a tu ritmo y sin vencimiento, con material y resumen de cada clase.' },
+  { icono: Sparkles, titulo: 'Consultá al tutor', texto: 'Un asistente con inteligencia artificial responde tus dudas con el contenido del curso.' },
+  { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (y aprobar el examen, si lo tiene) se emite con código y QR.' },
+];
+
+/** Certificado de muestra dibujado en CSS: se inclina hacia el mouse. */
+function CertificadoMuestra() {
+  const { estilo, ...eventos } = useInclinacion();
+  return (
+    <div className="perspectiva mx-auto w-full max-w-lg">
+      <div {...eventos} style={{ transform: 'rotateY(-7deg) rotateX(4deg)', ...estilo }} className="group relative aspect-[1.414] overflow-hidden rounded-xl bg-white p-[5%] text-navy-deep shadow-[0_40px_90px_-20px_rgba(0,0,0,0.7)]">
+        <div className="con-brillo absolute inset-0" />
+        <div className="absolute inset-x-0 top-0 h-[3%] bg-navy-deep" />
+        <div className="absolute inset-x-0 bottom-0 h-[3%] bg-navy-deep" />
+        <div className="flex h-full flex-col items-center border border-ice px-[4%] py-[5%] text-center">
+          <img src={logoNavy} alt="" className="h-[11%] w-auto" />
+          <p className="mt-[5%] text-[clamp(7px,1.5vw,10px)] font-black uppercase tracking-[0.2em] text-accent">Certificado de finalización</p>
+          <p className="mt-[3%] text-[clamp(7px,1.4vw,10px)] text-navy-medium">Se certifica que</p>
+          <p className="mt-[1%] text-[clamp(14px,3.6vw,26px)] font-black leading-tight">Tu nombre</p>
+          <div className="mt-[2%] h-px w-1/2 bg-ice" />
+          <p className="mt-[3%] text-[clamp(7px,1.4vw,10px)] text-navy-medium">completó el curso</p>
+          <div className="mt-[2%] h-[5%] w-3/5 rounded-full bg-navy-deep/10" />
+          <div className="mt-auto flex w-full items-end justify-between">
+            <div className="text-left">
+              <div className="mb-1 h-px w-24 bg-navy-medium" />
+              <p className="text-[clamp(6px,1.3vw,9px)] font-black">Dr. Marco Rossi</p>
+            </div>
+            <div className="flex items-end gap-2">
+              <div className="text-right">
+                <p className="text-[clamp(5px,1.1vw,8px)] text-navy-medium">Código de verificación</p>
+                <p className="text-[clamp(7px,1.5vw,11px)] font-black tracking-wide">MR-XXXXX-XXXXX</p>
+              </div>
+              <QrCode className="h-[clamp(28px,7vw,52px)] w-[clamp(28px,7vw,52px)]" strokeWidth={1.4} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Inicio() {
-  const { datos, error, cargando } = useDatos(() => api<{ cursos: CursoLista[] }>('/cursos'));
+  const { usuario } = useSesion();
+  const { datos, error, cargando } = useDatos(() => api<{ cursos: CursoLista[] }>('/cursos'), [usuario?.id]);
 
   return (
     <>
-      <section className="bg-navy-deep text-white">
-        <div className="container py-14 sm:py-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ice">Estudio Jurídico Marco Rossi</p>
-          <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">Formación jurídica clara, a tu ritmo y con certificado verificable.</h1>
-          <p className="mt-5 max-w-2xl text-base text-white/75 sm:text-lg">Clases en video, material de estudio y un tutor que responde tus dudas sobre cada curso.</p>
-          <ul className="mt-8 flex flex-col gap-3 text-sm text-white/85 sm:flex-row sm:gap-8">
-            <li className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-ice" /> Clases grabadas, disponibles siempre</li>
-            <li className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-ice" /> Cursos gratuitos y pagos</li>
-            <li className="flex items-center gap-2"><Award className="h-4 w-4 text-ice" /> Certificado con código QR</li>
-          </ul>
+      {/* Hero */}
+      <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
+        <FondoTecnico />
+        <div className="container relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:py-28">
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <span className="pildora pildora-clara animate-fade-in-up">Formación del Estudio Marco Rossi</span>
+            <h1 className="mt-6 animate-fade-in-up text-[clamp(2.3rem,5.4vw,4.1rem)] font-black leading-[1.06] retardo-1">
+              Aprendé derecho con{' '}
+              <span className="texto-degrade">quienes lo ejercen todos los días.</span>
+            </h1>
+            <p className="mt-6 max-w-xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/70 retardo-2 md:text-lg">
+              Clases en video, material de estudio, un tutor que responde tus dudas y un certificado que cualquiera puede verificar con un QR.
+            </p>
+            <div className="mt-9 flex w-full animate-fade-in-up flex-col gap-3 retardo-3 sm:w-auto sm:flex-row">
+              <a href="#cursos" className="btn-acento btn-grande group">
+                <span className="con-brillo absolute inset-0" />
+                Ver los cursos <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+              <Link to={usuario ? '/mis-cursos' : '/registro'} className="btn-cristal btn-grande">{usuario ? 'Ir a mis cursos' : 'Crear cuenta gratis'}</Link>
+            </div>
+            <ul className="mt-9 flex animate-fade-in-up flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-white/60 retardo-4 lg:justify-start">
+              <li className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-accent-claro" /> Acceso sin vencimiento</li>
+              <li className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-accent-claro" /> Certificado con QR</li>
+              <li className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent-claro" /> Tutor con IA</li>
+            </ul>
+          </div>
+
+          {/* Quién dicta, con datos del sitio del estudio */}
+          <div className="relative mx-auto w-full max-w-md animate-fade-in-up retardo-3 lg:max-w-none">
+            <figure className="cristal overflow-hidden rounded-4xl shadow-strong">
+              <div className="relative aspect-[3/2] overflow-hidden">
+                <img src="/equipo/marco.webp" alt="Marco Rossi, abogado, director del estudio" width={1024} height={683} className="h-full w-full object-cover" />
+                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6">
+                  <p className="text-xl font-black leading-tight">Marco Rossi</p>
+                  <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
+                </figcaption>
+              </div>
+              <ul className="flex flex-col gap-3 p-6 sm:pb-10">
+                {RESPALDO.map(({ icono: Icono, texto }) => (
+                  <li key={texto} className="flex items-start gap-3 text-sm font-medium leading-snug text-white/75">
+                    <Icono className="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent-claro" aria-hidden /> <span>{texto}</span>
+                  </li>
+                ))}
+              </ul>
+            </figure>
+
+            <div className="absolute -left-6 top-10 hidden animate-float items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong sm:flex">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><BadgeCheck className="h-5 w-5" /></span>
+              <span className="text-xs font-black leading-tight">Certificado<br /><span className="font-semibold text-navy-medium">verificable con QR</span></span>
+            </div>
+            <div className="absolute -bottom-6 -right-5 hidden animate-float-lento items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong [animation-delay:1.5s] sm:flex">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700"><Sparkles className="h-5 w-5" /></span>
+              <span className="text-xs font-black leading-tight">Tutor con IA<br /><span className="font-semibold text-navy-medium">en cada curso</span></span>
+            </div>
+          </div>
         </div>
+
+        <a href="#cursos" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 animate-bounce text-white/40 transition-colors hover:text-white lg:block" aria-label="Bajar a los cursos">
+          <ChevronDown className="h-6 w-6" />
+        </a>
       </section>
 
-      <section className="container py-12">
-        <h2 className="text-2xl font-bold">Cursos disponibles</h2>
-        <div className="mt-6">
-          {cargando && <Cargando />}
+      {/* Cursos */}
+      <section id="cursos" className="relative scroll-mt-20 overflow-hidden py-20 md:py-28">
+        <div className="grilla-tec mascara-abajo pointer-events-none absolute inset-0" aria-hidden />
+        <div className="container relative">
+          <div className="mb-12 max-w-3xl">
+            <TituloEscalonado texto="Cursos disponibles." resaltar={['disponibles']} claro className="text-4xl font-black leading-tight md:text-5xl lg:text-6xl" />
+            <Aparecer retardo={150}>
+              <p className="mt-5 text-lg font-medium leading-relaxed text-foreground/65">Elegí por dónde empezar. Los cursos gratuitos solo piden una cuenta.</p>
+            </Aparecer>
+          </div>
+
+          {cargando && !datos && <Cargando />}
           {error && <Aviso>{error}</Aviso>}
           {datos && datos.cursos.length === 0 && <Vacio titulo="Todavía no hay cursos publicados">Estamos preparando los primeros. Volvé pronto.</Vacio>}
           {datos && datos.cursos.length > 0 && (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {datos.cursos.map((c) => <TarjetaCurso key={c.id} curso={c} />)}
+              {datos.cursos.map((c, i) => <Aparecer key={c.id} retardo={i * 90}><TarjetaCurso curso={c} /></Aparecer>)}
             </div>
           )}
         </div>
       </section>
+
+      {/* Cómo funciona */}
+      <section className="relative border-y border-foreground/5 bg-card py-20 md:py-28">
+        <div className="container">
+          <div className="mb-12 max-w-3xl">
+            <Aparecer><span className="pildora">Cómo funciona</span></Aparecer>
+            <TituloEscalonado texto="De la primera clase al certificado." resaltar={['certificado']} claro className="mt-5 text-3xl font-black leading-tight md:text-5xl" />
+          </div>
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {PASOS.map(({ icono: Icono, titulo, texto }, i) => (
+              <Aparecer as="li" key={titulo} retardo={i * 100}>
+                <div onMouseMove={seguirMouse} className="tarjeta-tec group h-full p-7">
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent transition-all duration-500 group-hover:rotate-3 group-hover:scale-110 group-hover:bg-accent group-hover:text-white">
+                      <Icono className="h-6 w-6" />
+                    </span>
+                    <span className="text-5xl font-black text-foreground/[0.07] transition-colors duration-500 group-hover:text-accent/20">0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-black leading-tight">{titulo}</h3>
+                  <p className="mt-2 text-sm font-medium leading-relaxed text-foreground/65">{texto}</p>
+                </div>
+              </Aparecer>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Certificado */}
+      <section className="relative overflow-hidden bg-navy-deep py-20 text-white md:py-28">
+        <FondoTecnico />
+        <div className="container relative grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <Aparecer><span className="pildora pildora-clara">Certificados</span></Aparecer>
+            <TituloEscalonado texto="Un certificado que se puede comprobar." resaltar={['comprobar']} className="mt-5 text-3xl font-black leading-tight md:text-5xl" />
+            <Aparecer retardo={150}>
+              <p className="mt-6 max-w-lg text-base font-medium leading-relaxed text-white/70 md:text-lg">
+                Cada certificado lleva un código único y un QR. Quien lo recibe lo escanea y ve, en el sitio del estudio, a nombre de quién se emitió, por qué curso y en qué fecha.
+              </p>
+            </Aparecer>
+            <ul className="mt-7 space-y-3">
+              {['Se emite solo, apenas cumplís los requisitos del curso', 'En PDF, listo para descargar o compartir', 'La verificación es pública: no hace falta tener cuenta'].map((t, i) => (
+                <Aparecer as="li" key={t} retardo={200 + i * 90} className="flex items-start gap-3 text-sm font-semibold text-white/80">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent-claro" /> {t}
+                </Aparecer>
+              ))}
+            </ul>
+            <Aparecer retardo={500}>
+              <Link to="/verificar" className="btn-cristal mt-9"><QrCode className="h-4 w-4" /> Verificar un certificado</Link>
+            </Aparecer>
+          </div>
+          <Aparecer retardo={200}><CertificadoMuestra /></Aparecer>
+        </div>
+      </section>
+
+      {/* Cierre */}
+      {!usuario && (
+        <section className="container py-20 md:py-24">
+          <Aparecer>
+            <div className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-[#01101e] via-[#12324a] to-[#3c7998] px-6 py-14 text-center text-white shadow-strong md:px-16 md:py-20">
+              <div className="grilla-tec-oscura pointer-events-none absolute inset-0" aria-hidden />
+              <img src={monograma} alt="" className="pointer-events-none absolute -right-10 -top-10 h-72 w-auto opacity-[0.06]" aria-hidden />
+              <h2 className="relative mx-auto max-w-2xl text-3xl font-black leading-tight md:text-5xl">Empezá hoy. Crear la cuenta es gratis.</h2>
+              <p className="relative mx-auto mt-4 max-w-xl font-medium text-white/70">Con tu cuenta podés inscribirte a los cursos gratuitos, comprar los pagos y guardar tu avance.</p>
+              <Link to="/registro" className="btn-grande group relative mt-8 inline-flex items-center gap-2 overflow-hidden bg-white font-black text-navy-deep transition-all duration-300 hover:scale-[1.03] hover:bg-accent-claro active:scale-95">
+                <span className="con-brillo absolute inset-0" />
+                Crear mi cuenta <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </Aparecer>
+        </section>
+      )}
     </>
   );
 }

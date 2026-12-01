@@ -1,51 +1,68 @@
 import { Link } from 'react-router-dom';
-import { Award } from 'lucide-react';
+import { ArrowRight, Award } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Aviso, Barra, Cargando, Vacio, useDatos } from '@/components/ui';
+import { useSesion } from '@/lib/sesion';
+import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
+import { Aparecer, Aro, seguirMouse } from '@/components/efectos';
 import { Portada, type CursoLista } from './Inicio';
 
 interface MiCurso extends CursoLista { clases_vistas: number; certificado: string | null }
 
+/** Encabezado común de las pantallas del alumno. */
+export function Encabezado({ rotulo, titulo, resaltado, children }: { rotulo: string; titulo: string; resaltado: string; children?: React.ReactNode }) {
+  return (
+    <header className="mb-10 animate-fade-in-up">
+      <span className="pildora">{rotulo}</span>
+      <h1 className="mt-4 text-4xl font-black leading-tight md:text-5xl">{titulo} <span className="texto-degrade-claro">{resaltado}</span></h1>
+      {children && <p className="mt-3 max-w-2xl font-medium text-foreground/65">{children}</p>}
+    </header>
+  );
+}
+
 export default function MisCursos() {
+  const { usuario } = useSesion();
   const { datos, error, cargando } = useDatos(() => api<{ cursos: MiCurso[] }>('/mis-cursos'));
 
   return (
-    <div className="container py-10">
-      <h1 className="text-2xl font-bold">Mis cursos</h1>
-      <div className="mt-6">
+    <div className="relative">
+      <div className="grilla-tec mascara-abajo pointer-events-none absolute inset-x-0 top-0 h-96" aria-hidden />
+      <div className="container relative py-10 md:py-14">
+        <Encabezado rotulo="Tu espacio" titulo={`Hola, ${usuario?.nombre}.`} resaltado="Seguí aprendiendo." />
         {cargando && <Cargando />}
         {error && <Aviso>{error}</Aviso>}
         {datos && datos.cursos.length === 0 && (
           <Vacio titulo="Todavía no estás inscripto en ningún curso">
-            <Link to="/" className="btn-primario mt-4">Ver los cursos disponibles</Link>
+            <Link to="/#cursos" className="btn-primario mt-5">Ver los cursos disponibles <ArrowRight className="h-4 w-4" /></Link>
           </Vacio>
         )}
         {datos && datos.cursos.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {datos.cursos.map((c) => {
+            {datos.cursos.map((c, i) => {
               const pct = c.total_clases ? (c.clases_vistas / c.total_clases) * 100 : 0;
               return (
-                <div key={c.id} className="tarjeta flex flex-col overflow-hidden">
-                  <Portada curso={c} />
-                  <div className="flex flex-1 flex-col p-5">
-                    <h2 className="font-bold leading-snug">{c.titulo}</h2>
-                    <div className="mt-4">
-                      <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
-                        <span>{c.clases_vistas} de {c.total_clases} clases</span>
-                        <span>{Math.round(pct)}%</span>
+                <Aparecer key={c.id} retardo={i * 90}>
+                  <div onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
+                    <Portada curso={c} />
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-start gap-4">
+                        <h2 className="flex-1 text-lg font-black leading-tight">{c.titulo}</h2>
+                        <Aro valor={pct} tam={54} />
                       </div>
-                      <Barra valor={pct} />
-                    </div>
-                    <div className="mt-5 flex flex-1 items-end gap-2">
-                      <Link to={`/aprender/${c.slug}`} className="btn-primario flex-1">{c.clases_vistas === 0 ? 'Empezar' : pct >= 100 ? 'Repasar' : 'Continuar'}</Link>
-                      {c.certificado && (
-                        <a href={`/api/certificados/${c.certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-secundario" title="Ver mi certificado">
-                          <Award className="h-4 w-4" /> Certificado
-                        </a>
-                      )}
+                      <p className="mt-2 text-xs font-bold text-foreground/55">{c.clases_vistas} de {c.total_clases} clases vistas</p>
+                      <div className="mt-6 flex flex-1 items-end gap-2">
+                        <Link to={`/aprender/${c.slug}`} className="btn-primario flex-1">
+                          <span className="con-brillo absolute inset-0" />
+                          {c.clases_vistas === 0 ? 'Empezar' : pct >= 100 ? 'Repasar' : 'Continuar'} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        </Link>
+                        {c.certificado && (
+                          <a href={`/api/certificados/${c.certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-secundario" title="Ver mi certificado" aria-label="Ver mi certificado">
+                            <Award className="h-4 w-4" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                </Aparecer>
               );
             })}
           </div>

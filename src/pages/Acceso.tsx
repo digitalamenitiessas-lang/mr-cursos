@@ -2,18 +2,45 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, Loader2, PlayCircle, Sparkles } from 'lucide-react';
+import { FondoTecnico } from '@/components/efectos';
+import monograma from '@/assets/monograma-blanco.svg';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Campo, Cargando } from '@/components/ui';
+import { Aviso, Campo, Cargando, Sello } from '@/components/ui';
 
+const VENTAJAS = [
+  { icono: PlayCircle, texto: 'Clases en video, a tu ritmo y sin vencimiento' },
+  { icono: Sparkles, texto: 'Un tutor con IA que responde con el contenido del curso' },
+  { icono: BadgeCheck, texto: 'Certificado con código y QR, verificable por cualquiera' },
+];
+
+/** Pantalla partida: a la izquierda la marca sobre fondo oscuro animado, a la derecha el formulario. */
 function Marco({ titulo, bajada, children }: { titulo: string; bajada?: ReactNode; children: ReactNode }) {
   return (
-    <div className="container flex justify-center py-12 sm:py-16">
-      <div className="w-full max-w-md">
-        <h1 className="text-2xl font-bold">{titulo}</h1>
-        {bajada && <p className="mt-2 text-sm text-muted-foreground">{bajada}</p>}
-        <div className="tarjeta mt-6 p-6">{children}</div>
+    <div className="container py-8 md:py-12">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-4xl border border-foreground/10 bg-card shadow-strong lg:grid-cols-[0.9fr_1.1fr]">
+        <aside className="relative hidden overflow-hidden bg-navy-deep p-10 text-white lg:flex lg:flex-col">
+          <FondoTecnico />
+          <img src={monograma} alt="" className="pointer-events-none absolute -bottom-12 -right-10 h-72 w-auto opacity-[0.07]" aria-hidden />
+          <div className="relative">
+            <span className="pildora pildora-clara">Cursos del estudio</span>
+            <p className="mt-6 text-3xl font-black leading-tight">Formación jurídica con <span className="texto-degrade">certificado verificable.</span></p>
+          </div>
+          <ul className="relative mt-auto space-y-4 pt-10">
+            {VENTAJAS.map(({ icono: Icono, texto }, i) => (
+              <li key={texto} className="flex animate-fade-in-up items-start gap-3 text-sm font-semibold leading-snug text-white/80" style={{ animationDelay: `${200 + i * 120}ms` }}>
+                <span className="cristal flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-accent-claro"><Icono className="h-4 w-4" /></span>
+                <span className="pt-1.5">{texto}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+        <div className="animate-fade-in-up p-6 sm:p-10">
+          <h1 className="text-3xl font-black leading-tight">{titulo}</h1>
+          {bajada && <p className="mt-2 text-sm font-medium text-muted-foreground">{bajada}</p>}
+          <div className="mt-7">{children}</div>
+        </div>
       </div>
     </div>
   );
@@ -45,8 +72,8 @@ function useEnvio(accion: () => Promise<void>) {
 
 function Enviar({ enviando, children }: { enviando: boolean; children: ReactNode }) {
   return (
-    <button type="submit" disabled={enviando} className="btn-primario w-full">
-      {enviando && <Loader2 className="h-4 w-4 animate-spin" />} {children}
+    <button type="submit" disabled={enviando} className="btn-primario btn-grande group w-full">
+      <span className="con-brillo absolute inset-0" />{enviando && <Loader2 className="h-4 w-4 animate-spin" />} {children}
     </button>
   );
 }
@@ -182,8 +209,8 @@ export function VerificarEmail() {
       {estado === 'verificando' && <Cargando texto="Confirmando tu email…" />}
       {estado === 'ok' && (
         <div className="space-y-4 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-exito" />
-          <p className="font-semibold">¡Email confirmado!</p>
+          <Sello tipo="exito" />
+          <p className="text-xl font-black">¡Email confirmado!</p>
           <Link to={usuario ? '/' : '/ingresar'} className="btn-primario w-full">{usuario ? 'Ver los cursos' : 'Ingresar'}</Link>
         </div>
       )}

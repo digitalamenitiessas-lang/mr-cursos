@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BadgeCheck, Search, ShieldAlert, ShieldX } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Aviso, Cargando, useDatos } from '@/components/ui';
+import { Aviso, Cargando, Sello, useDatos } from '@/components/ui';
+import { FondoTecnico } from '@/components/efectos';
 import { fecha } from '@/lib/util';
 
 interface Resultado {
@@ -21,9 +22,9 @@ interface Resultado {
 
 function Dato({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b py-3 last:border-b-0 sm:flex-row sm:gap-4">
-      <dt className="w-40 shrink-0 text-sm text-muted-foreground">{rotulo}</dt>
-      <dd className="font-semibold">{children}</dd>
+    <div className="flex flex-col gap-0.5 border-b py-4 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
+      <dt className="w-44 shrink-0 text-[11px] font-black uppercase tracking-widest text-muted-foreground">{rotulo}</dt>
+      <dd className="text-base font-bold">{children}</dd>
     </div>
   );
 }
@@ -35,32 +36,31 @@ function Ficha({ codigo }: { codigo: string }) {
 
   if (datos.estado === 'inexistente') {
     return (
-      <div className="tarjeta border-destructive/30 p-6 text-center">
-        <ShieldX className="mx-auto h-12 w-12 text-destructive" />
-        <h2 className="mt-3 text-xl font-bold">No encontramos ese certificado</h2>
+      <div className="animate-fade-in-up rounded-4xl border-2 border-destructive/25 bg-card p-10 text-center shadow-medium">
+        <Sello tipo="error" />
+        <h2 className="mt-6 text-2xl font-black">No encontramos ese certificado</h2>
         <p className="mt-2 text-sm text-muted-foreground">El código <span className="font-mono font-semibold">{codigo.toUpperCase()}</span> no corresponde a ningún certificado emitido por el estudio. Revisá que esté bien escrito.</p>
       </div>
     );
   }
   if (datos.estado === 'revocado') {
     return (
-      <div className="tarjeta border-amber-400/50 p-6 text-center">
-        <ShieldAlert className="mx-auto h-12 w-12 text-amber-600" />
-        <h2 className="mt-3 text-xl font-bold">Certificado revocado</h2>
+      <div className="animate-fade-in-up rounded-4xl border-2 border-amber-400/60 bg-card p-10 text-center shadow-medium">
+        <Sello tipo="error" />
+        <h2 className="mt-6 text-2xl font-black">Certificado revocado</h2>
         <p className="mt-2 text-sm text-muted-foreground">El certificado <span className="font-mono font-semibold">{datos.codigo}</span> fue dado de baja el {fecha(datos.revocado_at!)} y ya no es válido.</p>
       </div>
     );
   }
   return (
-    <div className="tarjeta overflow-hidden">
-      <div className="flex items-center gap-3 bg-exito px-6 py-4 text-white">
-        <BadgeCheck className="h-8 w-8 shrink-0" />
-        <div>
-          <h2 className="text-lg font-bold leading-tight">Certificado válido</h2>
-          <p className="text-sm text-white/85">Emitido por el Estudio Jurídico Marco Rossi</p>
-        </div>
+    <div className="animate-fade-in-up overflow-hidden rounded-4xl border border-foreground/10 bg-card shadow-strong">
+      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-700 to-emerald-500 px-6 py-10 text-center text-white">
+        <div className="grilla-tec-oscura pointer-events-none absolute inset-0" aria-hidden />
+        <Sello tipo="exito" className="[&>span:last-child]:bg-white [&>span:last-child]:text-emerald-600 [&>span]:bg-white" />
+        <h2 className="relative mt-5 text-3xl font-black leading-tight">Certificado válido</h2>
+        <p className="relative mt-1 text-sm font-semibold text-white/85">Emitido por el Estudio Jurídico Marco Rossi</p>
       </div>
-      <dl className="px-6 py-2">
+      <dl className="px-7 py-3">
         <Dato rotulo="Otorgado a">{datos.nombre_alumno}</Dato>
         <Dato rotulo="Curso">{datos.titulo_curso}</Dato>
         <Dato rotulo="Docente">{datos.docente}</Dato>
@@ -85,14 +85,22 @@ export default function Verificar() {
   }
 
   return (
-    <div className="container max-w-2xl py-12">
-      <h1 className="text-2xl font-bold">Verificar un certificado</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Ingresá el código que figura en el certificado (o escaneá su QR) para comprobar que es auténtico.</p>
-      <form onSubmit={buscar} className="mt-6 flex gap-2">
-        <input className="campo font-mono uppercase" placeholder="MR-XXXXX-XXXXX" value={valor} onChange={(e) => setValor(e.target.value)} aria-label="Código del certificado" maxLength={20} />
+    <>
+    <section className="relative -mt-24 overflow-hidden bg-navy-deep pb-28 pt-24 text-white">
+      <FondoTecnico />
+      <div className="container relative max-w-2xl py-12 text-center md:py-16">
+        <span className="pildora pildora-clara animate-fade-in-up">Verificación pública</span>
+        <h1 className="mt-5 animate-fade-in-up text-4xl font-black leading-tight retardo-1 md:text-5xl">Verificar un <span className="texto-degrade">certificado.</span></h1>
+        <p className="mx-auto mt-4 max-w-lg animate-fade-in-up font-medium text-white/70 retardo-2">Ingresá el código que figura en el certificado, o escaneá su QR, para comprobar que es auténtico.</p>
+      </div>
+    </section>
+    <div className="container relative -mt-24 max-w-2xl pb-16">
+      <form onSubmit={buscar} className="flex animate-fade-in-up gap-2 rounded-3xl border border-foreground/10 bg-card p-2.5 shadow-strong retardo-3">
+        <input className="campo border-transparent font-mono text-base uppercase tracking-wider focus:border-transparent focus:ring-0" placeholder="MR-XXXXX-XXXXX" value={valor} onChange={(e) => setValor(e.target.value)} aria-label="Código del certificado" maxLength={20} />
         <button className="btn-primario shrink-0"><Search className="h-4 w-4" /> Verificar</button>
       </form>
-      {codigo && <div className="mt-8"><Ficha codigo={codigo} /></div>}
+      {codigo && <div className="mt-8"><Ficha key={codigo} codigo={codigo} /></div>}
     </div>
+    </>
   );
 }

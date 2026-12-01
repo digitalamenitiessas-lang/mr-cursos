@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Award, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { api, mensajeDe } from '@/lib/api';
-import { Aviso, Cargando } from '@/components/ui';
+import { Aviso, Cargando, Sello } from '@/components/ui';
 import { cn } from '@/lib/util';
 
 interface Pregunta { id: string; enunciado: string; opciones: string[] }
@@ -73,12 +73,12 @@ export default function Examen() {
   return (
     <div className="container max-w-3xl py-10">
       <p className="text-sm text-muted-foreground"><Link to={`/aprender/${slug}`} className="hover:text-foreground">← Volver al curso</Link></p>
-      <h1 className="mt-2 text-2xl font-bold">Examen final</h1>
+      <h1 className="mt-3 text-4xl font-black leading-tight md:text-5xl">Examen <span className="texto-degrade-claro">final.</span></h1>
       {info && <p className="mt-1 text-muted-foreground">{info.titulo}</p>}
       {error && <Aviso className="mt-6">{error}</Aviso>}
 
       {fase === 'inicio' && info && (
-        <div className="tarjeta mt-6 space-y-4 p-6">
+        <div className="tarjeta mt-8 animate-fade-in-up space-y-5 p-8">
           {info.aprobado && <Aviso tipo="exito">Ya aprobaste este examen{info.mejor !== null ? ` con ${info.mejor}/100` : ''}. Podés rendirlo de nuevo para practicar; tu certificado no cambia.</Aviso>}
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>Preguntas de opción múltiple, con una sola respuesta correcta.</li>
@@ -93,11 +93,11 @@ export default function Examen() {
       {fase === 'rindiendo' && intento && (
         <div className="mt-6 space-y-5">
           {intento.preguntas.map((p, i) => (
-            <fieldset key={p.id} className="tarjeta p-5">
+            <fieldset key={p.id} className="tarjeta animate-fade-in-up p-6" style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }}>
               <legend className="float-left mb-3 w-full font-semibold leading-snug"><span className="text-accent">{i + 1}.</span> {p.enunciado}</legend>
               <div className="clear-both space-y-2">
                 {p.opciones.map((o, j) => (
-                  <label key={j} className={cn('flex cursor-pointer items-start gap-3 rounded-md border px-3.5 py-2.5 text-sm transition-colors', respuestas[p.id] === j ? 'border-accent bg-accent/10' : 'hover:bg-muted/60')}>
+                  <label key={j} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3 text-sm font-medium transition-all duration-300', respuestas[p.id] === j ? 'scale-[1.01] border-accent bg-accent/10 shadow-soft' : 'border-foreground/10 hover:border-accent/40')}>
                     <input type="radio" name={p.id} className="mt-0.5 accent-[hsl(var(--accent))]" checked={respuestas[p.id] === j} onChange={() => setRespuestas({ ...respuestas, [p.id]: j })} />
                     <span>{o}</span>
                   </label>
@@ -116,9 +116,9 @@ export default function Examen() {
 
       {fase === 'resultado' && resultado && intento && (
         <div className="mt-6 space-y-5">
-          <div className={cn('tarjeta p-6 text-center', resultado.aprobado ? 'border-exito/40' : 'border-destructive/30')}>
-            {resultado.aprobado ? <CheckCircle2 className="mx-auto h-12 w-12 text-exito" /> : <XCircle className="mx-auto h-12 w-12 text-destructive" />}
-            <p className="mt-3 text-4xl font-bold">{resultado.nota}<span className="text-xl text-muted-foreground">/100</span></p>
+          <div className={cn('animate-fade-in-up rounded-4xl border-2 bg-card p-10 text-center shadow-strong', resultado.aprobado ? 'border-exito/40' : 'border-destructive/30')}>
+            <Sello tipo={resultado.aprobado ? 'exito' : 'error'} />
+            <p className="mt-5 text-6xl font-black">{resultado.nota}<span className="text-xl text-muted-foreground">/100</span></p>
             <h2 className="mt-1 text-lg font-bold">{resultado.aprobado ? '¡Aprobaste!' : 'Esta vez no alcanzó'}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {resultado.aciertos} respuestas correctas de {resultado.total}. {resultado.aprobado ? '' : `Se aprueba con ${resultado.nota_minima}. Repasá las clases y volvé a intentarlo.`}

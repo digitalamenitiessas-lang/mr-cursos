@@ -1,14 +1,25 @@
 // El aula: video, material, tutor y temario con el avance del alumno.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Award, Check, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Barra, Cargando, Texto } from '@/components/ui';
+import { Aviso, Cargando, Texto } from '@/components/ui';
 import { cn, duracion } from '@/lib/util';
 import Reproductor from '@/components/Reproductor';
+import { Aro, FondoTecnico } from '@/components/efectos';
+
+/** El aula va en modo oscuro, como una sala de cine: el video es lo que importa. */
+function Sala({ children }: { children: ReactNode }) {
+  return (
+    <div className="dark relative -mt-24 min-h-screen overflow-hidden bg-background pt-24 text-foreground">
+      <FondoTecnico className="opacity-60" />
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
 
 interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; resumen: string; completada: boolean }
 interface Modulo { id: string; titulo: string; clases: Clase[] }
@@ -56,13 +67,13 @@ function Tutor({ slug, claseId }: { slug: string; claseId: string }) {
 
   return (
     <div>
-      <div className="max-h-[28rem] space-y-3 overflow-y-auto rounded-lg border bg-muted/40 p-4">
+      <div className="max-h-[28rem] space-y-3 overflow-y-auto rounded-2xl border bg-white/[0.03] p-4">
         {mensajes.length === 0 && !pensando && (
           <p className="py-6 text-center text-sm text-muted-foreground">Preguntale al tutor lo que no te haya quedado claro de este curso. Responde con el material de las clases.</p>
         )}
         {mensajes.map((m, i) => (
           <div key={i} className={cn('flex', m.rol === 'user' ? 'justify-end' : 'justify-start')}>
-            <div className={cn('max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm', m.rol === 'user' ? 'bg-primary text-primary-foreground' : 'border bg-card')}>
+            <div className={cn('max-w-[85%] animate-fade-in-up rounded-2xl px-4 py-3 text-sm', m.rol === 'user' ? 'rounded-br-md bg-accent text-accent-foreground' : 'rounded-bl-md border bg-card')}>
               <Texto>{m.contenido}</Texto>
             </div>
           </div>
@@ -128,10 +139,10 @@ export default function Aula() {
 
   if (error) {
     if (error instanceof ErrorApi && error.codigo === 'sin_inscripcion') return <Navigate to={`/cursos/${slug}`} replace />;
-    return <div className="container py-12"><Aviso>{error.message}</Aviso></div>;
+    return <Sala><div className="container py-12"><Aviso>{error.message}</Aviso></div></Sala>;
   }
-  if (!datos) return <Cargando />;
-  if (!actual) return <div className="container py-12"><Aviso tipo="info">Este curso todavía no tiene clases cargadas.</Aviso></div>;
+  if (!datos) return <Sala><Cargando /></Sala>;
+  if (!actual) return <Sala><div className="container py-12"><Aviso tipo="info">Este curso todavía no tiene clases cargadas.</Aviso></div></Sala>;
 
   const { curso, examen, certificado } = datos;
   const pestanas = [
@@ -141,29 +152,30 @@ export default function Aula() {
   ];
 
   return (
-    <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_22rem]">
+    <Sala>
+    <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_23rem]">
       <div className="min-w-0">
-        <p className="mb-3 text-sm text-muted-foreground"><Link to="/mis-cursos" className="hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
+        <p className="mb-4 text-sm font-semibold text-muted-foreground"><Link to="/mis-cursos" className="transition-colors hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
 
         {actual.youtube_id
-          ? <Reproductor key={actual.id} youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} />
+          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep text-sm text-white/70">El video de esta clase todavía no está disponible.</div>}
 
         <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold leading-snug sm:text-2xl">{actual.titulo}</h1>
+            <h1 className="text-2xl font-black leading-tight sm:text-3xl">{actual.titulo}</h1>
             <p className="mt-1 text-sm text-muted-foreground">Clase {indice + 1} de {clases.length}{actual.duracion_min ? ` · ${duracion(actual.duracion_min)}` : ''}</p>
           </div>
           <div className="flex shrink-0 gap-2">
             <button
               onClick={() => void marcar(actual, !actual.completada)}
               disabled={marcando || (actual.completada && !!certificado)}
-              className={actual.completada ? 'btn border border-exito/30 bg-exito/10 text-exito' : 'btn-secundario'}
+              className={actual.completada ? 'btn border-2 border-exito/40 bg-exito/10 text-exito' : 'btn-secundario'}
             >
               {actual.completada ? <><Check className="h-4 w-4" /> Vista</> : 'Marcar como vista'}
             </button>
             {siguiente && (
-              <button onClick={() => { void marcar(actual, true); navegar(`/aprender/${slug}/clase/${siguiente.id}`); }} className="btn-primario">
+              <button onClick={() => { void marcar(actual, true); navegar(`/aprender/${slug}/clase/${siguiente.id}`); }} className="btn-acento group">
                 Siguiente <ChevronRight className="h-4 w-4" />
               </button>
             )}
@@ -173,12 +185,12 @@ export default function Aula() {
         <div className="mt-6 flex gap-1 border-b" role="tablist">
           {pestanas.map((p) => (
             <button key={p.id} role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)}
-              className={cn('-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold', pestana === p.id ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+              className={cn('-mb-px flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-bold transition-colors duration-300', pestana === p.id ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
               {p.id === 'tutor' && <Sparkles className="h-3.5 w-3.5" />} {p.texto}
             </button>
           ))}
         </div>
-        <div className="py-5">
+        <div key={actual.id + pestana} className="animate-fade-in py-6">
           {pestana === 'resumen' && actual.resumen && <Texto className="text-sm">{actual.resumen}</Texto>}
           {pestana === 'material' && (actual.material ? <Texto className="text-sm">{actual.material}</Texto> : <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>)}
           {pestana === 'tutor' && <Tutor slug={slug} claseId={actual.id} />}
@@ -186,16 +198,21 @@ export default function Aula() {
       </div>
 
       <aside className="space-y-4">
-        <div className="tarjeta p-4">
-          <div className="mb-2 flex justify-between text-sm"><span className="font-semibold">Tu avance</span><span className="text-muted-foreground">{vistas} de {clases.length}</span></div>
-          <Barra valor={clases.length ? (vistas / clases.length) * 100 : 0} />
+        <div className="cristal animate-fade-in-up rounded-3xl p-5">
+          <div className="flex items-center gap-4">
+            <Aro valor={clases.length ? (vistas / clases.length) * 100 : 0} tam={64} grosor={6} />
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-widest text-accent">Tu avance</p>
+              <p className="text-lg font-black leading-tight">{vistas} de {clases.length} clases</p>
+            </div>
+          </div>
 
           {certificado ? (
-            <a href={`/api/certificados/${certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-primario mt-4 w-full"><Award className="h-4 w-4" /> Ver mi certificado</a>
+            <a href={`/api/certificados/${certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-acento mt-5 w-full"><Award className="h-4 w-4" /> Ver mi certificado</a>
           ) : curso.requiere_examen ? (
-            <div className="mt-4">
+            <div className="mt-5">
               <Link to={`/aprender/${slug}/examen`} aria-disabled={!todoVisto} onClick={(e) => { if (!todoVisto) e.preventDefault(); }}
-                className={cn('btn-primario w-full', !todoVisto && 'cursor-not-allowed opacity-50')}>
+                className={cn('btn-acento w-full', !todoVisto && 'cursor-not-allowed opacity-40 saturate-0')}>
                 <ClipboardCheck className="h-4 w-4" /> Rendir el examen final
               </Link>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -209,15 +226,15 @@ export default function Aula() {
           )}
         </div>
 
-        <nav className="tarjeta overflow-hidden" aria-label="Temario">
+        <nav className="cristal animate-fade-in-up overflow-hidden rounded-3xl retardo-1" aria-label="Temario">
           {curso.modulos.filter((m) => m.clases.length).map((m) => (
             <div key={m.id}>
-              <h2 className="border-b bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.titulo}</h2>
+              <h2 className="border-b bg-white/[0.04] px-5 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">{m.titulo}</h2>
               <ul>
                 {m.clases.map((cl) => (
                   <li key={cl.id}>
                     <Link to={`/aprender/${slug}/clase/${cl.id}`} aria-current={cl.id === actual.id ? 'true' : undefined}
-                      className={cn('flex items-start gap-2.5 border-b px-4 py-3 text-sm hover:bg-muted/60', cl.id === actual.id && 'bg-accent/10 font-semibold')}>
+                      className={cn('relative flex items-start gap-3 border-b px-5 py-3.5 text-sm font-medium transition-colors duration-300 hover:bg-white/[0.06]', cl.id === actual.id && 'bg-accent/15 font-bold before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-accent')}>
                       {cl.completada ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-exito" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />}
                       <span className="flex-1">{cl.titulo}</span>
                       {cl.duracion_min > 0 && <span className="shrink-0 text-xs font-normal text-muted-foreground">{duracion(cl.duracion_min)}</span>}
@@ -230,5 +247,6 @@ export default function Aula() {
         </nav>
       </aside>
     </div>
+    </Sala>
   );
 }

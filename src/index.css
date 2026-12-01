@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens de marca del estudio (los mismos de marcorossi.com.ar). */
+/* Lenguaje visual del estudio: los mismos tokens de marcorossi.com.ar y del sistema interno. */
 @layer base {
   :root {
     --background: 203 38% 97%;
@@ -16,16 +16,37 @@
     --muted: 203 30% 93%;
     --muted-foreground: 228 18% 36%;
     --accent: 199 25% 45%;
+    --accent-claro: 199 50% 60%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 45%;
-    --border: 205 94% 6% / 0.12;
-    --radius: 0.75rem;
+    --border: 205 94% 6% / 0.1;
+    --radius: 0.875rem;
     --navy-deep: 205 94% 6%;
     --navy-medium: 228 25% 27%;
     --navy-light: 199 25% 45%;
     --ice: 203 38% 84%;
     --ice-dark: 203 38% 74%;
     --exito: 152 60% 28%;
+    --mouse-x: 50%;
+    --mouse-y: 50%;
+  }
+
+  /* Modo oscuro (el aula): los tonos del sistema interno del estudio. */
+  .dark {
+    --background: 212 34% 10%;
+    --foreground: 0 0% 100%;
+    --card: 212 28% 14%;
+    --card-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 212 34% 10%;
+    --secondary: 210 20% 24%;
+    --muted: 212 24% 18%;
+    --muted-foreground: 210 18% 72%;
+    --accent: 199 50% 60%;
+    --accent-foreground: 212 34% 10%;
+    --border: 0 0% 100% / 0.12;
+    --exito: 152 55% 55%;
+    color-scheme: dark;
   }
 
   * { @apply border-border; }
@@ -33,31 +54,114 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
   }
   *:focus-visible { @apply outline outline-2 outline-offset-2 outline-accent; }
   h1, h2, h3 { text-wrap: balance; }
+  ::selection { background: hsl(199 50% 60% / 0.35); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full bg-foreground/15; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-accent/50; background-clip: content-box; }
 }
 
 @layer components {
+  /* Botones: redondeados, con peso y un leve salto al pasar el mouse (como en el sitio). */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-colors
-      disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 text-sm font-bold
+      transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]
+      disabled:pointer-events-none disabled:opacity-50;
   }
-  .btn-primario { @apply btn bg-primary text-primary-foreground hover:bg-navy-medium; }
-  .btn-secundario { @apply btn border bg-card text-foreground hover:bg-muted; }
-  .btn-fantasma { @apply btn text-muted-foreground hover:bg-muted hover:text-foreground; }
-  .btn-peligro { @apply btn border border-destructive/30 bg-card text-destructive hover:bg-destructive/5; }
-  .btn-chico { @apply px-3 py-1.5 text-xs; }
+  .btn-primario { @apply btn bg-primary text-primary-foreground shadow-lg hover:bg-accent hover:text-white hover:shadow-xl; }
+  .btn-acento { @apply btn bg-gradient-to-r from-[#4c93b5] to-[#66accc] text-navy-deep shadow-glow hover:shadow-[0_0_44px_hsl(199_50%_60%/0.55)]; }
+  .btn-secundario { @apply btn border-2 border-foreground/10 bg-card text-foreground hover:border-accent/50 hover:text-accent; }
+  .btn-cristal { @apply btn border border-white/20 bg-white/5 text-white backdrop-blur hover:bg-white/15; }
+  .btn-fantasma { @apply btn text-muted-foreground hover:scale-100 hover:bg-foreground/5 hover:text-foreground; }
+  .btn-peligro { @apply btn border-2 border-destructive/25 bg-card text-destructive hover:bg-destructive/5; }
+  .btn-chico { @apply rounded-lg px-3 py-1.5 text-xs; }
+  .btn-grande { @apply rounded-2xl px-7 py-4 text-base; }
 
   .campo {
-    @apply w-full rounded-md border bg-card px-3 py-2.5 text-sm text-foreground shadow-soft outline-none transition-colors
-      placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:bg-muted;
+    @apply w-full rounded-xl border-2 border-foreground/10 bg-card px-4 py-3 text-sm font-medium text-foreground outline-none
+      transition-all duration-300 placeholder:font-normal placeholder:text-muted-foreground/60
+      focus:border-accent/50 focus:ring-4 focus:ring-accent/10 disabled:bg-muted;
   }
-  .rotulo { @apply mb-1.5 block text-sm font-medium text-foreground; }
-  .tarjeta { @apply rounded-lg border bg-card shadow-soft; }
-  .insignia { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-  .enlace { @apply font-medium text-accent underline-offset-4 hover:underline; }
+  .rotulo { @apply mb-1.5 block text-sm font-bold text-foreground; }
+  .tarjeta { @apply rounded-2xl border bg-card shadow-soft; }
+  .insignia { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold; }
+  .enlace { @apply font-semibold text-accent underline-offset-4 hover:underline; }
   .tabla { @apply w-full text-left text-sm; }
-  .tabla th { @apply whitespace-nowrap border-b px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground; }
-  .tabla td { @apply border-b px-3 py-2.5 align-middle; }
+  .tabla th { @apply whitespace-nowrap border-b px-4 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground; }
+  .tabla td { @apply border-b px-4 py-3 align-middle; }
+  .tabla tbody tr { @apply transition-colors hover:bg-foreground/[0.025]; }
+
+  /* Rótulo chico en mayúsculas con punto que late (el «tagline» del hero del sitio). */
+  .pildora {
+    @apply inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1
+      text-[11px] font-bold uppercase tracking-[0.15em] text-accent;
+  }
+  .pildora::before { content: ''; @apply h-2 w-2 animate-pulse rounded-full bg-current; }
+  .pildora-clara { @apply border-white/15 bg-white/5 text-accent-claro; }
+
+  .texto-degrade { @apply bg-gradient-to-r from-accent-claro to-blue-400 bg-clip-text text-transparent; }
+  .texto-degrade-claro { @apply bg-gradient-to-r from-accent to-blue-500 bg-clip-text text-transparent; }
+
+  /* Tarjeta con foco de luz que sigue al mouse (.tech-card del sitio). */
+  .tarjeta-tec {
+    @apply relative overflow-hidden rounded-4xl border border-foreground/10 bg-card shadow-soft transition-all duration-500
+      hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-strong;
+    background-image: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), hsl(199 50% 60% / 0.12), transparent 42%);
+  }
+
+  .cristal { @apply border border-white/10 bg-white/[0.06] backdrop-blur-xl; }
+
+  /* Línea que crece bajo los enlaces */
+  .subrayado { @apply relative; }
+  .subrayado::after {
+    content: '';
+    @apply absolute -bottom-0.5 left-0 h-0.5 w-0 rounded-full bg-accent-claro transition-all duration-300;
+  }
+  .subrayado:hover::after, .subrayado[aria-current='page']::after { @apply w-full; }
+
+  /* Destello que cruza un botón o tarjeta al pasar el mouse */
+  .con-brillo::after {
+    content: '';
+    @apply pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0;
+  }
+  .con-brillo:hover::after, .group:hover .con-brillo::after { @apply animate-brillo opacity-100; }
+}
+
+@layer utilities {
+  .grilla-tec {
+    background-image: linear-gradient(hsl(var(--foreground) / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .grilla-tec-oscura {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  /* La grilla se desvanece hacia los bordes */
+  .mascara-radial { mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 30%, transparent 100%); }
+  .mascara-abajo { mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
+
+  /* Aparición al hacer scroll: el estado visible lo pone useEnVista */
+  .aparece { opacity: 0; transform: translateY(26px); transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+  .aparece.visible { opacity: 1; transform: none; }
+
+  .retardo-1 { animation-delay: 120ms; }
+  .retardo-2 { animation-delay: 240ms; }
+  .retardo-3 { animation-delay: 360ms; }
+  .retardo-4 { animation-delay: 480ms; }
+  .retardo-5 { animation-delay: 620ms; }
+
+  .perspectiva { perspective: 1400px; }
+}
+
+/* Quien pide menos movimiento ve todo quieto y ya en su lugar. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .aparece { opacity: 1; transform: none; }
 }

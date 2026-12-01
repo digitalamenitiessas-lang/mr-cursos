@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
-import { Aviso, Cargando } from '@/components/ui';
+import { Aviso, Cargando, Sello } from '@/components/ui';
 
 interface Estado { estado: 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado'; proveedor: string; slug: string; titulo: string }
 
@@ -40,29 +40,29 @@ export function PagoResultado() {
 
   return (
     <div className="container flex justify-center py-16">
-      <div className="tarjeta w-full max-w-md p-8 text-center">
+      <div className="w-full max-w-md animate-fade-in-up rounded-4xl border border-foreground/10 bg-card p-10 text-center shadow-strong">
         {error && <Aviso>{error}</Aviso>}
         {!error && !estado && <Cargando texto="Confirmando tu pago…" />}
         {estado?.estado === 'aprobado' && (
           <>
-            <CheckCircle2 className="mx-auto h-12 w-12 text-exito" />
-            <h1 className="mt-4 text-xl font-bold">¡Pago acreditado!</h1>
+            <Sello tipo="exito" />
+            <h1 className="mt-6 text-2xl font-black">¡Pago acreditado!</h1>
             <p className="mt-2 text-sm text-muted-foreground">Ya tenés acceso a <strong>{estado.titulo}</strong>.</p>
             <Link to={`/aprender/${estado.slug}`} className="btn-primario mt-6 w-full">Empezar el curso</Link>
           </>
         )}
         {estado?.estado === 'pendiente' && (
           <>
-            <Clock className="mx-auto h-12 w-12 text-accent" />
-            <h1 className="mt-4 text-xl font-bold">Estamos esperando la confirmación</h1>
+            <Sello tipo="espera" />
+            <h1 className="mt-6 text-2xl font-black">Estamos esperando la confirmación</h1>
             <p className="mt-2 text-sm text-muted-foreground">Algunos medios de pago demoran en acreditarse. Apenas se confirme vas a recibir un email y el curso va a aparecer en «Mis cursos». No hace falta que pagues de nuevo.</p>
             <Link to="/mis-cursos" className="btn-secundario mt-6 w-full">Ir a mis cursos</Link>
           </>
         )}
         {(estado?.estado === 'rechazado' || estado?.estado === 'reembolsado') && (
           <>
-            <XCircle className="mx-auto h-12 w-12 text-destructive" />
-            <h1 className="mt-4 text-xl font-bold">{estado.estado === 'rechazado' ? 'El pago no se completó' : 'Este pago fue reembolsado'}</h1>
+            <Sello tipo="error" />
+            <h1 className="mt-6 text-2xl font-black">{estado.estado === 'rechazado' ? 'El pago no se completó' : 'Este pago fue reembolsado'}</h1>
             <p className="mt-2 text-sm text-muted-foreground">{estado.estado === 'rechazado' ? 'Podés probar otra vez o con otro medio de pago.' : 'El importe fue devuelto y el acceso al curso quedó sin efecto.'}</p>
             <Link to={`/cursos/${estado.slug}`} className="btn-primario mt-6 w-full">Volver al curso</Link>
           </>
@@ -92,9 +92,9 @@ export function PagoSimulado() {
 
   return (
     <div className="container flex justify-center py-16">
-      <div className="tarjeta w-full max-w-md border-dashed border-amber-400 p-8 text-center">
+      <div className="w-full max-w-md animate-fade-in-up rounded-4xl border-2 border-dashed border-amber-400 bg-card p-10 text-center shadow-medium">
         <span className="insignia bg-amber-100 text-amber-900">Entorno de pruebas</span>
-        <h1 className="mt-4 text-xl font-bold">Pasarela de pago simulada</h1>
+        <h1 className="mt-6 text-2xl font-black">Pasarela de pago simulada</h1>
         <p className="mt-2 text-sm text-muted-foreground">Esta pantalla ocupa el lugar de Stripe o Mercado Pago mientras no hay claves cargadas. No se cobra nada.</p>
         <div className="mt-6 flex flex-col gap-2">
           <button onClick={aprobar} disabled={ocupado} className="btn-primario">{ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Simular pago aprobado</button>

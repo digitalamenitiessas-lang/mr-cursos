@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X, MailWarning } from 'lucide-react';
+import { ArrowUpRight, LogOut, Menu, X, MailWarning } from 'lucide-react';
 import { toast } from 'sonner';
 import logoBlanco from '@/assets/logo-white.svg';
 import { useSesion } from '@/lib/sesion';
@@ -25,11 +25,11 @@ function AvisoVerificacion() {
   }
 
   return (
-    <div className="border-b border-amber-300/60 bg-amber-50 text-amber-900">
-      <div className="container flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
+    <div className="container relative z-10 mb-4">
+      <div className="flex animate-fade-in-up flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-soft">
         <MailWarning className="h-4 w-4 shrink-0" />
         <span>Confirmá tu email para poder inscribirte: te enviamos un enlace a <strong>{usuario.email}</strong>.</span>
-        <button onClick={reenviar} disabled={enviando} className="font-semibold underline underline-offset-4 disabled:opacity-50">
+        <button onClick={reenviar} disabled={enviando} className="font-bold underline underline-offset-4 disabled:opacity-50">
           {enviando ? 'Enviando…' : 'Reenviar el enlace'}
         </button>
       </div>
@@ -40,10 +40,17 @@ function AvisoVerificacion() {
 export default function Layout() {
   const { usuario, salir } = useSesion();
   const [abierto, setAbierto] = useState(false);
+  const [bajo, setBajo] = useState(false);
   const lugar = useLocation();
   const navegar = useNavigate();
 
   useEffect(() => { setAbierto(false); window.scrollTo(0, 0); }, [lugar.pathname]);
+  useEffect(() => {
+    const alBajar = () => setBajo(window.scrollY > 24);
+    alBajar();
+    window.addEventListener('scroll', alBajar, { passive: true });
+    return () => window.removeEventListener('scroll', alBajar);
+  }, []);
 
   const enlaces = [
     { a: '/', texto: 'Cursos', fin: true },
@@ -52,81 +59,116 @@ export default function Layout() {
     ...(usuario?.rol === 'admin' ? [{ a: '/admin', texto: 'Administración' }] : []),
   ];
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
-    cn('whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors', isActive ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/5 hover:text-white');
+    cn('subrayado whitespace-nowrap py-2 text-[13px] font-bold tracking-tight transition-colors duration-300', isActive ? 'text-white' : 'text-white/60 hover:text-white');
+  const claseMovil = ({ isActive }: { isActive: boolean }) =>
+    cn('rounded-xl px-4 py-3 text-sm font-bold transition-colors', isActive ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white');
 
   async function cerrarSesion() {
     await salir();
     navegar('/');
   }
 
+  // El aula cambia de clase sin volver a animar toda la página.
+  const clavePagina = lugar.pathname.split('/').slice(0, 3).join('/');
+
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 bg-navy-deep text-white">
-        <div className="container flex h-16 items-center gap-6">
-          <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="Cursos Marco Rossi, inicio">
-            <img src={logoBlanco} alt="Marco Rossi Abogado" className="h-8 w-auto" />
-            <span className="hidden border-l border-white/25 pl-3 text-xs font-semibold uppercase tracking-[0.18em] text-white/80 sm:block">Cursos</span>
-          </Link>
+      {/* Menú flotante de vidrio: se compacta al bajar, como el del sitio del estudio. */}
+      <header className="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-[1240px] -translate-x-1/2">
+        <div className={cn('rounded-2xl border border-white/10 bg-navy-deep/80 text-white backdrop-blur-xl transition-all duration-500', bajo ? 'shadow-strong' : 'shadow-medium')}>
+          <div className={cn('flex items-center gap-8 px-4 transition-all duration-500 md:px-6', bajo ? 'h-14' : 'h-16')}>
+            <Link to="/" className="flex shrink-0 items-center gap-3 transition-transform active:scale-95" aria-label="Cursos Marco Rossi, inicio">
+              <img src={logoBlanco} alt="Marco Rossi Abogado" className={cn('w-auto transition-all duration-500', bajo ? 'h-7' : 'h-8')} />
+              <span className="hidden border-l border-white/20 pl-3 text-[11px] font-black uppercase tracking-[0.2em] text-accent-claro sm:block">Cursos</span>
+            </Link>
 
-          <nav className="hidden flex-1 items-center gap-1 lg:flex">
-            {enlaces.map((e) => <NavLink key={e.a} to={e.a} end={e.fin} className={claseEnlace}>{e.texto}</NavLink>)}
-          </nav>
-
-          <div className="ml-auto hidden items-center gap-2 lg:flex">
-            {usuario ? (
-              <>
-                <NavLink to="/cuenta" className={claseEnlace}>{usuario.nombre}</NavLink>
-                <button onClick={cerrarSesion} className="rounded-md p-2 text-white/75 hover:bg-white/5 hover:text-white" aria-label="Cerrar sesión" title="Cerrar sesión">
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to="/ingresar" className="rounded-md px-3 py-2 text-sm font-medium text-white/85 hover:text-white">Ingresar</Link>
-                <Link to="/registro" className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-navy-deep hover:bg-ice">Crear cuenta</Link>
-              </>
-            )}
-          </div>
-
-          <button className="ml-auto rounded-md p-2 lg:hidden" onClick={() => setAbierto(!abierto)} aria-label="Menú" aria-expanded={abierto}>
-            {abierto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {abierto && (
-          <nav className="border-t border-white/10 lg:hidden">
-            <div className="container flex flex-col gap-1 py-3">
+            <nav className="hidden flex-1 items-center gap-7 lg:flex">
               {enlaces.map((e) => <NavLink key={e.a} to={e.a} end={e.fin} className={claseEnlace}>{e.texto}</NavLink>)}
-              <div className="my-1 border-t border-white/10" />
+            </nav>
+
+            <div className="ml-auto hidden items-center gap-2 lg:flex">
               {usuario ? (
                 <>
-                  <NavLink to="/cuenta" className={claseEnlace}>Mi cuenta ({usuario.nombre})</NavLink>
-                  <button onClick={cerrarSesion} className="rounded-md px-3 py-2 text-left text-sm font-medium text-white/75">Cerrar sesión</button>
+                  <NavLink to="/cuenta" className="flex items-center gap-2.5 rounded-xl py-1.5 pl-1.5 pr-3 text-[13px] font-bold text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#4c93b5] to-[#66accc] text-xs font-black text-navy-deep">
+                      {(usuario.nombre[0] + (usuario.apellido[0] ?? '')).toUpperCase()}
+                    </span>
+                    {usuario.nombre}
+                  </NavLink>
+                  <button onClick={cerrarSesion} className="rounded-xl p-2.5 text-white/60 transition-all hover:scale-110 hover:bg-white/10 hover:text-white active:scale-95" aria-label="Cerrar sesión" title="Cerrar sesión">
+                    <LogOut className="h-4 w-4" />
+                  </button>
                 </>
               ) : (
                 <>
-                  <NavLink to="/ingresar" className={claseEnlace}>Ingresar</NavLink>
-                  <NavLink to="/registro" className={claseEnlace}>Crear cuenta</NavLink>
+                  <Link to="/ingresar" className="rounded-xl px-4 py-2 text-[13px] font-bold text-white/80 transition-colors hover:text-white">Ingresar</Link>
+                  <Link to="/registro" className="group relative overflow-hidden rounded-xl bg-white px-4 py-2 text-[13px] font-black text-navy-deep transition-all duration-300 hover:scale-[1.03] hover:bg-accent-claro active:scale-95">
+                    <span className="con-brillo absolute inset-0" />
+                    Crear cuenta
+                  </Link>
                 </>
               )}
             </div>
-          </nav>
-        )}
+
+            <button className="ml-auto rounded-xl p-2 transition-colors hover:bg-white/10 lg:hidden" onClick={() => setAbierto(!abierto)} aria-label="Menú" aria-expanded={abierto}>
+              {abierto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+
+          {abierto && (
+            <nav className="animate-fade-in border-t border-white/10 lg:hidden">
+              <div className="flex flex-col gap-1 p-3">
+                {enlaces.map((e) => <NavLink key={e.a} to={e.a} end={e.fin} className={claseMovil}>{e.texto}</NavLink>)}
+                <div className="my-1 border-t border-white/10" />
+                {usuario ? (
+                  <>
+                    <NavLink to="/cuenta" className={claseMovil}>Mi cuenta ({usuario.nombre})</NavLink>
+                    <button onClick={cerrarSesion} className="rounded-xl px-4 py-3 text-left text-sm font-bold text-white/70">Cerrar sesión</button>
+                  </>
+                ) : (
+                  <>
+                    <NavLink to="/ingresar" className={claseMovil}>Ingresar</NavLink>
+                    <Link to="/registro" className="mt-1 rounded-xl bg-white px-4 py-3 text-center text-sm font-black text-navy-deep">Crear cuenta</Link>
+                  </>
+                )}
+              </div>
+            </nav>
+          )}
+        </div>
       </header>
 
-      <AvisoVerificacion />
-
-      <main className="flex-1">
+      <main key={clavePagina} className="flex-1 animate-fade-in pt-24">
+        <AvisoVerificacion />
         <Outlet />
       </main>
 
-      <footer className="border-t bg-card">
-        <div className="container flex flex-col gap-2 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Estudio Jurídico Marco Rossi · Tucumán, Argentina</p>
-          <div className="flex gap-5">
-            <a href="https://www.marcorossi.com.ar" className="hover:text-foreground" target="_blank" rel="noopener noreferrer">marcorossi.com.ar</a>
-            <Link to="/verificar" className="hover:text-foreground">Verificar un certificado</Link>
+      <footer className="relative overflow-hidden bg-navy-noche text-white">
+        <div className="grilla-tec-oscura mascara-abajo pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+        <div className="container relative grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <img src={logoBlanco} alt="Marco Rossi Abogado" className="h-10 w-auto opacity-90" />
+            <p className="mt-5 max-w-sm text-sm font-medium leading-relaxed text-white/55">
+              La plataforma de formación del Estudio Jurídico Marco Rossi. Clases en video, material de estudio y certificados verificables.
+            </p>
           </div>
+          <div>
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-accent-claro">Plataforma</h2>
+            <ul className="mt-4 space-y-2.5 text-sm font-semibold text-white/65">
+              <li><Link to="/" className="transition-colors hover:text-white">Cursos</Link></li>
+              <li><Link to="/verificar" className="transition-colors hover:text-white">Verificar un certificado</Link></li>
+              <li><Link to={usuario ? '/mis-cursos' : '/ingresar'} className="transition-colors hover:text-white">{usuario ? 'Mis cursos' : 'Ingresar'}</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-accent-claro">El estudio</h2>
+            <ul className="mt-4 space-y-2.5 text-sm font-semibold text-white/65">
+              <li><a href="https://www.marcorossi.com.ar" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 transition-colors hover:text-white">marcorossi.com.ar <ArrowUpRight className="h-3.5 w-3.5" /></a></li>
+              <li><a href="https://www.marcorossi.com.ar/sobre-mi" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 transition-colors hover:text-white">Sobre Marco Rossi <ArrowUpRight className="h-3.5 w-3.5" /></a></li>
+            </ul>
+          </div>
+        </div>
+        <div className="container relative border-t border-white/10 py-5 text-xs font-medium text-white/40">
+          © {new Date().getFullYear()} Estudio Jurídico Marco Rossi · Tucumán, Argentina
         </div>
       </footer>
     </div>
