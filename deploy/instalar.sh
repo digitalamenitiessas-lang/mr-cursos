@@ -10,7 +10,7 @@ set -euo pipefail
 
 ORIGEN=/root/mr-cursos-instalacion
 ENV=/etc/mr-cursos/app.env
-APP_URL="${APP_URL:-https://cursos.2-25-185-242.sslip.io}"
+APP_URL="${APP_URL:-https://cursos.marcorossi.com.ar}"
 
 echo "› usuario y carpetas"
 id mr-cursos >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin mr-cursos

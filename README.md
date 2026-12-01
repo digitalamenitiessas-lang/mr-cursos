@@ -85,6 +85,10 @@ a `/verificar/<código>`. Guarda el nombre del alumno y del curso tal como eran 
 el panel: resumen de cada clase y preguntas de examen propuestas a partir de las transcripciones. Lo que propone la IA
 no se guarda sin revisión. El costo queda registrado en la tabla `ia_uso` y se ve en el tablero.
 
+## Dónde está publicada
+
+<https://cursos.marcorossi.com.ar> (VPS del estudio, servicio `mr-cursos`, puerto 3170). Hoy está en etapa de pruebas, con ingreso por rol.
+
 ## Primera instalación en la VPS
 
 Una sola vez, como root. Revisar cada paso antes de correrlo: la VPS aloja otros sistemas.
@@ -120,7 +124,6 @@ Webhooks a configurar en cada proveedor (con el dominio definitivo):
 
 ## Pendiente de definir
 
-- Dominio definitivo (los archivos de deploy asumen `cursos.marcorossi.com.ar`).
 - Cuenta de Stripe: Stripe no abre cuentas a titulares de Argentina; hace falta una entidad en un país habilitado.
 - Textos legales (términos, privacidad, política de reembolso) antes de cobrar.
 - Copias de seguridad de la base `mr_cursos` en la VPS.

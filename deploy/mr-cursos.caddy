@@ -56,14 +56,16 @@
 	}
 }
 
-# Dirección provisoria para la etapa de pruebas (no necesita DNS). Que no la indexen los buscadores.
+# La dirección provisoria de los primeros días lleva al dominio real.
 cursos.2-25-185-242.sslip.io {
-	import mr_cursos
 	header X-Robots-Tag "noindex, nofollow"
+	redir https://cursos.marcorossi.com.ar{uri} permanent
 }
 
-# Dominio real: descomentar cuando el DNS apunte a la VPS.
-# cursos.marcorossi.com.ar {
-# 	import mr_cursos
-# 	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
-# }
+# Dominio real (DNS en Cloudflare, «DNS only», A → 2.25.185.242 desde el 01/12/2026).
+# El X-Robots-Tag se quita cuando termine la etapa de pruebas y se abra al público.
+cursos.marcorossi.com.ar {
+	import mr_cursos
+	header Strict-Transport-Security "max-age=63072000"
+	header X-Robots-Tag "noindex, nofollow"
+}
