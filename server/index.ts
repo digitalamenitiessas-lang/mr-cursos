@@ -23,7 +23,8 @@ async function arrancar() {
   if (PRODUCCION && !config.appUrl.startsWith('https://')) throw new Error('En producción APP_URL tiene que ser https');
   await migrar();
   await asegurarAdmin();
-  if (!PRODUCCION && process.env.SEMBRAR_DEMO === '1') await sembrarDemo();
+  if (process.env.SEMBRAR_DEMO === '1') await sembrarDemo();
+  if (config.accesoDemo) console.warn('[server] ACCESO_DEMO=1: se puede entrar como administrador o alumno sin contraseña. Apagarlo antes de abrir al público.');
 
   // Sesiones y enlaces vencidos: limpieza diaria.
   const limpiar = () =>

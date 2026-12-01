@@ -165,6 +165,24 @@ r = await anonimo('GET', `/api/verificar/${codigo}`);
 ok(r.datos.estado === 'revocado', 'un certificado revocado deja de validar');
 await admin('PATCH', `/api/admin/certificados/${cert.id}`, { revocado: false });
 
+console.log('Acceso de prueba por rol');
+const demoAlumno = cliente();
+r = await demoAlumno('POST', '/api/auth/demo', { rol: 'alumno' });
+ok(r.status === 200 && r.datos.usuario.rol === 'alumno' && r.datos.usuario.email_verificado, 'entra como alumno sin contraseña');
+r = await demoAlumno('GET', '/api/admin/cursos');
+ok(r.status === 403, 'el alumno de prueba no entra al panel');
+const demoAdmin = cliente();
+r = await demoAdmin('POST', '/api/auth/demo', { rol: 'admin' });
+ok(r.status === 200 && r.datos.usuario.rol === 'admin', 'entra como administrador sin contraseña');
+r = await demoAdmin('GET', '/api/admin/usuarios');
+const cuentaReal = r.datos.usuarios.find((u) => u.email === 'admin@cursos.test');
+r = await demoAdmin('PATCH', `/api/admin/usuarios/${cuentaReal.id}`, { activo: false });
+ok(r.status === 403, 'el administrador de prueba no puede deshabilitar cuentas');
+r = await demoAdmin('POST', '/api/auth/password', { actual: 'x', nueva: 'otra-clave-123' });
+ok(r.status === 403, 'las cuentas de prueba no cambian su contraseña');
+r = await cliente()('POST', '/api/auth/demo', { rol: 'superusuario' });
+ok(r.status === 400, 'no acepta roles inventados');
+
 console.log('Seguridad');
 r = await fetch(BASE + '/api/auth/salir', { method: 'POST', headers: { Origin: 'https://sitio-ajeno.example' } });
 ok(r.status === 403, 'rechaza pedidos que vienen de otro sitio');

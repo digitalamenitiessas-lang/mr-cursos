@@ -5,6 +5,7 @@ import { ruta, ErrorHttp, type CtxUsuario } from './http';
 import { q, q1, transaccion } from './db';
 import { emitirSiCorresponde } from './certificados';
 import { correoInscripcion } from './correo';
+import { esCuentaDemo } from './auth';
 
 const admin = { acceso: 'admin' as const };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -297,6 +298,8 @@ ruta('PATCH', '/api/admin/usuarios/:id', admin, async (c: CtxUsuario) => {
   const d = z.object({ activo: z.boolean().optional(), rol: z.enum(['alumno', 'admin']).optional() }).parse(c.body);
   const usuarioId = id(c.params.id);
   if (usuarioId === c.usuario.id) throw new ErrorHttp(400, 'No podés cambiar tu propio rol ni deshabilitarte.');
+  // El administrador de prueba entra sin contraseña: no puede dar permisos ni deshabilitar cuentas.
+  if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'La cuenta de prueba no puede cambiar roles ni deshabilitar usuarios.');
   await q('update usuarios set activo = coalesce($2, activo), rol = coalesce($3, rol) where id = $1', [usuarioId, d.activo ?? null, d.rol ?? null]);
   if (d.activo === false) await q('delete from sesiones where usuario_id = $1', [usuarioId]);
 });

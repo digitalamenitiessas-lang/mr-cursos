@@ -1,4 +1,5 @@
-// Datos de ejemplo para probar en local (SEMBRAR_DEMO=1; npm run dev lo activa). Nunca corre en producción.
+// Datos de ejemplo para la etapa de pruebas: solo se cargan con SEMBRAR_DEMO=1 (npm run dev lo activa).
+// No se pisan: si un curso de ejemplo ya existe, queda como está.
 // Los cursos y sus textos son de relleno: sirven para recorrer la plataforma, no son contenido real del estudio.
 
 import { q, q1 } from './db';

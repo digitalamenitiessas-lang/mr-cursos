@@ -22,6 +22,8 @@ export const config = {
   mpWebhookSecret: env.MERCADOPAGO_WEBHOOK_SECRET || '',
   // El pago de mentira jamás se habilita en producción, aunque la variable esté puesta.
   pagosSimulados: !PRODUCCION && env.PAGOS_SIMULADOS === '1',
+  // Etapa de pruebas: se entra eligiendo un rol, sin contraseña. Apagarlo antes de abrir la plataforma al público.
+  accesoDemo: env.ACCESO_DEMO === '1',
 
   openrouterKey: env.OPENROUTER_API_KEY || '',
   modeloTutor: env.OPENROUTER_MODEL_TUTOR || 'anthropic/claude-haiku-4.5',
@@ -37,6 +39,7 @@ export function capacidades() {
     stripe: Boolean(config.stripeKey),
     mercadopago: Boolean(config.mpToken),
     simulado: config.pagosSimulados,
+    demo: config.accesoDemo,
     ia: Boolean(config.openrouterKey),
   };
 }

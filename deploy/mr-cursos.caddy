@@ -56,9 +56,10 @@
 	}
 }
 
-# Prueba sin tocar el dominio
+# Dirección provisoria para la etapa de pruebas (no necesita DNS). Que no la indexen los buscadores.
 cursos.2-25-185-242.sslip.io {
 	import mr_cursos
+	header X-Robots-Tag "noindex, nofollow"
 }
 
 # Dominio real: descomentar cuando el DNS apunte a la VPS.

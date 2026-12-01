@@ -11,7 +11,8 @@
     "start:server": "node dist-server/server.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.server.json",
     "test:e2e": "node scripts/prueba-e2e.mjs",
-    "deploy:vps": "bash scripts/deploy-vps.sh"
+    "deploy:vps": "bash scripts/deploy-vps.sh",
+    "clave:openrouter": "node scripts/cargar-openrouter.mjs"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.3.0",

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, CheckCircle2, Loader2, PlayCircle, Sparkles } from 'lucide-react';
-import { FondoTecnico } from '@/components/efectos';
+import { ArrowRight, BadgeCheck, GraduationCap, Loader2, PlayCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { FondoTecnico, seguirMouse } from '@/components/efectos';
+import { cn } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -79,7 +80,7 @@ function Enviar({ enviando, children }: { enviando: boolean; children: ReactNode
 }
 
 export function Ingresar() {
-  const { usuario, cargando, recargar } = useSesion();
+  const { usuario, cargando, recargar, capacidades } = useSesion();
   const [params] = useSearchParams();
   const navegar = useNavigate();
   const [email, setEmail] = useState('');
@@ -90,8 +91,57 @@ export function Ingresar() {
     navegar(destino(params), { replace: true });
   });
 
+  const [conEmail, setConEmail] = useState(false);
+  const [entrando, setEntrando] = useState<string | null>(null);
+  const [errorDemo, setErrorDemo] = useState<string | null>(null);
+
+  async function entrarComo(rol: 'admin' | 'alumno') {
+    setEntrando(rol);
+    setErrorDemo(null);
+    try {
+      await api('/auth/demo', { body: { rol } });
+      await recargar();
+      // Cada rol cae en su lugar natural, salvo que viniera de una página puntual.
+      navegar(params.get('volver') ? destino(params) : rol === 'admin' ? '/admin' : '/mis-cursos', { replace: true });
+    } catch (e) {
+      setErrorDemo(mensajeDe(e));
+      setEntrando(null);
+    }
+  }
+
   if (cargando) return <Cargando />;
-  if (usuario) return <Navigate to={destino(params)} replace />;
+  if (usuario && !entrando) return <Navigate to={destino(params)} replace />;
+
+  // Etapa de pruebas: se elige con qué rol recorrer la plataforma.
+  if (capacidades.demo && !conEmail) {
+    const roles = [
+      { rol: 'alumno' as const, icono: GraduationCap, titulo: 'Alumno', texto: 'Mirá el catálogo, inscribite, cursá las clases, rendí el examen y obtené el certificado.', tono: 'from-[#4c93b5] to-[#66accc]' },
+      { rol: 'admin' as const, icono: ShieldCheck, titulo: 'Administrador', texto: 'Creá y editá cursos, cargá clases y exámenes, y revisá alumnos, pagos y certificados.', tono: 'from-[#01101e] to-[#313852]' },
+    ];
+    return (
+      <Marco titulo="¿Con qué rol querés entrar?" bajada="La plataforma está en etapa de pruebas: elegí un rol y entrás directo, sin contraseña.">
+        <div className="space-y-3">
+          {errorDemo && <Aviso>{errorDemo}</Aviso>}
+          {roles.map(({ rol, icono: Icono, titulo, texto, tono }, i) => (
+            <button key={rol} onClick={() => entrarComo(rol)} disabled={!!entrando} onMouseMove={seguirMouse}
+              className="tarjeta-tec group flex w-full animate-fade-in-up items-center gap-4 !rounded-3xl p-5 text-left disabled:pointer-events-none disabled:opacity-60" style={{ animationDelay: `${i * 110}ms` }}>
+              <span className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition-transform duration-500 group-hover:rotate-3 group-hover:scale-110', tono)}>
+                {entrando === rol ? <Loader2 className="h-6 w-6 animate-spin" /> : <Icono className="h-7 w-7" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-black leading-tight">Entrar como {titulo.toLowerCase()}</span>
+                <span className="mt-1 block text-sm font-medium leading-snug text-foreground/65">{texto}</span>
+              </span>
+              <ArrowRight className="h-5 w-5 shrink-0 text-accent transition-transform duration-300 group-hover:translate-x-1" />
+            </button>
+          ))}
+          <p className="pt-3 text-center text-xs font-medium text-muted-foreground">
+            Son cuentas compartidas de prueba. <button onClick={() => setConEmail(true)} className="enlace">Ingresar con email y contraseña</button>
+          </p>
+        </div>
+      </Marco>
+    );
+  }
 
   return (
     <Marco titulo="Ingresar" bajada={<>¿Todavía no tenés cuenta? <Link to={`/registro?${params}`} className="enlace">Creala gratis</Link></>}>
@@ -101,6 +151,7 @@ export function Ingresar() {
         <Campo rotulo="Contraseña"><input className="campo" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Campo>
         <Enviar enviando={enviando}>Ingresar</Enviar>
         <p className="text-center text-sm"><Link to="/recuperar" className="enlace">Olvidé mi contraseña</Link></p>
+        {capacidades.demo && <p className="text-center text-sm"><button type="button" onClick={() => setConEmail(false)} className="enlace">Volver a elegir un rol de prueba</button></p>}
       </form>
     </Marco>
   );

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, LogOut, Menu, X, MailWarning } from 'lucide-react';
+import { ArrowUpRight, LogOut, Menu, Repeat, X, MailWarning } from 'lucide-react';
 import { toast } from 'sonner';
 import logoBlanco from '@/assets/logo-white.svg';
-import { useSesion } from '@/lib/sesion';
+import { esCuentaDemo, useSesion } from '@/lib/sesion';
 import { api, mensajeDe } from '@/lib/api';
 import { cn } from '@/lib/util';
 
@@ -38,7 +38,7 @@ function AvisoVerificacion() {
 }
 
 export default function Layout() {
-  const { usuario, salir } = useSesion();
+  const { usuario, salir, capacidades } = useSesion();
   const [abierto, setAbierto] = useState(false);
   const [bajo, setBajo] = useState(false);
   const lugar = useLocation();
@@ -66,6 +66,10 @@ export default function Layout() {
   async function cerrarSesion() {
     await salir();
     navegar('/');
+  }
+  async function cambiarRol() {
+    await salir();
+    navegar('/ingresar');
   }
 
   // El aula cambia de clase sin volver a animar toda la página.
@@ -95,6 +99,11 @@ export default function Layout() {
                     </span>
                     {usuario.nombre}
                   </NavLink>
+                  {capacidades.demo && esCuentaDemo(usuario) && (
+                    <button onClick={cambiarRol} className="flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-[12px] font-bold text-accent-claro transition-all hover:bg-white/10 active:scale-95" title="Salir y elegir otro rol de prueba">
+                      <Repeat className="h-3.5 w-3.5" /> Cambiar rol
+                    </button>
+                  )}
                   <button onClick={cerrarSesion} className="rounded-xl p-2.5 text-white/60 transition-all hover:scale-110 hover:bg-white/10 hover:text-white active:scale-95" aria-label="Cerrar sesión" title="Cerrar sesión">
                     <LogOut className="h-4 w-4" />
                   </button>
@@ -123,6 +132,7 @@ export default function Layout() {
                 {usuario ? (
                   <>
                     <NavLink to="/cuenta" className={claseMovil}>Mi cuenta ({usuario.nombre})</NavLink>
+                    {capacidades.demo && esCuentaDemo(usuario) && <button onClick={cambiarRol} className="rounded-xl px-4 py-3 text-left text-sm font-bold text-accent-claro">Cambiar rol de prueba</button>}
                     <button onClick={cerrarSesion} className="rounded-xl px-4 py-3 text-left text-sm font-bold text-white/70">Cerrar sesión</button>
                   </>
                 ) : (

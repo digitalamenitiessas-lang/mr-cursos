@@ -23,7 +23,8 @@ npm run dev
 Abre <http://localhost:5180>. No hace falta instalar nada más: `npm run dev` levanta un PostgreSQL 17 embebido
 (datos en `.datos-locales/`), el servidor (puerto 3170) y el frontend.
 
-- Administrador local: `admin@cursos.test` / `admin-local-1234`
+- En «Ingresar» se elige un rol de prueba (alumno o administrador) y se entra sin contraseña.
+- Administrador local con contraseña: `admin@cursos.test` / `admin-local-1234`
 - Se cargan dos cursos de ejemplo (`[Demo] …`), uno gratuito y uno pago con examen.
 - Los correos (verificación, recuperación) no se envían: el enlace sale por la consola del servidor.
 - Sin claves de pago aparece el botón **Pago de prueba**, que simula la pasarela.
@@ -50,6 +51,17 @@ Crear `.env.local` (no se sube al repo) con las claves que se quieran probar; ve
 | `npm run typecheck` | Chequeo de tipos de frontend y servidor |
 | `npm run build` / `build:server` | Compila el estático (`dist/`) y el servidor (`dist-server/`) |
 | `npm run deploy:vps` | Publica en la VPS (después de la primera instalación) |
+| `npm run clave:openrouter` | Pide la clave de OpenRouter, la comprueba y la carga en la VPS (con `-- --local`, en `.env.local`) |
+
+## Etapa de pruebas
+
+Con `ACCESO_DEMO=1` la pantalla «Ingresar» muestra dos botones, **alumno** y **administrador**, y se entra sin
+contraseña a dos cuentas compartidas (`alumno@cursos.demo` y `admin@cursos.demo`). Esas cuentas no pueden cambiar su
+contraseña ni sus datos, y el administrador de prueba no puede cambiar roles ni deshabilitar usuarios. `SEMBRAR_DEMO=1`
+carga los dos cursos de ejemplo.
+
+**Antes de abrir la plataforma al público hay que poner `ACCESO_DEMO=0`**: mientras esté en 1, cualquiera que conozca
+la dirección entra al panel de administración.
 
 ## Cómo funciona
 

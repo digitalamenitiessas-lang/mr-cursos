@@ -149,18 +149,50 @@ ruta('POST', '/api/auth/restablecer', { limite: { max: 10, ventanaSeg: 900 } }, 
 });
 
 ruta('PATCH', '/api/auth/perfil', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
   const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish() }).parse(c.body);
   await q('update usuarios set nombre = $2, apellido = $3, pais = $4 where id = $1', [c.usuario.id, d.nombre, d.apellido, d.pais || null]);
   return { usuario: await usuarioPublico(c.usuario.id) };
 });
 
 ruta('POST', '/api/auth/password', { acceso: 'usuario', limite: { max: 10, ventanaSeg: 900 } }, async (c: CtxUsuario) => {
+  if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
   const d = z.object({ actual: z.string().max(200), nueva: password }).parse(c.body);
   const u = await q1('select password_hash from usuarios where id = $1', [c.usuario.id]);
   if (!(await verificarPassword(d.actual, u.password_hash))) throw new ErrorHttp(400, 'La contraseña actual no coincide.');
   await q('update usuarios set password_hash = $2 where id = $1', [c.usuario.id, await hashearPassword(d.nueva)]);
   // Cierra las demás sesiones; la actual sigue.
   await q('delete from sesiones where usuario_id = $1 and id <> $2', [c.usuario.id, c.sesionId]);
+});
+
+// ---------------------------------------------------------------------------
+// Acceso de prueba: se elige un rol y se entra, sin contraseña (ACCESO_DEMO=1).
+// Son dos cuentas compartidas por quien esté probando; no pueden cambiar su clave,
+// sus datos, ni tocar a otros usuarios.
+// ---------------------------------------------------------------------------
+
+const DOMINIO_DEMO = '@cursos.demo';
+export const esCuentaDemo = (email: string) => email.endsWith(DOMINIO_DEMO);
+
+const CUENTAS_DEMO = {
+  admin: { email: `admin${DOMINIO_DEMO}`, nombre: 'Admin', apellido: 'de prueba' },
+  alumno: { email: `alumno${DOMINIO_DEMO}`, nombre: 'Alumno', apellido: 'de prueba' },
+} as const;
+
+ruta('POST', '/api/auth/demo', { limite: { max: 40, ventanaSeg: 600 } }, async (c: Ctx) => {
+  if (!config.accesoDemo) throw new ErrorHttp(404, 'No existe.');
+  const { rol } = z.object({ rol: z.enum(['admin', 'alumno']) }).parse(c.body);
+  const cuenta = CUENTAS_DEMO[rol];
+  // La contraseña es al azar y nadie la conoce: a estas cuentas solo se entra por acá.
+  const u = await q1(
+    `insert into usuarios (email, nombre, apellido, password_hash, rol, pais, email_verificado_at)
+     values ($1, $2, $3, $4, $5, 'Argentina', now())
+     on conflict (email) do update set rol = excluded.rol, activo = true returning id`,
+    [cuenta.email, cuenta.nombre, cuenta.apellido, await hashearPassword(nuevoToken()), rol],
+  );
+  if (c.sesionId) await q('delete from sesiones where id = $1', [c.sesionId]);
+  await abrirSesion(c, u.id);
+  return { usuario: await usuarioPublico(u.id) };
 });
 
 // Solo desarrollo: las pruebas automáticas leen de acá los enlaces de los correos.

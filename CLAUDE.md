@@ -26,6 +26,9 @@ Caddy + systemd en la VPS. Mismo esquema que `webabogado-produccion` (marcorossi
 - **Pagos**: nunca acreditar con datos que manda el navegador. Todo pasa por `acreditar()` en `pagos.ts`, después de
   consultar al proveedor y comparar monto y moneda. Tiene que seguir siendo idempotente (webhook y vuelta del alumno compiten).
 - **Pago simulado**: solo existe con `NODE_ENV` distinto de `production`. No sacarle ese candado.
+- **Acceso de prueba** (`ACCESO_DEMO=1`): `/api/auth/demo` abre sesión en dos cuentas compartidas sin contraseña.
+  Es para la etapa de pruebas y funciona también en producción a pedido del estudio. No ampliarle permisos: las cuentas
+  `@cursos.demo` no modifican su perfil ni a otros usuarios. Se apaga con `ACCESO_DEMO=0` antes del lanzamiento.
 - **IA**: toda llamada a OpenRouter va por `pedirIA()` en `ia.ts` (tope de entrada y registro en `ia_uso`). Lo que
   genera la IA para el panel es una propuesta: no se guarda sin que alguien lo revise.
 - **Certificados**: `nombre_alumno` y `titulo_curso` son una foto del momento de emisión; no actualizarlos.

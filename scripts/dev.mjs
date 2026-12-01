@@ -64,6 +64,7 @@ const entorno = {
   ADMIN_EMAIL: 'admin@cursos.test',
   ADMIN_PASSWORD: 'admin-local-1234',
   PAGOS_SIMULADOS: '1',
+  ACCESO_DEMO: '1',
   SEMBRAR_DEMO: '1',
   ...leerEnv('.env.local'),
   DATABASE_URL: `postgres://mr_cursos:local@127.0.0.1:${PUERTO_PG}/mr_cursos`,
