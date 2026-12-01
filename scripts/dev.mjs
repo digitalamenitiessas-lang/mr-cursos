@@ -72,7 +72,7 @@ const entorno = {
 
 const hijos = [];
 function lanzar(nombre, args) {
-  const hijo = spawn(process.execPath, args, { cwd: raiz, env: entorno, stdio: 'inherit' });
+  const hijo = spawn(process.execPath, args, { cwd: raiz, env: entorno, stdio: ['ignore', 'inherit', 'inherit'] }); // sin stdin: Vite se cuelga si hereda uno cerrado
   hijo.on('exit', (codigo) => { if (!cerrando) { console.error(`[dev] ${nombre} terminó (código ${codigo})`); void cerrar(1); } });
   hijos.push(hijo);
 }
