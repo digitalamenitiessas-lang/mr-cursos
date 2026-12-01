@@ -151,8 +151,8 @@ export default function Inicio() {
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
             <span className="pildora pildora-clara animate-fade-in-up">Formación del Estudio Marco Rossi</span>
             <h1 className="mt-6 animate-fade-in-up text-[clamp(2.3rem,5.4vw,4.1rem)] font-black leading-[1.06] retardo-1">
-              Aprendé derecho con{' '}
-              <span className="texto-degrade">quienes lo ejercen todos los días.</span>
+              Aprendé IA con{' '}
+              <span className="texto-degrade">quienes la usan todos los días.</span>
             </h1>
             <p className="mt-6 max-w-xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/70 retardo-2 md:text-lg">
               Clases en video, material de estudio, un tutor que responde tus dudas y un certificado que cualquiera puede verificar con un QR.
