@@ -210,6 +210,9 @@ export default function CursoDetalle() {
                 </li>
                 {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} horas</li>}
               </ul>
+              <p className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+                Certificación en convenio con <img src="/aliados/irl1.png" alt="IRL1" className="h-7 w-auto brightness-0" />
+              </p>
             </div>
           </div>
         </aside>

@@ -76,6 +76,17 @@ function logo(): Buffer | null {
   return logoCache;
 }
 
+let aliadoCache: Buffer | null | undefined;
+function aliado(): Buffer | null {
+  if (aliadoCache !== undefined) return aliadoCache;
+  try {
+    aliadoCache = readFileSync(new URL('./recursos/irl1-oscuro.png', import.meta.url));
+  } catch {
+    aliadoCache = null;
+  }
+  return aliadoCache;
+}
+
 const NAVY = rgb(1 / 255, 16 / 255, 30 / 255);
 const MEDIO = rgb(49 / 255, 56 / 255, 82 / 255);
 const ACENTO = rgb(87 / 255, 124 / 255, 142 / 255);
@@ -165,6 +176,16 @@ export async function generarPdf(cert: any): Promise<Uint8Array> {
   pag.drawLine({ start: { x: 80, y: yBase + 34 }, end: { x: 280, y: yBase + 34 }, thickness: 0.8, color: MEDIO });
   pag.drawText(seguro(cert.docente), { x: 80, y: yBase + 18, size: 12, font: negrita, color: NAVY });
   pag.drawText('Estudio Jurídico Marco Rossi', { x: 80, y: yBase + 3, size: 10, font: cursiva, color: MEDIO });
+
+  // Convenio (centro): el logo de IRL1, con quien se emite la certificación.
+  const pngAliado = aliado();
+  if (pngAliado) {
+    const img = await pdf.embedPng(pngAliado);
+    const alto = 30;
+    const ancho = (img.width / img.height) * alto;
+    centrado(pag, 'En convenio con', yBase + 40, normal, 8.5, MEDIO);
+    pag.drawImage(img, { x: (W - ancho) / 2, y: yBase + 3, width: ancho, height: alto });
+  }
 
   // QR (derecha)
   const enlace = `${config.appUrl}/verificar/${cert.codigo}`;

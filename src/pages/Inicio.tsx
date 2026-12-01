@@ -119,7 +119,11 @@ function CertificadoMuestra() {
           <div className="mt-[2%] h-px w-1/2 bg-ice" />
           <p className="mt-[3%] text-[clamp(7px,1.4vw,10px)] text-navy-medium">completó el curso</p>
           <div className="mt-[2%] h-[5%] w-3/5 rounded-full bg-navy-deep/10" />
-          <div className="mt-auto flex w-full items-end justify-between">
+          <div className="relative mt-auto flex w-full items-end justify-between">
+            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-[2px]">
+              <span className="text-[clamp(4px,0.9vw,7px)] text-navy-medium">En convenio con</span>
+              <img src="/aliados/irl1.png" alt="" className="h-[clamp(12px,3vw,22px)] w-auto brightness-0" />
+            </div>
             <div className="text-left">
               <div className="mb-1 h-px w-24 bg-navy-medium" />
               <p className="text-[clamp(6px,1.3vw,9px)] font-black">Dr. Marco Rossi</p>
@@ -273,8 +277,15 @@ export default function Inicio() {
                 </Aparecer>
               ))}
             </ul>
+            <Aparecer retardo={450}>
+              <div className="cristal mt-8 inline-flex items-center gap-5 rounded-2xl px-5 py-4">
+                <span className="text-[11px] font-black uppercase leading-snug tracking-widest text-white/60">Certificación<br />en convenio con</span>
+                <span className="h-9 w-px bg-white/15" aria-hidden />
+                <img src="/aliados/irl1.png" alt="IRL1" width={577} height={274} loading="lazy" className="h-11 w-auto" />
+              </div>
+            </Aparecer>
             <Aparecer retardo={500}>
-              <Link to="/verificar" className="btn-cristal mt-9"><QrCode className="h-4 w-4" /> Verificar un certificado</Link>
+              <Link to="/verificar" className="btn-cristal mt-6"><QrCode className="h-4 w-4" /> Verificar un certificado</Link>
             </Aparecer>
           </div>
           <Aparecer retardo={200}><CertificadoMuestra /></Aparecer>

@@ -68,6 +68,7 @@ function Ficha({ codigo }: { codigo: string }) {
         {datos.nota !== null && <Dato rotulo="Calificación">{datos.nota}/100</Dato>}
         <Dato rotulo="Fecha de emisión">{fecha(datos.emitido_at!)}</Dato>
         <Dato rotulo="Código"><span className="font-mono">{datos.codigo}</span></Dato>
+        <Dato rotulo="En convenio con"><img src="/aliados/irl1.png" alt="IRL1" className="h-9 w-auto brightness-0" /></Dato>
       </dl>
     </div>
   );
