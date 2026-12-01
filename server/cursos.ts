@@ -1,0 +1,230 @@
+// Catálogo, inscripción a cursos gratuitos, aula (clases y avance) y examen final.
+
+import { z } from 'zod';
+import { ruta, ErrorHttp, type Ctx, type CtxUsuario } from './http';
+import { q, q1 } from './db';
+import { emitirSiCorresponde } from './certificados';
+import { correoInscripcion } from './correo';
+
+const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
+  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima`;
+
+const RESUMEN_CLASES = `(select count(*)::int from clases where curso_id = c.id) as total_clases,
+  (select coalesce(sum(duracion_min), 0)::int from clases where curso_id = c.id) as minutos`;
+
+ruta('GET', '/api/cursos', {}, async (c: Ctx) => ({
+  cursos: await q(
+    `select ${CAMPOS_PUBLICOS}, ${RESUMEN_CLASES},
+            exists (select 1 from inscripciones i where i.curso_id = c.id and i.usuario_id = $1 and i.estado = 'activa') as inscripto
+       from cursos c where c.estado = 'publicado' order by c.created_at desc`,
+    [c.usuario?.id ?? null],
+  ),
+}));
+
+/** Temario sin videos ni material: es lo que ve cualquiera antes de inscribirse. */
+async function temario(cursoId: string) {
+  const modulos = await q('select id, titulo from modulos where curso_id = $1 order by orden, titulo', [cursoId]);
+  const clases = await q('select id, modulo_id, titulo, duracion_min from clases where curso_id = $1 order by orden, titulo', [cursoId]);
+  return modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => cl) }));
+}
+
+ruta('GET', '/api/cursos/:slug', {}, async (c: Ctx) => {
+  const esAdmin = c.usuario?.rol === 'admin';
+  const curso = await q1(
+    `select ${CAMPOS_PUBLICOS}, c.descripcion, c.estado, ${RESUMEN_CLASES},
+            exists (select 1 from inscripciones i where i.curso_id = c.id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
+       from cursos c where c.slug = $1`,
+    [c.params.slug, c.usuario?.id ?? null],
+  );
+  if (!curso || (curso.estado !== 'publicado' && !esAdmin)) throw new ErrorHttp(404, 'Ese curso no existe.');
+  return { curso: { ...curso, modulos: await temario(curso.id) } };
+});
+
+ruta('POST', '/api/cursos/:slug/inscribirme', { acceso: 'verificado' }, async (c: CtxUsuario) => {
+  const curso = await q1(`select id, titulo, slug, es_gratis from cursos where slug = $1 and estado = 'publicado'`, [c.params.slug]);
+  if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
+  if (!curso.es_gratis) throw new ErrorHttp(402, 'Este curso es pago.');
+  const nueva = await q1(
+    `insert into inscripciones (usuario_id, curso_id, origen) values ($1, $2, 'gratis')
+     on conflict (usuario_id, curso_id) do nothing returning id`,
+    [c.usuario.id, curso.id],
+  );
+  if (nueva) correoInscripcion(c.usuario.email, c.usuario.nombre, curso.titulo, curso.slug).catch(() => {});
+  else {
+    // Ya existía. Si la revocó un administrador, no se reactiva sola.
+    const i = await q1('select estado from inscripciones where usuario_id = $1 and curso_id = $2', [c.usuario.id, curso.id]);
+    if (i?.estado !== 'activa') throw new ErrorHttp(403, 'Tu acceso a este curso fue dado de baja. Escribinos para revisarlo.');
+  }
+});
+
+ruta('GET', '/api/mis-cursos', { acceso: 'usuario' }, async (c: CtxUsuario) => ({
+  cursos: await q(
+    `select ${CAMPOS_PUBLICOS}, ${RESUMEN_CLASES},
+            (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
+              where p.usuario_id = i.usuario_id and cl.curso_id = c.id) as clases_vistas,
+            (select codigo from certificados ce where ce.usuario_id = i.usuario_id and ce.curso_id = c.id and ce.revocado_at is null) as certificado
+       from inscripciones i join cursos c on c.id = i.curso_id
+      where i.usuario_id = $1 and i.estado = 'activa' order by i.created_at desc`,
+    [c.usuario.id],
+  ),
+}));
+
+/** El curso si el usuario puede cursarlo (inscripción activa, o administrador para revisar). */
+export async function cursoParaCursar(c: CtxUsuario, slug: string) {
+  const curso = await q1(
+    `select c.*, exists (select 1 from inscripciones i where i.curso_id = c.id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
+       from cursos c where c.slug = $1`,
+    [slug, c.usuario.id],
+  );
+  if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
+  if (c.usuario.rol === 'admin') return curso;
+  if (curso.estado !== 'publicado') throw new ErrorHttp(404, 'Ese curso no existe.');
+  if (!curso.inscripto) throw new ErrorHttp(403, 'No estás inscripto en este curso.', 'sin_inscripcion');
+  return curso;
+}
+
+async function estadoExamen(usuarioId: string, curso: any) {
+  if (!curso.requiere_examen) return null;
+  const r = await q1(
+    `select count(*) filter (where entregado_at is not null)::int as intentos,
+            max(nota) as mejor_nota, coalesce(bool_or(aprobado), false) as aprobado
+       from intentos_examen where usuario_id = $1 and curso_id = $2`,
+    [usuarioId, curso.id],
+  );
+  return { ...r, nota_minima: curso.nota_minima };
+}
+
+// El aula: acá recién se entregan los videos, el material y los resúmenes.
+ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const curso = await cursoParaCursar(c, c.params.slug);
+  const modulos = await q('select id, titulo from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
+  const clases = await q(
+    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.duracion_min, cl.material, cl.resumen,
+            (p.clase_id is not null) as completada
+       from clases cl left join progreso p on p.clase_id = cl.id and p.usuario_id = $2
+      where cl.curso_id = $1 order by cl.orden, cl.titulo`,
+    [curso.id, c.usuario.id],
+  );
+  const certificado = await q1(
+    'select codigo from certificados where usuario_id = $1 and curso_id = $2 and revocado_at is null',
+    [c.usuario.id, curso.id],
+  );
+  return {
+    curso: {
+      id: curso.id, slug: curso.slug, titulo: curso.titulo, docente: curso.docente,
+      requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima,
+      modulos: modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => cl) })),
+    },
+    examen: await estadoExamen(c.usuario.id, curso),
+    certificado: certificado?.codigo ?? null,
+  };
+});
+
+ruta('POST', '/api/clases/:id/completar', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const { completada } = z.object({ completada: z.boolean() }).parse(c.body);
+  if (!/^[0-9a-f-]{36}$/.test(c.params.id)) throw new ErrorHttp(404, 'Esa clase no existe.');
+  const clase = await q1(
+    `select cl.id, cl.curso_id from clases cl
+       join inscripciones i on i.curso_id = cl.curso_id and i.usuario_id = $2 and i.estado = 'activa'
+      where cl.id = $1`,
+    [c.params.id, c.usuario.id],
+  );
+  if (!clase) throw new ErrorHttp(403, 'No estás inscripto en este curso.');
+  if (completada) {
+    await q('insert into progreso (usuario_id, clase_id) values ($1, $2) on conflict do nothing', [c.usuario.id, clase.id]);
+  } else {
+    // Con el certificado ya emitido el avance queda fijo.
+    if (await q1('select 1 from certificados where usuario_id = $1 and curso_id = $2', [c.usuario.id, clase.curso_id])) {
+      throw new ErrorHttp(409, 'El curso ya está certificado.');
+    }
+    await q('delete from progreso where usuario_id = $1 and clase_id = $2', [c.usuario.id, clase.id]);
+  }
+  return { certificado: completada ? await emitirSiCorresponde(c.usuario.id, clase.curso_id) : null };
+});
+
+// ---------------------------------------------------------------------------
+// Examen final
+// ---------------------------------------------------------------------------
+
+const MAX_INTENTOS_DIA = 3;
+
+ruta('POST', '/api/aprender/:slug/examen/iniciar', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const curso = await cursoParaCursar(c, c.params.slug);
+  if (!curso.requiere_examen) throw new ErrorHttp(400, 'Este curso no tiene examen.');
+
+  const avance = await q1(
+    `select (select count(*)::int from clases where curso_id = $1) as total,
+            (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
+              where p.usuario_id = $2 and cl.curso_id = $1) as vistas`,
+    [curso.id, c.usuario.id],
+  );
+  if (avance.vistas < avance.total) throw new ErrorHttp(403, 'Para rendir el examen primero completá todas las clases.');
+
+  const recientes = await q1(
+    `select count(*)::int as n from intentos_examen
+      where usuario_id = $1 and curso_id = $2 and created_at > now() - interval '24 hours'`,
+    [c.usuario.id, curso.id],
+  );
+  if (recientes.n >= MAX_INTENTOS_DIA) {
+    throw new ErrorHttp(429, `Ya usaste los ${MAX_INTENTOS_DIA} intentos de hoy. Repasá el material y volvé a intentarlo mañana.`);
+  }
+
+  const preguntas = await q(
+    `select id, enunciado, opciones from preguntas where curso_id = $1 and activa order by random() limit $2`,
+    [curso.id, curso.preguntas_por_examen],
+  );
+  if (preguntas.length === 0) throw new ErrorHttp(503, 'El examen todavía no está disponible.');
+
+  const intento = await q1(
+    `insert into intentos_examen (usuario_id, curso_id, pregunta_ids) values ($1, $2, $3) returning id`,
+    [c.usuario.id, curso.id, JSON.stringify(preguntas.map((p) => p.id))],
+  );
+  return { intento_id: intento.id, nota_minima: curso.nota_minima, preguntas };
+});
+
+ruta('POST', '/api/examen/:intento/entregar', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const { respuestas } = z.object({ respuestas: z.record(z.string(), z.number().int().min(0).max(20)) }).parse(c.body);
+  if (!/^[0-9a-f-]{36}$/.test(c.params.intento)) throw new ErrorHttp(404, 'Ese examen no existe.');
+  const intento = await q1(
+    `select i.*, cu.nota_minima from intentos_examen i join cursos cu on cu.id = i.curso_id
+      where i.id = $1 and i.usuario_id = $2`,
+    [c.params.intento, c.usuario.id],
+  );
+  if (!intento) throw new ErrorHttp(404, 'Ese examen no existe.');
+  if (intento.entregado_at) throw new ErrorHttp(409, 'Este examen ya fue entregado.');
+  if (Date.now() - new Date(intento.created_at).getTime() > 3 * 3600_000) {
+    throw new ErrorHttp(410, 'Este examen venció. Iniciá uno nuevo.');
+  }
+
+  const ids: string[] = intento.pregunta_ids;
+  const preguntas = await q('select id, correcta, explicacion from preguntas where id = any($1::uuid[])', [ids]);
+  const porId = new Map(preguntas.map((p) => [p.id, p]));
+  // Una pregunta borrada mientras rendía no cuenta ni a favor ni en contra.
+  const vigentes = ids.filter((id) => porId.has(id));
+  const aciertos = vigentes.filter((id) => respuestas[id] === porId.get(id).correcta).length;
+  const nota = vigentes.length ? Math.round((aciertos / vigentes.length) * 100) : 0;
+  const aprobado = nota >= intento.nota_minima;
+
+  // La condición «entregado_at is null» evita que dos entregas simultáneas cuenten doble.
+  const guardado = await q1(
+    `update intentos_examen set respuestas = $2, nota = $3, aprobado = $4, entregado_at = now()
+      where id = $1 and entregado_at is null returning id`,
+    [intento.id, JSON.stringify(respuestas), nota, aprobado],
+  );
+  if (!guardado) throw new ErrorHttp(409, 'Este examen ya fue entregado.');
+
+  return {
+    nota,
+    aprobado,
+    nota_minima: intento.nota_minima,
+    aciertos,
+    total: vigentes.length,
+    // Qué acertó se muestra siempre; la respuesta correcta y su explicación, solo si aprobó.
+    detalle: vigentes.map((id) => ({
+      pregunta_id: id,
+      acertada: respuestas[id] === porId.get(id).correcta,
+      ...(aprobado ? { correcta: porId.get(id).correcta, explicacion: porId.get(id).explicacion } : {}),
+    })),
+    certificado: aprobado ? await emitirSiCorresponde(c.usuario.id, intento.curso_id) : null,
+  };
+});

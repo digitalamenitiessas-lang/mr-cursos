@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens de marca del estudio (los mismos de marcorossi.com.ar). */
+@layer base {
+  :root {
+    --background: 203 38% 97%;
+    --foreground: 205 94% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 205 94% 6%;
+    --primary: 205 94% 6%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 25% 27%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 203 30% 93%;
+    --muted-foreground: 228 18% 36%;
+    --accent: 199 25% 45%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 45%;
+    --border: 205 94% 6% / 0.12;
+    --radius: 0.75rem;
+    --navy-deep: 205 94% 6%;
+    --navy-medium: 228 25% 27%;
+    --navy-light: 199 25% 45%;
+    --ice: 203 38% 84%;
+    --ice-dark: 203 38% 74%;
+    --exito: 152 60% 28%;
+  }
+
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  }
+  *:focus-visible { @apply outline outline-2 outline-offset-2 outline-accent; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-colors
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primario { @apply btn bg-primary text-primary-foreground hover:bg-navy-medium; }
+  .btn-secundario { @apply btn border bg-card text-foreground hover:bg-muted; }
+  .btn-fantasma { @apply btn text-muted-foreground hover:bg-muted hover:text-foreground; }
+  .btn-peligro { @apply btn border border-destructive/30 bg-card text-destructive hover:bg-destructive/5; }
+  .btn-chico { @apply px-3 py-1.5 text-xs; }
+
+  .campo {
+    @apply w-full rounded-md border bg-card px-3 py-2.5 text-sm text-foreground shadow-soft outline-none transition-colors
+      placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:bg-muted;
+  }
+  .rotulo { @apply mb-1.5 block text-sm font-medium text-foreground; }
+  .tarjeta { @apply rounded-lg border bg-card shadow-soft; }
+  .insignia { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .enlace { @apply font-medium text-accent underline-offset-4 hover:underline; }
+  .tabla { @apply w-full text-left text-sm; }
+  .tabla th { @apply whitespace-nowrap border-b px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground; }
+  .tabla td { @apply border-b px-3 py-2.5 align-middle; }
+}

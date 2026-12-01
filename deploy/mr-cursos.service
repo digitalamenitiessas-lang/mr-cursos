@@ -1,0 +1,58 @@
+# API de la plataforma de cursos en la VPS (mismo esquema que marcorossi-web).
+# Copia en /etc/systemd/system/mr-cursos.service.
+# Las claves van en /etc/mr-cursos/app.env (root:mr-cursos, 640). Ver .env.example.
+
+[Unit]
+Description=Cursos Marco Rossi — API (cuentas, cursos, pagos, certificados)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mr-cursos
+Group=mr-cursos
+WorkingDirectory=/var/www/mr-cursos/server
+EnvironmentFile=/etc/mr-cursos/app.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3170
+ExecStart=/opt/node22/bin/node /var/www/mr-cursos/server/server.mjs
+Restart=always
+RestartSec=5
+
+Nice=10
+CPUWeight=50
+IOWeight=50
+MemoryMax=384M
+MemoryHigh=288M
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/www/mr-cursos
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+UMask=0077
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# Sin MemoryDenyWriteExecute: Node (V8) necesita memoria ejecutable para el JIT.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,42 @@
+// Configuración leída del entorno (.env.local en desarrollo, /etc/mr-cursos/app.env en la VPS).
+
+const env = process.env;
+
+export const PRODUCCION = env.NODE_ENV === 'production';
+
+export const config = {
+  appUrl: (env.APP_URL || 'http://localhost:5180').replace(/\/+$/, ''),
+  puerto: Number(env.PORT) || 3170,
+  host: env.HOST || '127.0.0.1',
+  databaseUrl: env.DATABASE_URL || '',
+
+  adminEmail: env.ADMIN_EMAIL || '',
+  adminPassword: env.ADMIN_PASSWORD || '',
+
+  resendKey: env.RESEND_API_KEY || '',
+  remitente: env.CORREO_REMITENTE || 'Cursos Marco Rossi <cursos@marcorossi.com.ar>',
+
+  stripeKey: env.STRIPE_SECRET_KEY || '',
+  stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+  mpToken: env.MERCADOPAGO_ACCESS_TOKEN || '',
+  mpWebhookSecret: env.MERCADOPAGO_WEBHOOK_SECRET || '',
+  // El pago de mentira jamás se habilita en producción, aunque la variable esté puesta.
+  pagosSimulados: !PRODUCCION && env.PAGOS_SIMULADOS === '1',
+
+  openrouterKey: env.OPENROUTER_API_KEY || '',
+  modeloTutor: env.OPENROUTER_MODEL_TUTOR || 'anthropic/claude-haiku-4.5',
+  modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
+  tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,
+};
+
+export const SEGURO = config.appUrl.startsWith('https://');
+
+/** Qué medios y funciones están disponibles; el frontend lo usa para mostrar u ocultar botones. */
+export function capacidades() {
+  return {
+    stripe: Boolean(config.stripeKey),
+    mercadopago: Boolean(config.mpToken),
+    simulado: config.pagosSimulados,
+    ia: Boolean(config.openrouterKey),
+  };
+}

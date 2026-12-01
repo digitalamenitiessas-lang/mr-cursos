@@ -1,0 +1,234 @@
+// El aula: video, material, tutor y temario con el avance del alumno.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Award, Check, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
+import { api, ErrorApi, mensajeDe } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
+import { Aviso, Barra, Cargando, Texto } from '@/components/ui';
+import { cn, duracion } from '@/lib/util';
+import Reproductor from '@/components/Reproductor';
+
+interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; resumen: string; completada: boolean }
+interface Modulo { id: string; titulo: string; clases: Clase[] }
+interface DatosAula {
+  curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[] };
+  examen: { intentos: number; mejor_nota: number | null; aprobado: boolean; nota_minima: number } | null;
+  certificado: string | null;
+}
+
+function Tutor({ slug, claseId }: { slug: string; claseId: string }) {
+  const [mensajes, setMensajes] = useState<Array<{ rol: 'user' | 'assistant'; contenido: string }>>([]);
+  const [disponible, setDisponible] = useState<boolean | null>(null);
+  const [restantes, setRestantes] = useState(0);
+  const [texto, setTexto] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const fin = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api(`/aprender/${slug}/tutor`).then((d) => { setMensajes(d.mensajes); setDisponible(d.disponible); setRestantes(d.restantes); }).catch(() => setDisponible(false));
+  }, [slug]);
+  useEffect(() => { fin.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [mensajes, pensando]);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const mensaje = texto.trim();
+    if (!mensaje || pensando) return;
+    setTexto('');
+    setMensajes((m) => [...m, { rol: 'user', contenido: mensaje }]);
+    setPensando(true);
+    try {
+      const d = await api(`/aprender/${slug}/tutor`, { body: { mensaje, clase_id: claseId } });
+      setMensajes((m) => [...m, { rol: 'assistant', contenido: d.respuesta }]);
+      setRestantes(d.restantes);
+    } catch (err) {
+      setMensajes((m) => m.slice(0, -1));
+      setTexto(mensaje);
+      toast.error(mensajeDe(err));
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  if (disponible === null) return <Cargando />;
+  if (!disponible) return <Aviso tipo="info">El tutor con inteligencia artificial todavía no está habilitado en este entorno.</Aviso>;
+
+  return (
+    <div>
+      <div className="max-h-[28rem] space-y-3 overflow-y-auto rounded-lg border bg-muted/40 p-4">
+        {mensajes.length === 0 && !pensando && (
+          <p className="py-6 text-center text-sm text-muted-foreground">Preguntale al tutor lo que no te haya quedado claro de este curso. Responde con el material de las clases.</p>
+        )}
+        {mensajes.map((m, i) => (
+          <div key={i} className={cn('flex', m.rol === 'user' ? 'justify-end' : 'justify-start')}>
+            <div className={cn('max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm', m.rol === 'user' ? 'bg-primary text-primary-foreground' : 'border bg-card')}>
+              <Texto>{m.contenido}</Texto>
+            </div>
+          </div>
+        ))}
+        {pensando && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> El tutor está escribiendo…</div>}
+        <div ref={fin} />
+      </div>
+      <form onSubmit={enviar} className="mt-3 flex gap-2">
+        <input className="campo" placeholder="Escribí tu pregunta…" value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)} disabled={pensando || restantes === 0} aria-label="Pregunta para el tutor" />
+        <button className="btn-primario shrink-0" disabled={pensando || !texto.trim() || restantes === 0} aria-label="Enviar"><Send className="h-4 w-4" /></button>
+      </form>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {restantes === 0 ? 'Llegaste al tope de consultas de hoy. Mañana podés seguir.' : `Te quedan ${restantes} consultas hoy.`} El tutor explica el contenido del curso; no reemplaza una consulta profesional sobre tu caso.
+      </p>
+    </div>
+  );
+}
+
+export default function Aula() {
+  const { slug = '', claseId } = useParams();
+  const { capacidades } = useSesion();
+  const navegar = useNavigate();
+  const [datos, setDatos] = useState<DatosAula | null>(null);
+  const [error, setError] = useState<ErrorApi | Error | null>(null);
+  const [pestana, setPestana] = useState<'resumen' | 'material' | 'tutor'>('resumen');
+  const [marcando, setMarcando] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    setDatos(null);
+    setError(null);
+    api<DatosAula>(`/aprender/${slug}`).then((d) => { if (vigente) setDatos(d); }).catch((e) => { if (vigente) setError(e); });
+    return () => { vigente = false; };
+  }, [slug]);
+
+  const clases = useMemo(() => datos?.curso.modulos.flatMap((m) => m.clases) ?? [], [datos]);
+  const actual = clases.find((c) => c.id === claseId) ?? clases.find((c) => !c.completada) ?? clases[0];
+  const indice = actual ? clases.indexOf(actual) : -1;
+  const siguiente = indice >= 0 ? clases[indice + 1] : undefined;
+  const vistas = clases.filter((c) => c.completada).length;
+  const todoVisto = clases.length > 0 && vistas === clases.length;
+
+  const marcar = useCallback(async (clase: Clase, completada: boolean) => {
+    if (clase.completada === completada) return;
+    setMarcando(true);
+    try {
+      const d = await api(`/clases/${clase.id}/completar`, { body: { completada } });
+      setDatos((previo) => previo && {
+        ...previo,
+        certificado: d.certificado ?? previo.certificado,
+        curso: { ...previo.curso, modulos: previo.curso.modulos.map((m) => ({ ...m, clases: m.clases.map((c) => (c.id === clase.id ? { ...c, completada } : c)) })) },
+      });
+      if (d.certificado) toast.success('¡Completaste el curso! Tu certificado ya está disponible.');
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setMarcando(false);
+    }
+  }, []);
+
+  // Si la clase no tiene resumen, se abre directamente en el material.
+  useEffect(() => { if (actual) setPestana(actual.resumen ? 'resumen' : 'material'); }, [actual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error) {
+    if (error instanceof ErrorApi && error.codigo === 'sin_inscripcion') return <Navigate to={`/cursos/${slug}`} replace />;
+    return <div className="container py-12"><Aviso>{error.message}</Aviso></div>;
+  }
+  if (!datos) return <Cargando />;
+  if (!actual) return <div className="container py-12"><Aviso tipo="info">Este curso todavía no tiene clases cargadas.</Aviso></div>;
+
+  const { curso, examen, certificado } = datos;
+  const pestanas = [
+    ...(actual.resumen ? [{ id: 'resumen' as const, texto: 'Resumen' }] : []),
+    { id: 'material' as const, texto: 'Material' },
+    ...(capacidades.ia ? [{ id: 'tutor' as const, texto: 'Tutor' }] : []),
+  ];
+
+  return (
+    <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_22rem]">
+      <div className="min-w-0">
+        <p className="mb-3 text-sm text-muted-foreground"><Link to="/mis-cursos" className="hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
+
+        {actual.youtube_id
+          ? <Reproductor key={actual.id} youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} />
+          : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep text-sm text-white/70">El video de esta clase todavía no está disponible.</div>}
+
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-xl font-bold leading-snug sm:text-2xl">{actual.titulo}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Clase {indice + 1} de {clases.length}{actual.duracion_min ? ` · ${duracion(actual.duracion_min)}` : ''}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              onClick={() => void marcar(actual, !actual.completada)}
+              disabled={marcando || (actual.completada && !!certificado)}
+              className={actual.completada ? 'btn border border-exito/30 bg-exito/10 text-exito' : 'btn-secundario'}
+            >
+              {actual.completada ? <><Check className="h-4 w-4" /> Vista</> : 'Marcar como vista'}
+            </button>
+            {siguiente && (
+              <button onClick={() => { void marcar(actual, true); navegar(`/aprender/${slug}/clase/${siguiente.id}`); }} className="btn-primario">
+                Siguiente <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 flex gap-1 border-b" role="tablist">
+          {pestanas.map((p) => (
+            <button key={p.id} role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)}
+              className={cn('-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold', pestana === p.id ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+              {p.id === 'tutor' && <Sparkles className="h-3.5 w-3.5" />} {p.texto}
+            </button>
+          ))}
+        </div>
+        <div className="py-5">
+          {pestana === 'resumen' && actual.resumen && <Texto className="text-sm">{actual.resumen}</Texto>}
+          {pestana === 'material' && (actual.material ? <Texto className="text-sm">{actual.material}</Texto> : <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>)}
+          {pestana === 'tutor' && <Tutor slug={slug} claseId={actual.id} />}
+        </div>
+      </div>
+
+      <aside className="space-y-4">
+        <div className="tarjeta p-4">
+          <div className="mb-2 flex justify-between text-sm"><span className="font-semibold">Tu avance</span><span className="text-muted-foreground">{vistas} de {clases.length}</span></div>
+          <Barra valor={clases.length ? (vistas / clases.length) * 100 : 0} />
+
+          {certificado ? (
+            <a href={`/api/certificados/${certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-primario mt-4 w-full"><Award className="h-4 w-4" /> Ver mi certificado</a>
+          ) : curso.requiere_examen ? (
+            <div className="mt-4">
+              <Link to={`/aprender/${slug}/examen`} aria-disabled={!todoVisto} onClick={(e) => { if (!todoVisto) e.preventDefault(); }}
+                className={cn('btn-primario w-full', !todoVisto && 'cursor-not-allowed opacity-50')}>
+                <ClipboardCheck className="h-4 w-4" /> Rendir el examen final
+              </Link>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {todoVisto
+                  ? `Se aprueba con ${curso.nota_minima}/100.${examen?.mejor_nota != null ? ` Tu mejor nota hasta ahora: ${examen.mejor_nota}.` : ''}`
+                  : 'Se habilita cuando completes todas las clases. Al aprobarlo recibís el certificado.'}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">Al completar todas las clases recibís tu certificado.</p>
+          )}
+        </div>
+
+        <nav className="tarjeta overflow-hidden" aria-label="Temario">
+          {curso.modulos.filter((m) => m.clases.length).map((m) => (
+            <div key={m.id}>
+              <h2 className="border-b bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.titulo}</h2>
+              <ul>
+                {m.clases.map((cl) => (
+                  <li key={cl.id}>
+                    <Link to={`/aprender/${slug}/clase/${cl.id}`} aria-current={cl.id === actual.id ? 'true' : undefined}
+                      className={cn('flex items-start gap-2.5 border-b px-4 py-3 text-sm hover:bg-muted/60', cl.id === actual.id && 'bg-accent/10 font-semibold')}>
+                      {cl.completada ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-exito" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />}
+                      <span className="flex-1">{cl.titulo}</span>
+                      {cl.duracion_min > 0 && <span className="shrink-0 text-xs font-normal text-muted-foreground">{duracion(cl.duracion_min)}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </aside>
+    </div>
+  );
+}

@@ -1,0 +1,185 @@
+// Cuentas: registro, ingreso, verificación de email, recuperación de contraseña y perfil.
+// Sesión: token al azar en cookie HttpOnly; en la base se guarda solo su hash.
+
+import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { z } from 'zod';
+import { ruta, ErrorHttp, ponerCookieSesion, sha256, DIAS_SESION, limitar, type Ctx, type CtxUsuario } from './http';
+import { q, q1 } from './db';
+import { capacidades, config, PRODUCCION } from './config';
+import { correoRecuperacion, correoVerificacion, correosDev } from './correo';
+
+const scrypt = promisify(scryptCb) as (clave: string, sal: Buffer, largo: number) => Promise<Buffer>;
+
+export async function hashearPassword(password: string): Promise<string> {
+  const sal = randomBytes(16);
+  const hash = await scrypt(password, sal, 64);
+  return `scrypt$${sal.toString('hex')}$${hash.toString('hex')}`;
+}
+
+async function verificarPassword(password: string, guardado: string): Promise<boolean> {
+  const [alg, salHex, hashHex] = guardado.split('$');
+  if (alg !== 'scrypt' || !salHex || !hashHex) return false;
+  const esperado = Buffer.from(hashHex, 'hex');
+  const calculado = await scrypt(password, Buffer.from(salHex, 'hex'), esperado.length);
+  return timingSafeEqual(esperado, calculado);
+}
+
+// Para que un email inexistente tarde lo mismo que uno real al ingresar.
+const HASH_SEÑUELO = hashearPassword(randomBytes(12).toString('hex'));
+
+const nuevoToken = () => randomBytes(32).toString('base64url');
+
+async function abrirSesion(c: Ctx, usuarioId: string) {
+  const token = nuevoToken();
+  await q(
+    `insert into sesiones (usuario_id, token_hash, expira_at, user_agent)
+     values ($1, $2, now() + interval '${DIAS_SESION} days', $3)`,
+    [usuarioId, sha256(token), String(c.req.headers['user-agent'] || '').slice(0, 300)],
+  );
+  ponerCookieSesion(c.res, token);
+}
+
+async function crearTokenEmail(usuarioId: string, tipo: 'verificar' | 'recuperar', horas: number): Promise<string> {
+  const token = nuevoToken();
+  await q(`delete from tokens_email where usuario_id = $1 and tipo = $2`, [usuarioId, tipo]);
+  await q(
+    `insert into tokens_email (usuario_id, tipo, token_hash, expira_at) values ($1, $2, $3, now() + make_interval(hours => $4))`,
+    [usuarioId, tipo, sha256(token), horas],
+  );
+  return token;
+}
+
+async function usuarioPublico(id: string) {
+  return q1(
+    `select id, email, nombre, apellido, rol, pais, (email_verificado_at is not null) as email_verificado
+       from usuarios where id = $1`,
+    [id],
+  );
+}
+
+const password = z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200);
+const nombre = z.string().trim().min(2, 'Completá este dato.').max(80);
+
+const esquemaRegistro = z.object({
+  email: z.string().trim().toLowerCase().email('El email no es válido.').max(200),
+  nombre,
+  apellido: nombre,
+  password,
+  pais: z.string().trim().max(80).optional(),
+});
+
+ruta('POST', '/api/auth/registro', { limite: { max: 8, ventanaSeg: 3600 } }, async (c: Ctx) => {
+  const d = esquemaRegistro.parse(c.body);
+  if (await q1('select 1 from usuarios where email = $1', [d.email])) {
+    throw new ErrorHttp(409, 'Ya existe una cuenta con ese email. Ingresá o recuperá tu contraseña.');
+  }
+  const u = await q1(
+    `insert into usuarios (email, nombre, apellido, password_hash, pais) values ($1, $2, $3, $4, $5) returning id`,
+    [d.email, d.nombre, d.apellido, await hashearPassword(d.password), d.pais || null],
+  );
+  await correoVerificacion(d.email, d.nombre, await crearTokenEmail(u.id, 'verificar', 48));
+  await abrirSesion(c, u.id);
+  return { usuario: await usuarioPublico(u.id) };
+});
+
+ruta('POST', '/api/auth/ingresar', {}, async (c: Ctx) => {
+  const d = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().max(200) }).parse(c.body);
+  // Tope por IP y por cuenta: frena la fuerza bruta sin bloquear a todo un edificio.
+  limitar(`ingresar-ip|${c.ip}`, 30, 900);
+  limitar(`ingresar-email|${d.email}`, 8, 900);
+  const u = await q1('select id, password_hash, activo from usuarios where email = $1', [d.email]);
+  const ok = await verificarPassword(d.password, u?.password_hash ?? (await HASH_SEÑUELO));
+  if (!u || !ok) throw new ErrorHttp(401, 'Email o contraseña incorrectos.');
+  if (!u.activo) throw new ErrorHttp(403, 'Esta cuenta está deshabilitada. Escribinos si creés que es un error.');
+  await abrirSesion(c, u.id);
+  return { usuario: await usuarioPublico(u.id) };
+});
+
+ruta('POST', '/api/auth/salir', {}, async (c: Ctx) => {
+  if (c.sesionId) await q('delete from sesiones where id = $1', [c.sesionId]);
+  ponerCookieSesion(c.res, null);
+});
+
+ruta('GET', '/api/auth/yo', {}, (c: Ctx) => ({ usuario: c.usuario, capacidades: capacidades() }));
+
+ruta('POST', '/api/auth/verificar', { limite: { max: 20, ventanaSeg: 900 } }, async (c: Ctx) => {
+  const { token } = z.object({ token: z.string().min(20).max(200) }).parse(c.body);
+  const t = await q1(
+    `update tokens_email set usado_at = now()
+      where token_hash = $1 and tipo = 'verificar' and usado_at is null and expira_at > now()
+      returning usuario_id`,
+    [sha256(token)],
+  );
+  if (!t) throw new ErrorHttp(400, 'El enlace venció o ya fue usado. Pedí uno nuevo desde tu cuenta.');
+  await q('update usuarios set email_verificado_at = coalesce(email_verificado_at, now()) where id = $1', [t.usuario_id]);
+  return { ok: true };
+});
+
+ruta('POST', '/api/auth/reenviar-verificacion', { acceso: 'usuario', limite: { max: 4, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  if (c.usuario.email_verificado) return { ok: true };
+  await correoVerificacion(c.usuario.email, c.usuario.nombre, await crearTokenEmail(c.usuario.id, 'verificar', 48));
+});
+
+ruta('POST', '/api/auth/recuperar', { limite: { max: 5, ventanaSeg: 3600 } }, async (c: Ctx) => {
+  const { email } = z.object({ email: z.string().trim().toLowerCase().email().max(200) }).parse(c.body);
+  const u = await q1('select id, nombre from usuarios where email = $1 and activo', [email]);
+  if (u) await correoRecuperacion(email, u.nombre, await crearTokenEmail(u.id, 'recuperar', 1));
+  // Misma respuesta exista o no la cuenta: no revelamos quién está registrado.
+  return { ok: true };
+});
+
+ruta('POST', '/api/auth/restablecer', { limite: { max: 10, ventanaSeg: 900 } }, async (c: Ctx) => {
+  const d = z.object({ token: z.string().min(20).max(200), password }).parse(c.body);
+  const t = await q1(
+    `update tokens_email set usado_at = now()
+      where token_hash = $1 and tipo = 'recuperar' and usado_at is null and expira_at > now()
+      returning usuario_id`,
+    [sha256(d.token)],
+  );
+  if (!t) throw new ErrorHttp(400, 'El enlace venció o ya fue usado. Pedí uno nuevo.');
+  // Llegó por un enlace enviado a su casilla: el email queda confirmado. Las sesiones viejas se cierran.
+  await q(
+    'update usuarios set password_hash = $2, email_verificado_at = coalesce(email_verificado_at, now()) where id = $1',
+    [t.usuario_id, await hashearPassword(d.password)],
+  );
+  await q('delete from sesiones where usuario_id = $1', [t.usuario_id]);
+  await abrirSesion(c, t.usuario_id);
+  return { usuario: await usuarioPublico(t.usuario_id) };
+});
+
+ruta('PATCH', '/api/auth/perfil', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish() }).parse(c.body);
+  await q('update usuarios set nombre = $2, apellido = $3, pais = $4 where id = $1', [c.usuario.id, d.nombre, d.apellido, d.pais || null]);
+  return { usuario: await usuarioPublico(c.usuario.id) };
+});
+
+ruta('POST', '/api/auth/password', { acceso: 'usuario', limite: { max: 10, ventanaSeg: 900 } }, async (c: CtxUsuario) => {
+  const d = z.object({ actual: z.string().max(200), nueva: password }).parse(c.body);
+  const u = await q1('select password_hash from usuarios where id = $1', [c.usuario.id]);
+  if (!(await verificarPassword(d.actual, u.password_hash))) throw new ErrorHttp(400, 'La contraseña actual no coincide.');
+  await q('update usuarios set password_hash = $2 where id = $1', [c.usuario.id, await hashearPassword(d.nueva)]);
+  // Cierra las demás sesiones; la actual sigue.
+  await q('delete from sesiones where usuario_id = $1 and id <> $2', [c.usuario.id, c.sesionId]);
+});
+
+// Solo desarrollo: las pruebas automáticas leen de acá los enlaces de los correos.
+if (!PRODUCCION) {
+  ruta('GET', '/api/dev/correos', {}, () => ({ correos: correosDev }));
+}
+
+/** Crea el primer administrador con ADMIN_EMAIL / ADMIN_PASSWORD si todavía no hay ninguno. */
+export async function asegurarAdmin() {
+  if (await q1(`select 1 from usuarios where rol = 'admin'`)) return;
+  if (!config.adminEmail || config.adminPassword.length < 8) {
+    console.warn('[auth] no hay administrador: definí ADMIN_EMAIL y ADMIN_PASSWORD (8 caracteres o más) y reiniciá.');
+    return;
+  }
+  await q(
+    `insert into usuarios (email, nombre, apellido, password_hash, rol, email_verificado_at)
+     values ($1, 'Admin', 'Estudio', $2, 'admin', now())
+     on conflict (email) do update set rol = 'admin', email_verificado_at = coalesce(usuarios.email_verificado_at, now())`,
+    [config.adminEmail.toLowerCase(), await hashearPassword(config.adminPassword)],
+  );
+  console.log(`[auth] administrador creado: ${config.adminEmail}`);
+}

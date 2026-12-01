@@ -1,0 +1,52 @@
+import { lazy, Suspense } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import { Cargando } from './components/ui';
+import { Privado } from './lib/sesion';
+import Inicio from './pages/Inicio';
+import CursoDetalle from './pages/CursoDetalle';
+import { Ingresar, Registro, Recuperar, Restablecer, VerificarEmail } from './pages/Acceso';
+import MisCursos from './pages/MisCursos';
+import Aula from './pages/Aula';
+import Examen from './pages/Examen';
+import Certificados from './pages/Certificados';
+import Verificar from './pages/Verificar';
+import { PagoResultado, PagoSimulado } from './pages/Pago';
+import Cuenta from './pages/Cuenta';
+import NoEncontrada from './pages/NoEncontrada';
+
+// El panel se carga aparte: los alumnos no lo descargan.
+const Admin = lazy(() => import('./pages/admin/Admin'));
+const AdminCurso = lazy(() => import('./pages/admin/AdminCurso'));
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/cursos/:slug" element={<CursoDetalle />} />
+        <Route path="/ingresar" element={<Ingresar />} />
+        <Route path="/registro" element={<Registro />} />
+        <Route path="/recuperar" element={<Recuperar />} />
+        <Route path="/restablecer" element={<Restablecer />} />
+        <Route path="/verificar-email" element={<VerificarEmail />} />
+        <Route path="/verificar" element={<Verificar />} />
+        <Route path="/verificar/:codigo" element={<Verificar />} />
+
+        <Route path="/mis-cursos" element={<Privado><MisCursos /></Privado>} />
+        <Route path="/certificados" element={<Privado><Certificados /></Privado>} />
+        <Route path="/cuenta" element={<Privado><Cuenta /></Privado>} />
+        <Route path="/aprender/:slug" element={<Privado><Aula /></Privado>} />
+        <Route path="/aprender/:slug/clase/:claseId" element={<Privado><Aula /></Privado>} />
+        <Route path="/aprender/:slug/examen" element={<Privado><Examen /></Privado>} />
+        <Route path="/pago/resultado" element={<Privado><PagoResultado /></Privado>} />
+        <Route path="/pago/simulado" element={<Privado><PagoSimulado /></Privado>} />
+
+        <Route path="/admin" element={<Privado admin><Suspense fallback={<Cargando />}><Admin /></Suspense></Privado>} />
+        <Route path="/admin/cursos/:id" element={<Privado admin><Suspense fallback={<Cargando />}><AdminCurso /></Suspense></Privado>} />
+
+        <Route path="*" element={<NoEncontrada />} />
+      </Route>
+    </Routes>
+  );
+}

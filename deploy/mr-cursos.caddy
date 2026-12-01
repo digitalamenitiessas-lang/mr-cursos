@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# Plataforma de cursos (/etc/caddy/mr-cursos.caddy)
+#
+# Caddy sirve el estático de /var/www/mr-cursos/static y manda /api/* al
+# servicio mr-cursos (127.0.0.1:3170).
+#
+# Se importa desde /etc/caddy/Caddyfile:
+#     import /etc/caddy/mr-cursos.caddy
+# validar y recargar:
+#     caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# El bloque del dominio real necesita que el nombre ya resuelva a este servidor
+# (dig +short cursos.marcorossi.com.ar) con la nube gris en Cloudflare: Caddy
+# pide el certificado apenas levanta el bloque. El de sslip.io sirve para
+# probar antes de tocar el DNS.
+# ---------------------------------------------------------------------------
+
+(mr_cursos) {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		X-XSS-Protection 0
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()"
+		# El reproductor: la API de YouTube (youtube.com / ytimg) y el iframe sin cookies.
+		# Stripe y Mercado Pago son redirecciones a sus sitios: no necesitan permisos acá.
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		-Server
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy 127.0.0.1:3170 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle {
+		root * /var/www/mr-cursos/static
+
+		# JS y CSS con hash en el nombre: no cambian nunca
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "public, max-age=0, must-revalidate"
+
+		# Aplicación de una sola página: las rutas (/cursos/..., /verificar/...) las resuelve el navegador.
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Prueba sin tocar el dominio
+cursos.2-25-185-242.sslip.io {
+	import mr_cursos
+}
+
+# Dominio real: descomentar cuando el DNS apunte a la VPS.
+# cursos.marcorossi.com.ar {
+# 	import mr_cursos
+# 	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
+# }
