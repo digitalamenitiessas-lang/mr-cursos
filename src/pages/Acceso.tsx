@@ -26,7 +26,7 @@ function Marco({ titulo, bajada, children }: { titulo: string; bajada?: ReactNod
           <img src={monograma} alt="" className="pointer-events-none absolute -bottom-12 -right-10 h-72 w-auto opacity-[0.07]" aria-hidden />
           <div className="relative">
             <span className="pildora pildora-clara">Cursos del estudio</span>
-            <p className="mt-6 text-3xl font-black leading-tight">Formación jurídica con <span className="texto-degrade">certificado verificable.</span></p>
+            <p className="mt-6 text-3xl font-black leading-tight">Formación en IA con <span className="texto-degrade">certificado verificable.</span></p>
           </div>
           <ul className="relative mt-auto space-y-4 pt-10">
             {VENTAJAS.map(({ icono: Icono, texto }, i) => (
