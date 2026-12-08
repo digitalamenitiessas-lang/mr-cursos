@@ -11,6 +11,8 @@
 # arrancar. No toca claves, Caddy ni la unidad de systemd.
 # Usa tar por SSH en vez de rsync para que funcione igual desde Windows (Git Bash).
 set -euo pipefail
+# Sin esto, el tar de macOS agrega archivos «._*» que el servidor toma como migraciones y no arranca.
+export COPYFILE_DISABLE=1
 
 HOST="${DEPLOY_HOST:-root@2.25.185.242}"
 DEST=/var/www/mr-cursos
