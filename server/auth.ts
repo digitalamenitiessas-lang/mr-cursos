@@ -30,7 +30,7 @@ const HASH_SEÑUELO = hashearPassword(randomBytes(12).toString('hex'));
 
 const nuevoToken = () => randomBytes(32).toString('base64url');
 
-async function abrirSesion(c: Ctx, usuarioId: string) {
+export async function abrirSesion(c: Ctx, usuarioId: string) {
   const token = nuevoToken();
   await q(
     `insert into sesiones (usuario_id, token_hash, expira_at, user_agent)

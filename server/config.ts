@@ -18,6 +18,9 @@ export const config = {
 
   stripeKey: env.STRIPE_SECRET_KEY || '',
   stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+  googleClientId: env.GOOGLE_CLIENT_ID || '',
+  googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
+
   mpToken: env.MERCADOPAGO_ACCESS_TOKEN || '',
   mpWebhookSecret: env.MERCADOPAGO_WEBHOOK_SECRET || '',
   // El pago de mentira jamás se habilita en producción, aunque la variable esté puesta.
@@ -40,6 +43,7 @@ export function capacidades() {
     mercadopago: Boolean(config.mpToken),
     simulado: config.pagosSimulados,
     demo: config.accesoDemo,
+    google: Boolean(config.googleClientId && config.googleClientSecret),
     ia: Boolean(config.openrouterKey),
   };
 }

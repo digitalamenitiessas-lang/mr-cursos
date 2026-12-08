@@ -79,6 +79,30 @@ function Enviar({ enviando, children }: { enviando: boolean; children: ReactNode
   );
 }
 
+/** Ingreso con Google: es un enlace al servidor, que redirige a Google y vuelve con la sesión abierta. */
+function BotonGoogle({ volver, texto = 'Continuar con Google' }: { volver: string; texto?: string }) {
+  return (
+    <a href={`/api/auth/google?volver=${encodeURIComponent(volver)}`}
+      className="flex w-full items-center justify-center gap-3 rounded-2xl border border-foreground/15 bg-white px-5 py-3.5 text-base font-bold text-[#1f1f1f] shadow-sm transition hover:border-foreground/30 hover:shadow-md">
+      <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
+        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+      </svg>
+      {texto}
+    </a>
+  );
+}
+
+function Separador() {
+  return (
+    <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="h-px flex-1 bg-foreground/10" />o<span className="h-px flex-1 bg-foreground/10" />
+    </div>
+  );
+}
+
 export function Ingresar() {
   const { usuario, cargando, recargar, capacidades } = useSesion();
   const [params] = useSearchParams();
@@ -91,6 +115,7 @@ export function Ingresar() {
     navegar(destino(params), { replace: true });
   });
 
+  const errorGoogle = params.get('error');
   const [conEmail, setConEmail] = useState(false);
   const [entrando, setEntrando] = useState<string | null>(null);
   const [errorDemo, setErrorDemo] = useState<string | null>(null);
@@ -121,6 +146,8 @@ export function Ingresar() {
     return (
       <Marco titulo="¿Con qué rol querés entrar?" bajada="La plataforma está en etapa de pruebas: elegí un rol y entrás directo, sin contraseña.">
         <div className="space-y-3">
+          {errorGoogle && <Aviso>{errorGoogle}</Aviso>}
+          {capacidades.google && <><BotonGoogle volver={destino(params)} /><Separador /></>}
           {errorDemo && <Aviso>{errorDemo}</Aviso>}
           {roles.map(({ rol, icono: Icono, titulo, texto, tono }, i) => (
             <button key={rol} onClick={() => entrarComo(rol)} disabled={!!entrando} onMouseMove={seguirMouse}
@@ -146,6 +173,8 @@ export function Ingresar() {
   return (
     <Marco titulo="Ingresar" bajada={<>¿Todavía no tenés cuenta? <Link to={`/registro?${params}`} className="enlace">Creala gratis</Link></>}>
       <form onSubmit={enviar} className="space-y-4">
+        {errorGoogle && !error && <Aviso>{errorGoogle}</Aviso>}
+        {capacidades.google && <><BotonGoogle volver={destino(params)} /><Separador /></>}
         {error && <Aviso>{error}</Aviso>}
         <Campo rotulo="Email"><input className="campo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Campo>
         <Campo rotulo="Contraseña"><input className="campo" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Campo>
@@ -158,7 +187,7 @@ export function Ingresar() {
 }
 
 export function Registro() {
-  const { usuario, cargando, recargar } = useSesion();
+  const { usuario, cargando, recargar, capacidades } = useSesion();
   const [params] = useSearchParams();
   const navegar = useNavigate();
   const [f, setF] = useState({ nombre: '', apellido: '', email: '', password: '', pais: 'Argentina' });
@@ -175,6 +204,7 @@ export function Registro() {
   return (
     <Marco titulo="Crear cuenta" bajada={<>¿Ya tenés cuenta? <Link to={`/ingresar?${params}`} className="enlace">Ingresá</Link></>}>
       <form onSubmit={enviar} className="space-y-4">
+        {capacidades.google && <><BotonGoogle volver={destino(params)} texto="Crear la cuenta con Google" /><Separador /></>}
         {error && <Aviso>{error}</Aviso>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="Nombre"><input className="campo" autoComplete="given-name" required minLength={2} value={f.nombre} onChange={cambiar('nombre')} /></Campo>

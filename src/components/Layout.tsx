@@ -8,7 +8,8 @@ import { api, mensajeDe } from '@/lib/api';
 import { cn } from '@/lib/util';
 
 function AvisoVerificacion() {
-  const { usuario } = useSesion();
+  const { usuario, capacidades } = useSesion();
+  const lugar = useLocation();
   const [enviando, setEnviando] = useState(false);
   if (!usuario || usuario.email_verificado) return null;
 
@@ -32,6 +33,11 @@ function AvisoVerificacion() {
         <button onClick={reenviar} disabled={enviando} className="font-bold underline underline-offset-4 disabled:opacity-50">
           {enviando ? 'Enviando…' : 'Reenviar el enlace'}
         </button>
+        {capacidades.google && (
+          <a href={`/api/auth/google?volver=${encodeURIComponent(lugar.pathname + lugar.search)}`} className="font-bold underline underline-offset-4">
+            o confirmalo con Google
+          </a>
+        )}
       </div>
     </div>
   );

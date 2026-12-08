@@ -74,7 +74,7 @@ export const DIAS_SESION = 30;
 
 export const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex');
 
-function leerCookie(req: IncomingMessage, nombre: string): string | null {
+export function leerCookie(req: IncomingMessage, nombre: string): string | null {
   const cabecera = req.headers.cookie;
   if (!cabecera) return null;
   for (const parte of cabecera.split(';')) {
@@ -84,9 +84,17 @@ function leerCookie(req: IncomingMessage, nombre: string): string | null {
   return null;
 }
 
+/** Agrega una cookie sin pisar las que ya se pusieron en esta respuesta. */
+export function agregarCookie(res: ServerResponse, nombre: string, valor: string | null, maxAgeSeg: number) {
+  const base = `${nombre}=${valor ?? ''}; Path=/; HttpOnly; SameSite=Lax${SEGURO ? '; Secure' : ''}`;
+  const nueva = valor ? `${base}; Max-Age=${maxAgeSeg}` : `${base}; Max-Age=0`;
+  const previas = res.getHeader('Set-Cookie');
+  const lista = Array.isArray(previas) ? previas : previas ? [String(previas)] : [];
+  res.setHeader('Set-Cookie', [...lista.filter((c) => !c.startsWith(`${nombre}=`)), nueva]);
+}
+
 export function ponerCookieSesion(res: ServerResponse, token: string | null) {
-  const base = `${COOKIE_SESION}=${token ?? ''}; Path=/; HttpOnly; SameSite=Lax${SEGURO ? '; Secure' : ''}`;
-  res.setHeader('Set-Cookie', token ? `${base}; Max-Age=${DIAS_SESION * 86400}` : `${base}; Max-Age=0`);
+  agregarCookie(res, COOKIE_SESION, token, DIAS_SESION * 86400);
 }
 
 async function cargarSesion(req: IncomingMessage): Promise<{ usuario: Usuario; sesionId: string } | null> {

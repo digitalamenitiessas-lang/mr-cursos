@@ -6,6 +6,7 @@ import { config, capacidades, PRODUCCION } from './config';
 import { migrar, pool, q1 } from './db';
 import { atender, ruta } from './http';
 import { asegurarAdmin } from './auth';
+import './google';
 import './cursos';
 import './certificados';
 import './pagos';
