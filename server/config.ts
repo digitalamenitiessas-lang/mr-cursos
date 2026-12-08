@@ -34,6 +34,8 @@ export const config = {
   openaiKey: env.OPENAI_API_KEY || '',
   /** Sesiones abiertas a la vez por alumno: la más vieja se cierra al entrar desde otro lugar. */
   maxSesiones: Number(env.MAX_SESIONES) || 3,
+  /** Gasto de IA (OpenRouter) del mes a partir del cual se avisa por mail. */
+  avisoIaUsd: Number(env.AVISO_IA_USD) || 10,
   modeloTutor: env.OPENROUTER_MODEL_TUTOR || 'anthropic/claude-haiku-4.5',
   modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
   tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,

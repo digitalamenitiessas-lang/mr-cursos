@@ -1,7 +1,7 @@
 // Envío de correos por Resend. Sin clave (desarrollo), el correo sale por la consola del servidor.
 
 import { config, PRODUCCION } from './config';
-import { q1 } from './db';
+import { q, q1 } from './db';
 
 interface Correo { para: string; asunto: string; html: string; enlace?: string }
 
@@ -44,6 +44,7 @@ async function enviar(correo: Correo): Promise<void> {
       signal: AbortSignal.timeout(15_000),
     });
     if (!r.ok) console.error(`[correo] Resend respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    else q(`insert into consumo (servicio, unidades) values ('resend', 1)`).catch(() => {});
   } catch (e) {
     // Un correo que falla no tiene que romper el registro ni el pago.
     console.error('[correo] no se pudo enviar:', (e as Error).message);
@@ -171,5 +172,16 @@ export function correoPreguntaAdmin(para: string, alumno: string, tituloCurso: s
     enlace,
     asunto: `Pregunta nueva en «${tituloClase}»`,
     html: plantilla('Pregunta nueva', `<strong>${escapar(alumno)}</strong> preguntó en <strong>${escapar(tituloClase)}</strong> (${escapar(tituloCurso)}):<br><br><em>${escapar(texto.slice(0, 1500)).replace(/\n/g, '<br>')}</em>`, { etiqueta: 'Responder', enlace }),
+  });
+}
+
+/** Avisos de costos y topes de los servicios (a los administradores). */
+export function correoCostos(para: string, titulo: string, lineas: string[]) {
+  const enlace = `${config.appUrl}/admin?tab=costos`;
+  return enviar({
+    para,
+    enlace,
+    asunto: titulo,
+    html: plantilla(titulo, lineas.map(escapar).join('<br>'), { etiqueta: 'Ver costos en el panel', enlace }),
   });
 }

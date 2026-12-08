@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Award, BookOpen, Download, GraduationCap, Loader2, MessageCircleQuestion, Plus, Search, Sparkles, Users, Wallet } from 'lucide-react';
+import { Award, BookOpen, Gauge, Download, GraduationCap, Loader2, MessageCircleQuestion, Plus, Search, Sparkles, Users, Wallet } from 'lucide-react';
 import { PreguntasAdmin } from './Campus';
+import { CostosAdmin } from './Costos';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -340,6 +341,7 @@ const PESTANAS = [
   { id: 'alumnos', texto: 'Personas', icono: Users, componente: Alumnos },
   { id: 'pagos', texto: 'Pagos', icono: Wallet, componente: Pagos },
   { id: 'certificados', texto: 'Certificados', icono: Award, componente: CertificadosAdmin },
+  { id: 'costos', texto: 'Costos', icono: Gauge, componente: CostosAdmin },
 ] as const;
 
 export default function Admin() {

@@ -31,7 +31,10 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function whisper(audio: Buffer, nombre: string, desde: number): Promise<{ segmentos: Segmento[]; modelo: string; usdHora: number }> {
   let ultimo = '';
   for (const p of PROVEEDORES()) {
-    for (let intento = 0; intento < 3; intento++) {
+    // El plan gratis de Groq tiene topes por hora (2 h de audio) y por día (8 h): con un 429 se espera lo que
+    // pide Groq (retry-after) y se sigue, hasta unas 3 horas en total.
+    let esperado = 0;
+    for (let intento = 0; intento < 40; intento++) {
       const form = new FormData();
       form.append('file', new Blob([audio], { type: 'audio/mpeg' }), nombre);
       form.append('model', p.modelo);
@@ -40,7 +43,16 @@ async function whisper(audio: Buffer, nombre: string, desde: number): Promise<{ 
       form.append('temperature', '0');
       try {
         const r = await fetch(p.url, { method: 'POST', headers: { Authorization: `Bearer ${p.clave}` }, body: form, signal: AbortSignal.timeout(300_000) });
-        if (r.status === 429 || r.status >= 500) { ultimo = `${p.nombre} ${r.status}`; await esperar(15_000 * (intento + 1)); continue; }
+        if (r.status === 429 || r.status >= 500) {
+          ultimo = `${p.nombre} ${r.status}`;
+          const pide = Number(r.headers.get('retry-after')) || 0;
+          const ms = Math.min(15 * 60_000, Math.max(15_000, pide * 1000 + 2000));
+          if (esperado + ms > 3 * 3600_000) break;
+          if (r.status === 429) console.log(`[transcripcion] ${p.nombre}: tope de uso, espero ${Math.round(ms / 1000)} s`);
+          esperado += ms;
+          await esperar(ms);
+          continue;
+        }
         const d: any = await r.json();
         if (!r.ok) { ultimo = `${p.nombre} ${r.status}: ${JSON.stringify(d).slice(0, 200)}`; break; }
         const segmentos: Segmento[] = (d.segments ?? [])
@@ -51,6 +63,7 @@ async function whisper(audio: Buffer, nombre: string, desde: number): Promise<{ 
         return { segmentos, modelo: p.modelo, usdHora: p.usdHora };
       } catch (e) {
         ultimo = `${p.nombre}: ${(e as Error).message}`;
+        if (intento >= 3) break;
         await esperar(5000);
       }
     }
@@ -159,7 +172,10 @@ async function transcribir(aid: string) {
       const r = await whisper(await readFile(path.join(carpeta, f)), f, i * TRAMO_SEG);
       segmentos.push(...r.segmentos);
       modelo = r.modelo;
-      costo += (Math.min(TRAMO_SEG, Number(a.duracion_seg) - i * TRAMO_SEG) / 3600) * r.usdHora;
+      const segundos = Math.max(0, Math.min(TRAMO_SEG, Number(a.duracion_seg) - i * TRAMO_SEG));
+      costo += (segundos / 3600) * r.usdHora;
+      q(`insert into consumo (servicio, unidades, costo_usd) values ($1, $2, $3)`,
+        [r.modelo === 'whisper-1' ? 'openai_audio' : 'groq_audio', segundos, ((segundos / 3600) * r.usdHora).toFixed(6)]).catch(() => {});
     }
     segmentos = limpiar(segmentos);
     if (!segmentos.length) throw new Error('No se escuchó a nadie hablar en el video.');

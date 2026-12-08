@@ -16,6 +16,7 @@ import './legales';
 import { iniciarArchivos } from './archivos';
 import { iniciarTranscripciones } from './transcripcion';
 import './campus';
+import { iniciarCostos } from './costos';
 import { sembrarDemo } from './semilla';
 
 ruta('GET', '/api/health', {}, async () => {
@@ -30,6 +31,7 @@ async function arrancar() {
   await asegurarAdmin();
   await iniciarArchivos();
   await iniciarTranscripciones();
+  iniciarCostos();
   if (process.env.SEMBRAR_DEMO === '1') await sembrarDemo();
   if (config.accesoDemo) console.warn('[server] ACCESO_DEMO=1: se puede entrar como administrador o alumno sin contraseña. Apagarlo antes de abrir al público.');
 

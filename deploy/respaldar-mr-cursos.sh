@@ -24,8 +24,14 @@ mv "$DESTINO/base-$HOY.dump.tmp" "$DESTINO/base-$HOY.dump"
 find "$DESTINO" -name 'base-*.dump' -mtime +14 -delete
 echo "base: $(du -h "$DESTINO/base-$HOY.dump" | cut -f1)"
 
+USO=/var/lib/mr-cursos/uso-r2.json
+anotar_uso() { # lo lee la pantalla «Costos» del panel
+  printf '%s\n' "$1" > "$USO.tmp" && chown mr-cursos:mr-cursos "$USO.tmp" && mv "$USO.tmp" "$USO"
+}
+
 if ! rclone listremotes 2>/dev/null | grep -qx "$REMOTO:"; then
   echo "AVISO: sin el remoto $REMOTO, el respaldo queda solo en este disco."
+  anotar_uso "{\"configurado\":false,\"fecha\":\"$(date -u +%FT%TZ)\"}"
   exit 0
 fi
 
@@ -37,3 +43,6 @@ rclone sync "$ARCHIVOS" "$REMOTO:$BUCKET/archivos/" \
   --backup-dir "$REMOTO:$BUCKET/borrados/$HOY" --s3-no-check-bucket --transfers 2 --stats-one-line -v 2>&1 | tail -3
 rclone purge "$REMOTO:$BUCKET/borrados/$(date -u -d '31 days ago' +%F)" --s3-no-check-bucket 2>/dev/null || true
 echo "copia afuera: listo"
+TAM=$(rclone size "$REMOTO:$BUCKET" --json --s3-no-check-bucket 2>/dev/null || echo '{}')
+anotar_uso "{\"configurado\":true,\"fecha\":\"$(date -u +%FT%TZ)\",\"tamano\":$TAM}"
+echo "R2: $TAM"
