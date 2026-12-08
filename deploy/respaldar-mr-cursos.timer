@@ -1,0 +1,9 @@
+[Unit]
+Description=Respaldo diario de la plataforma de cursos (07:40 UTC, 04:40 en Argentina)
+
+[Timer]
+OnCalendar=*-*-* 07:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

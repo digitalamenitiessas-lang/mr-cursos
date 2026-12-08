@@ -11,7 +11,7 @@ const MAX_ENTRADA = 400_000; // caracteres: techo duro para que una llamada no s
 
 interface Mensaje { role: 'system' | 'user' | 'assistant'; content: string }
 
-async function pedirIA(o: { uso: string; usuarioId: string; modelo: string; mensajes: Mensaje[]; maxTokens: number; json?: boolean }): Promise<string> {
+export async function pedirIA(o: { uso: string; usuarioId: string; modelo: string; mensajes: Mensaje[]; maxTokens: number; json?: boolean }): Promise<string> {
   if (!config.openrouterKey) throw new ErrorHttp(503, 'La IA no está configurada.');
   const entrada = o.mensajes.reduce((n, m) => n + m.content.length, 0);
   if (entrada > MAX_ENTRADA) throw new ErrorHttp(413, 'El material es demasiado largo para procesarlo de una vez.');
@@ -53,7 +53,7 @@ async function pedirIA(o: { uso: string; usuarioId: string; modelo: string; mens
 }
 
 /** Saca el JSON aunque el modelo lo envuelva en un bloque de código. */
-function leerJson(texto: string): any {
+export function leerJson(texto: string): any {
   const limpio = texto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
   const desde = limpio.indexOf('{');
   const hasta = limpio.lastIndexOf('}');

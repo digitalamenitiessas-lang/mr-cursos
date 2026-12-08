@@ -118,10 +118,39 @@ export function VideoClase({ clase, recargar }: { clase: ClaseMedios; recargar: 
             <button type="button" className="btn-secundario btn-chico" onClick={() => setReemplazando(!reemplazando)}><RotateCcw className="h-3.5 w-3.5" /> Reemplazar</button>
             <button type="button" className="btn-fantasma btn-chico" onClick={() => void quitar(clase.video!)} aria-label="Borrar video"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
+          <EstadoTranscripcion video={clase.video} recargar={recargar} />
           {reemplazando && <div className="border-t p-4"><Zona aceptar="video/*" texto="Elegí el video nuevo" ayuda="Reemplaza al actual cuando termine de prepararse." alElegir={elegir} chica /></div>}
         </div>
       ) : !subidas.length && !(pendiente && pendiente.estado === 'procesando') && (
         <Zona aceptar="video/*" texto="Subir el video de la clase" ayuda="Arrastralo acá o hacé clic. MP4 o MOV, hasta 6 GB (la grabación de Zoom sirve tal cual)." alElegir={elegir} />
+      )}
+    </div>
+  );
+}
+
+const TEXTO_TRANSCRIPCION = {
+  pendiente: 'Transcripción en espera',
+  procesando: 'Transcribiendo el audio…',
+  listo: 'Transcripción, subtítulos y capítulos listos',
+  error: 'No se pudo transcribir',
+  sin_clave: 'Falta la clave de Whisper en el servidor para transcribir',
+} as const;
+
+function EstadoTranscripcion({ video, recargar }: { video: ArchivoServidor; recargar: () => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const estado = video.transcripcion_estado;
+  if (!estado) return null;
+  async function reintentar() {
+    setOcupado(true);
+    try { await api(`/admin/archivos/${video.id}/transcribir`, { metodo: 'POST' }); toast.success('Se vuelve a transcribir. Tarda unos minutos.'); recargar(); }
+    catch (e) { toast.error(mensajeDe(e)); } finally { setOcupado(false); }
+  }
+  return (
+    <div className={cn('flex flex-wrap items-center gap-2 border-t px-4 py-2.5 text-xs font-semibold', estado === 'error' ? 'text-red-600' : estado === 'listo' ? 'text-exito' : 'text-muted-foreground')}>
+      {estado === 'procesando' || estado === 'pendiente' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : estado === 'listo' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+      <span className="flex-1">{TEXTO_TRANSCRIPCION[estado]}{video.liviano ? ' · versión liviana lista' : ''}</span>
+      {(estado === 'error' || estado === 'listo' || estado === 'sin_clave') && (
+        <button type="button" className="btn-fantasma btn-chico" onClick={reintentar} disabled={ocupado}>{ocupado ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />} {estado === 'listo' ? 'Volver a transcribir' : 'Reintentar'}</button>
       )}
     </div>
   );

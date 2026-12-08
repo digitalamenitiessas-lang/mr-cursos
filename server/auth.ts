@@ -38,6 +38,13 @@ export async function abrirSesion(c: Ctx, usuarioId: string) {
     [usuarioId, sha256(token), String(c.req.headers['user-agent'] || '').slice(0, 300)],
   );
   ponerCookieSesion(c.res, token);
+  // Una cuenta de alumno no se comparte: con más sesiones abiertas que el tope, se cierran las más viejas.
+  await q(
+    `delete from sesiones where id in (
+       select s.id from sesiones s join usuarios u on u.id = s.usuario_id
+        where s.usuario_id = $1 and u.rol <> 'admin' order by s.ultimo_uso_at desc offset $2)`,
+    [usuarioId, config.maxSesiones],
+  );
 }
 
 async function crearTokenEmail(usuarioId: string, tipo: 'verificar' | 'recuperar', horas: number): Promise<string> {

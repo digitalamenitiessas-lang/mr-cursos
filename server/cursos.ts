@@ -5,6 +5,7 @@ import { ruta, ErrorHttp, type Ctx, type CtxUsuario } from './http';
 import { q, q1 } from './db';
 import { emitirSiCorresponde } from './certificados';
 import { correoInscripcion } from './correo';
+import { config } from './config';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
   c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima,
@@ -75,7 +76,10 @@ ruta('GET', '/api/mis-cursos', { acceso: 'usuario' }, async (c: CtxUsuario) => (
     `select ${CAMPOS_PUBLICOS}, ${RESUMEN_CLASES},
             (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
               where p.usuario_id = i.usuario_id and cl.curso_id = c.id) as clases_vistas,
-            (select codigo from certificados ce where ce.usuario_id = i.usuario_id and ce.curso_id = c.id and ce.revocado_at is null) as certificado
+            (select codigo from certificados ce where ce.usuario_id = i.usuario_id and ce.curso_id = c.id and ce.revocado_at is null) as certificado,
+            (select json_build_object('clase_id', cl.id, 'titulo', cl.titulo, 'segundos', po.segundos, 'duracion', po.duracion)
+               from posiciones po join clases cl on cl.id = po.clase_id
+              where po.usuario_id = i.usuario_id and cl.curso_id = c.id order by po.updated_at desc limit 1) as seguir
        from inscripciones i join cursos c on c.id = i.curso_id
       where i.usuario_id = $1 and i.estado = 'activa' order by i.created_at desc`,
     [c.usuario.id],
@@ -110,13 +114,18 @@ async function estadoExamen(usuarioId: string, curso: any) {
 // El aula: acá recién se entregan los videos, el material y los resúmenes.
 ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const curso = await cursoParaCursar(c, c.params.slug);
-  const modulos = await q('select id, titulo from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
+  const modulos = await q('select id, titulo, disponible_desde from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q(
-    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.video_id, cl.duracion_min, cl.material, cl.resumen,
+    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.video_id, cl.duracion_min, cl.material, cl.resumen, cl.capitulos,
             (p.clase_id is not null) as completada,
+            coalesce(v.subtitulos, false) as subtitulos, coalesce(v.liviano, false) as liviano,
+            po.segundos as posicion, po.duracion as posicion_duracion,
+            (select count(*)::int from preguntas_clase pc where pc.clase_id = cl.id and not pc.oculta) as preguntas,
             coalesce((select json_agg(json_build_object('id', a.id, 'nombre', a.nombre, 'bytes', a.bytes) order by a.created_at)
                         from archivos a where a.clase_id = cl.id and a.tipo = 'adjunto' and a.estado = 'listo'), '[]') as adjuntos
        from clases cl left join progreso p on p.clase_id = cl.id and p.usuario_id = $2
+            left join archivos v on v.id = cl.video_id
+            left join posiciones po on po.clase_id = cl.id and po.usuario_id = $2
       where cl.curso_id = $1 order by cl.orden, cl.titulo`,
     [curso.id, c.usuario.id],
   );
@@ -129,7 +138,17 @@ ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) 
       id: curso.id, slug: curso.slug, titulo: curso.titulo, docente: curso.docente,
       modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, enlace_vivo: curso.enlace_vivo,
       requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima,
-      modulos: modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => cl) })),
+      modulos: modulos.map((m) => {
+        // Un módulo con fecha de habilitación futura se muestra, pero sin contenido (salvo para administración).
+        const bloqueado = !!m.disponible_desde && new Date(m.disponible_desde) > new Date() && c.usuario.rol !== 'admin';
+        return {
+          ...m,
+          bloqueado,
+          clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => (bloqueado
+            ? { ...cl, youtube_id: null, video_id: null, material: '', resumen: '', capitulos: [], adjuntos: [], subtitulos: false, liviano: false }
+            : cl)),
+        };
+      }),
     },
     examen: await estadoExamen(c.usuario.id, curso),
     certificado: certificado?.codigo ?? null,
@@ -258,4 +277,21 @@ ruta('GET', '/api/imagenes/:id', {}, async (c: any) => {
   c.res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   c.res.setHeader('X-Content-Type-Options', 'nosniff');
   c.res.end(img.datos);
+});
+
+// Mapa del sitio para los buscadores: la portada, los cursos visibles y las páginas legales.
+ruta('GET', '/api/sitemap.xml', {}, async (c: Ctx) => {
+  const cursos = await q(`select slug, updated_at as fecha from cursos where estado in ('publicado', 'proximamente') order by created_at`);
+  const urls = [
+    { loc: '/', fecha: null },
+    ...cursos.map((cu: any) => ({ loc: `/cursos/${cu.slug}`, fecha: cu.fecha })),
+    { loc: '/terminos', fecha: null }, { loc: '/privacidad', fecha: null }, { loc: '/arrepentimiento', fecha: null },
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((u) => `  <url><loc>${config.appUrl}${u.loc}</loc>${u.fecha ? `<lastmod>${new Date(u.fecha).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`)
+    .join('\n')}\n</urlset>\n`;
+  c.res.statusCode = 200;
+  c.res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  c.res.setHeader('Cache-Control', 'public, max-age=3600');
+  c.res.end(xml);
 });

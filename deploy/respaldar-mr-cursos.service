@@ -1,0 +1,9 @@
+[Unit]
+Description=Cursos Marco Rossi — respaldo diario (base, videos y archivos)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/respaldar-mr-cursos
+Nice=15
+IOSchedulingClass=idle

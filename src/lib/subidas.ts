@@ -9,6 +9,7 @@ export interface ArchivoServidor {
   id: string; tipo: 'video' | 'adjunto'; nombre: string; bytes: number; recibidos: number;
   estado: 'subiendo' | 'procesando' | 'listo' | 'error'; duracion_seg: number | null; error: string | null;
   clase_id: string | null; avance: number | null;
+  transcripcion_estado?: 'pendiente' | 'procesando' | 'listo' | 'error' | 'sin_clave' | null; subtitulos?: boolean; liviano?: boolean;
 }
 
 export interface Subida {

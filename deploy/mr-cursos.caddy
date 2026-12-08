@@ -30,6 +30,11 @@
 		-Server
 	}
 
+	handle /sitemap.xml {
+		rewrite * /api/sitemap.xml
+		reverse_proxy 127.0.0.1:3170
+	}
+
 	handle /api/* {
 		# Los videos de las clases suben en partes de 8 MB (ver server/archivos.ts); el resto de la API, hasta 2 MB.
 		@parte path_regexp ^/api/admin/archivos/[0-9a-f-]+/parte$
@@ -69,9 +74,10 @@ cursos.2-25-185-242.sslip.io {
 }
 
 # Dominio real (DNS en Cloudflare, «DNS only», A → 2.25.185.242 desde el 01/12/2026).
-# El X-Robots-Tag se quita cuando termine la etapa de pruebas y se abra al público.
+# Abierto a los buscadores desde el 08/12/2026, salvo las páginas privadas (panel, aula, cuenta, API).
 cursos.marcorossi.com.ar {
 	import mr_cursos
 	header Strict-Transport-Security "max-age=63072000"
-	header X-Robots-Tag "noindex, nofollow"
+	@privado path /admin* /aprender* /cuenta* /mis-cursos* /api/* /pago* /ingresar* /registro*
+	header @privado X-Robots-Tag "noindex, nofollow"
 }

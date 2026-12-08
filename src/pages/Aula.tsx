@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Award, Check, CheckCircle2, Download, Paperclip, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
+import { Award, Check, CheckCircle2, Download, Lock, Megaphone, Paperclip, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Texto } from '@/components/ui';
-import { cn, duracion } from '@/lib/util';
+import { cn, duracion, fechaCorta } from '@/lib/util';
 import Reproductor from '@/components/Reproductor';
-import VideoPropio from '@/components/VideoPropio';
+import VideoPropio, { type ControlVideo } from '@/components/VideoPropio';
 import { tamano } from '@/lib/subidas';
 import { Aro, FondoTecnico } from '@/components/efectos';
 
@@ -24,8 +24,94 @@ function Sala({ children }: { children: ReactNode }) {
 }
 
 interface Adjunto { id: string; nombre: string; bytes: number }
-interface Clase { id: string; titulo: string; youtube_id: string | null; video_id: string | null; adjuntos: Adjunto[]; duracion_min: number; material: string; resumen: string; completada: boolean }
-interface Modulo { id: string; titulo: string; clases: Clase[] }
+interface Capitulo { segundo: number; titulo: string }
+interface Clase {
+  id: string; titulo: string; youtube_id: string | null; video_id: string | null; adjuntos: Adjunto[]; duracion_min: number; material: string;
+  resumen: string; completada: boolean; capitulos: Capitulo[]; subtitulos: boolean; liviano: boolean; posicion: number | null; preguntas: number;
+}
+interface Modulo { id: string; titulo: string; clases: Clase[]; bloqueado: boolean; disponible_desde: string | null }
+interface AvisoCurso { id: string; titulo: string; texto: string; created_at: string }
+interface PreguntaClase { id: string; texto: string; respuesta: string | null; autor: string; mia: boolean; created_at: string; respondida_at: string | null }
+
+const reloj = (seg: number) => {
+  const s = Math.floor(seg), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
+};
+
+function Preguntas({ claseId }: { claseId: string }) {
+  const [lista, setLista] = useState<PreguntaClase[] | null>(null);
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const cargar = useCallback(() => api<{ preguntas: PreguntaClase[] }>(`/clases/${claseId}/preguntas`).then((d) => setLista(d.preguntas)).catch(() => setLista([])), [claseId]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (!texto.trim() || enviando) return;
+    setEnviando(true);
+    try {
+      await api(`/clases/${claseId}/preguntas`, { body: { texto: texto.trim() } });
+      setTexto('');
+      toast.success('Pregunta enviada. Te avisamos por mail cuando la respondan.');
+      await cargar();
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (!lista) return <Cargando />;
+  return (
+    <div className="space-y-4">
+      {lista.length === 0 && <p className="text-sm text-muted-foreground">Todavía nadie preguntó en esta clase. Si algo no te quedó claro, preguntá: la respuesta la ven todos los inscriptos.</p>}
+      {lista.map((p) => (
+        <div key={p.id} className="rounded-2xl border bg-white/[0.03] p-4">
+          <p className="text-xs font-bold text-muted-foreground">{p.autor} · {fechaCorta(p.created_at)}</p>
+          <Texto className="mt-1 text-sm">{p.texto}</Texto>
+          {p.respuesta
+            ? <div className="mt-3 border-l-2 border-accent pl-3"><p className="text-xs font-black uppercase tracking-widest text-accent">Respuesta del docente</p><Texto className="mt-1 text-sm">{p.respuesta}</Texto></div>
+            : <p className="mt-2 text-xs font-semibold text-muted-foreground">Esperando respuesta</p>}
+        </div>
+      ))}
+      <form onSubmit={enviar} className="space-y-2">
+        <textarea className="campo min-h-24" placeholder="Escribí tu pregunta sobre esta clase…" value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)} aria-label="Tu pregunta" />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">La ven los demás inscriptos con tu nombre y la inicial del apellido.</p>
+          <button className="btn-primario shrink-0" disabled={enviando || texto.trim().length < 8}>{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Preguntar</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Avisos({ slug }: { slug: string }) {
+  const [avisos, setAvisos] = useState<AvisoCurso[]>([]);
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => { api<{ avisos: AvisoCurso[] }>(`/aprender/${slug}/avisos`).then((d) => setAvisos(d.avisos)).catch(() => {}); }, [slug]);
+  if (!avisos.length) return null;
+  const [ultimo, ...resto] = avisos;
+  const nuevo = Date.now() - new Date(ultimo.created_at).getTime() < 14 * 86_400_000;
+  return (
+    <div className={cn('mb-5 rounded-2xl border bg-card p-5 shadow-medium', nuevo && 'border-accent/40')}>
+      <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-accent"><Megaphone className="h-4 w-4" /> Aviso del curso · {fechaCorta(ultimo.created_at)}</p>
+      <p className="mt-1 font-black">{ultimo.titulo}</p>
+      <Texto className="mt-1 text-sm text-muted-foreground">{ultimo.texto}</Texto>
+      {resto.length > 0 && (
+        <>
+          <button type="button" className="mt-3 text-xs font-bold text-accent hover:underline" onClick={() => setAbierto(!abierto)}>{abierto ? 'Ocultar avisos anteriores' : `Ver ${resto.length} ${resto.length === 1 ? 'aviso anterior' : 'avisos anteriores'}`}</button>
+          {abierto && resto.map((a) => (
+            <div key={a.id} className="mt-3 border-t pt-3">
+              <p className="text-xs font-bold text-muted-foreground">{fechaCorta(a.created_at)}</p>
+              <p className="font-bold">{a.titulo}</p>
+              <Texto className="text-sm text-muted-foreground">{a.texto}</Texto>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
 interface DatosAula {
   curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[]; modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; enlace_vivo: string | null };
   examen: { intentos: number; mejor_nota: number | null; aprobado: boolean; nota_minima: number } | null;
@@ -97,11 +183,13 @@ function Tutor({ slug, claseId }: { slug: string; claseId: string }) {
 
 export default function Aula() {
   const { slug = '', claseId } = useParams();
-  const { capacidades } = useSesion();
+  const { capacidades, usuario } = useSesion();
   const navegar = useNavigate();
   const [datos, setDatos] = useState<DatosAula | null>(null);
   const [error, setError] = useState<ErrorApi | Error | null>(null);
-  const [pestana, setPestana] = useState<'resumen' | 'material' | 'tutor'>('resumen');
+  const [pestana, setPestana] = useState<'resumen' | 'material' | 'preguntas' | 'tutor'>('resumen');
+  const reproductor = useRef<ControlVideo>(null);
+  const [segundo, setSegundo] = useState(0);
   const [marcando, setMarcando] = useState(false);
 
   useEffect(() => {
@@ -113,7 +201,9 @@ export default function Aula() {
   }, [slug]);
 
   const clases = useMemo(() => datos?.curso.modulos.flatMap((m) => m.clases) ?? [], [datos]);
-  const actual = clases.find((c) => c.id === claseId) ?? clases.find((c) => !c.completada) ?? clases[0];
+  const bloqueadas = useMemo(() => new Set(datos?.curso.modulos.filter((m) => m.bloqueado).flatMap((m) => m.clases.map((c) => c.id)) ?? []), [datos]);
+  const actual = clases.find((c) => c.id === claseId) ?? clases.find((c) => !c.completada && !bloqueadas.has(c.id)) ?? clases[0];
+  const moduloActual = datos?.curso.modulos.find((m) => m.clases.some((c) => c.id === actual?.id));
   const indice = actual ? clases.indexOf(actual) : -1;
   const siguiente = indice >= 0 ? clases[indice + 1] : undefined;
   const vistas = clases.filter((c) => c.completada).length;
@@ -151,6 +241,7 @@ export default function Aula() {
   const pestanas = [
     ...(actual.resumen ? [{ id: 'resumen' as const, texto: 'Resumen' }] : []),
     { id: 'material' as const, texto: actual.adjuntos.length ? `Material (${actual.adjuntos.length})` : 'Material' },
+    { id: 'preguntas' as const, texto: actual.preguntas ? `Preguntas (${actual.preguntas})` : 'Preguntas' },
     ...(capacidades.ia ? [{ id: 'tutor' as const, texto: 'Tutor' }] : []),
   ];
 
@@ -173,8 +264,15 @@ export default function Aula() {
           </div>
         )}
 
-        {actual.video_id
-          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><VideoPropio videoId={actual.video_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
+        <Avisos slug={slug} />
+
+        {moduloActual?.bloqueado
+          ? <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl bg-navy-deep px-6 text-center text-white/80"><Lock className="h-7 w-7 text-accent" /><p className="font-bold">Este módulo se habilita el {fechaCorta(moduloActual.disponible_desde!)}.</p><p className="text-sm text-white/60">Te avisamos cuando esté disponible.</p></div>
+          : actual.video_id
+          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+              <VideoPropio ref={reproductor} videoId={actual.video_id} claseId={actual.id} titulo={actual.titulo} subtitulos={actual.subtitulos} liviano={actual.liviano}
+                marca={usuario?.email ?? ''} posicionInicial={actual.posicion} alAvanzar={setSegundo} alCompletar={() => void marcar(actual, true)} />
+            </div>
           : actual.youtube_id
           ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep px-6 text-center text-sm text-white/70">{curso.modalidad === 'en_vivo' ? 'Esta clase se dicta en vivo por Zoom. Si se graba, el video aparece acá después.' : 'El video de esta clase todavía no está disponible.'}</div>}
@@ -200,7 +298,27 @@ export default function Aula() {
           </div>
         </div>
 
-        <div className="mt-6 flex gap-1 border-b" role="tablist">
+        {actual.video_id && actual.capitulos.length > 0 && !moduloActual?.bloqueado && (
+          <div className="mt-5 rounded-2xl border bg-white/[0.03] p-2">
+            <p className="px-3 pb-1 pt-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Capítulos</p>
+            <ol className="grid gap-0.5 sm:grid-cols-2">
+              {actual.capitulos.map((c, i) => {
+                const enCurso = segundo >= c.segundo && (i + 1 >= actual.capitulos.length || segundo < actual.capitulos[i + 1].segundo);
+                return (
+                  <li key={c.segundo}>
+                    <button type="button" onClick={() => reproductor.current?.ir(c.segundo)}
+                      className={cn('flex w-full items-baseline gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-white/[0.06]', enCurso && 'bg-accent/15 font-bold')}>
+                      <span className="w-12 shrink-0 font-mono text-xs text-accent">{reloj(c.segundo)}</span>
+                      <span>{c.titulo}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+
+        <div className="mt-6 flex gap-1 overflow-x-auto border-b" role="tablist">
           {pestanas.map((p) => (
             <button key={p.id} role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)}
               className={cn('-mb-px flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-bold transition-colors duration-300', pestana === p.id ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
@@ -226,6 +344,7 @@ export default function Aula() {
               {actual.material ? <Texto className="text-sm">{actual.material}</Texto> : !actual.adjuntos.length && <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>}
             </div>
           )}
+          {pestana === 'preguntas' && (moduloActual?.bloqueado ? <p className="text-sm text-muted-foreground">Las preguntas se abren cuando se habilite el módulo.</p> : <Preguntas claseId={actual.id} />)}
           {pestana === 'tutor' && <Tutor slug={slug} claseId={actual.id} />}
         </div>
       </div>
@@ -262,13 +381,18 @@ export default function Aula() {
         <nav className="cristal animate-fade-in-up overflow-hidden rounded-3xl retardo-1" aria-label="Temario">
           {curso.modulos.filter((m) => m.clases.length).map((m) => (
             <div key={m.id}>
-              <h2 className="border-b bg-white/[0.04] px-5 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">{m.titulo}</h2>
+              <h2 className="flex items-center justify-between gap-2 border-b bg-white/[0.04] px-5 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+                <span>{m.titulo}</span>
+                {m.bloqueado && m.disponible_desde && <span className="flex shrink-0 items-center gap-1 normal-case tracking-normal"><Lock className="h-3 w-3" /> {fechaCorta(m.disponible_desde)}</span>}
+              </h2>
               <ul>
                 {m.clases.map((cl) => (
                   <li key={cl.id}>
                     <Link to={`/aprender/${slug}/clase/${cl.id}`} aria-current={cl.id === actual.id ? 'true' : undefined}
                       className={cn('relative flex items-start gap-3 border-b px-5 py-3.5 text-sm font-medium transition-colors duration-300 hover:bg-white/[0.06]', cl.id === actual.id && 'bg-accent/15 font-bold before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-accent')}>
-                      {cl.completada ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-exito" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />}
+                      {m.bloqueado ? <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" /> : cl.completada ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-exito" />
+                        : cl.posicion ? <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-accent/60 bg-[conic-gradient(hsl(var(--accent))_var(--p),transparent_0)]" style={{ '--p': `${Math.min(100, Math.round(((cl.posicion ?? 0) / Math.max(1, cl.duracion_min * 60)) * 100))}%` } as React.CSSProperties} />
+                        : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />}
                       <span className="flex-1">{cl.titulo}</span>
                       {cl.duracion_min > 0 && <span className="shrink-0 text-xs font-normal text-muted-foreground">{duracion(cl.duracion_min)}</span>}
                     </Link>

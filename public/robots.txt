@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /admin
+Disallow: /aprender
+Disallow: /cuenta
+Disallow: /mis-cursos
+Disallow: /api/
+Disallow: /pago
+
+Sitemap: https://cursos.marcorossi.com.ar/sitemap.xml

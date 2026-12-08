@@ -6,7 +6,12 @@ import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
 import { Aparecer, Aro, seguirMouse } from '@/components/efectos';
 import { Portada, type CursoLista } from './Inicio';
 
-interface MiCurso extends CursoLista { clases_vistas: number; certificado: string | null }
+interface MiCurso extends CursoLista {
+  clases_vistas: number; certificado: string | null;
+  seguir: { clase_id: string; titulo: string; segundos: number; duracion: number } | null;
+}
+
+const reloj = (seg: number) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, '0')}`;
 
 /** Encabezado común de las pantallas del alumno. */
 export function Encabezado({ rotulo, titulo, resaltado, children }: { rotulo: string; titulo: string; resaltado: string; children?: React.ReactNode }) {
@@ -49,8 +54,11 @@ export default function MisCursos() {
                         <Aro valor={pct} tam={54} />
                       </div>
                       <p className="mt-2 text-xs font-bold text-foreground/55">{c.clases_vistas} de {c.total_clases} clases vistas</p>
+                      {c.seguir && pct < 100 && c.seguir.segundos < c.seguir.duracion - 10 && (
+                        <p className="mt-2 text-xs font-semibold text-accent">Quedaste en «{c.seguir.titulo}», minuto {reloj(c.seguir.segundos)}</p>
+                      )}
                       <div className="mt-6 flex flex-1 items-end gap-2">
-                        <Link to={`/aprender/${c.slug}`} className="btn-primario flex-1">
+                        <Link to={c.seguir && pct < 100 ? `/aprender/${c.slug}/clase/${c.seguir.clase_id}` : `/aprender/${c.slug}`} className="btn-primario flex-1">
                           <span className="con-brillo absolute inset-0" />
                           {c.clases_vistas === 0 ? 'Empezar' : pct >= 100 ? 'Repasar' : 'Continuar'} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </Link>

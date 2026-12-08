@@ -26,8 +26,12 @@ const MAX_VIDEO = 6 * 1024 ** 3;
 const MAX_ADJUNTO = 150 * 1024 ** 2;
 const EXT_ADJUNTO = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|txt|rtf|csv|zip|png|jpe?g|webp|mp3|m4a)$/i;
 
+export const DIR_ARCHIVOS = DIR;
 const rutaParte = (aid: string) => path.join(DIR, `${aid}.parte`);
 export const rutaVideo = (aid: string) => path.join(DIR, `${aid}.mp4`);
+/** Versión liviana (360p) para conexiones lentas. */
+const rutaLiviano = (aid: string) => path.join(DIR, `${aid}.360.mp4`);
+export const rutaSubtitulos = (aid: string) => path.join(DIR, `${aid}.vtt`);
 const rutaMiniatura = (aid: string) => path.join(DIR, `${aid}.jpg`);
 const rutaAdjunto = (aid: string) => path.join(DIR, `${aid}.bin`);
 
@@ -47,14 +51,16 @@ function mimeDe(nombre: string): string {
 }
 
 export async function borrarArchivos(aid: string) {
-  await Promise.all([rutaParte(aid), rutaVideo(aid), rutaMiniatura(aid), rutaAdjunto(aid)].map((r) => rm(r, { force: true })));
+  await Promise.all([rutaParte(aid), rutaVideo(aid), rutaLiviano(aid), rutaSubtitulos(aid), rutaMiniatura(aid), rutaAdjunto(aid)]
+    .map((r) => rm(r, { force: true })));
+  await rm(path.join(DIR, `${aid}.audio`), { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------------------
 // Procesamiento con ffmpeg (de a un video por vez: la VPS tiene 2 núcleos)
 // ---------------------------------------------------------------------------
 
-function correr(cmd: string, args: string[], alLeer?: (linea: string) => void): Promise<string> {
+export function correr(cmd: string, args: string[], alLeer?: (linea: string) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let salida = '';
@@ -72,8 +78,38 @@ function correr(cmd: string, args: string[], alLeer?: (linea: string) => void): 
 }
 
 let cola: Promise<void> = Promise.resolve();
+/** Todo lo que usa ffmpeg va en fila, de a uno. */
+export function enFila(tarea: () => Promise<void>) {
+  cola = cola.then(tarea).catch((e) => console.error('[archivos] cola:', e));
+}
 export function encolarVideo(aid: string) {
-  cola = cola.then(() => procesarVideo(aid)).catch((e) => console.error('[archivos] cola:', e));
+  enFila(() => procesarVideo(aid));
+}
+
+/** Lo que se hace con un video ya listo (la transcripción la registra transcripcion.ts). */
+const despues: ((aid: string) => void)[] = [];
+export function despuesDeVideo(f: (aid: string) => void) { despues.push(f); }
+
+/** Una copia en 360p para quien mira con datos o mala conexión. Va después de la transcripción. */
+export function encolarLiviano(aid: string) {
+  enFila(async () => {
+    const a = await q1(`select id from archivos where id = $1 and estado = 'listo' and not liviano`, [aid]);
+    if (!a) return;
+    const info = JSON.parse(await correr('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', rutaVideo(aid)]));
+    const alto = Number(info.streams?.find((x: any) => x.codec_type === 'video')?.height) || 0;
+    if (alto <= 400) return;
+    const temporal = path.join(DIR, `${aid}.360.tmp.mp4`);
+    try {
+      await correr('ffmpeg', ['-hide_banner', '-y', '-i', rutaVideo(aid), '-map', '0:v:0', '-map', '0:a:0?',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p', '-vf', 'scale=-2:360', '-threads', '2',
+        '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', temporal]);
+      await rename(temporal, rutaLiviano(aid));
+      await q(`update archivos set liviano = true where id = $1`, [aid]);
+    } catch (e) {
+      await rm(temporal, { force: true });
+      console.error(`[archivos] versión liviana ${aid}:`, (e as Error).message);
+    }
+  });
 }
 
 async function procesarVideo(aid: string) {
@@ -121,6 +157,8 @@ async function procesarVideo(aid: string) {
       await q(`update clases set video_id = $2, duracion_min = greatest(1, round($3 / 60.0)::int) where id = $1`, [fila.clase_id, aid, duracion]);
     }
     console.log(`[archivos] video ${aid} listo (${copiar ? 'copiado' : 'recodificado'}, ${duracion}s)`);
+    for (const f of despues) f(aid);
+    encolarLiviano(aid);
   } catch (e) {
     console.error(`[archivos] video ${aid}:`, (e as Error).message);
     await rm(temporal, { force: true });
@@ -135,6 +173,8 @@ export async function iniciarArchivos() {
   await mkdir(DIR, { recursive: true });
   const pendientes = await q(`select id from archivos where estado = 'procesando' order by created_at`);
   for (const p of pendientes) encolarVideo(p.id);
+  // Versiones livianas que faltan (videos subidos antes de que existiera, o cortadas por un reinicio).
+  for (const v of await q(`select id from archivos where tipo = 'video' and estado = 'listo' and not liviano order by created_at`)) encolarLiviano(v.id);
   const limpiar = async () => {
     // Subidas abandonadas hace más de 2 días.
     const viejas = await q(`delete from archivos where estado = 'subiendo' and created_at < now() - interval '2 days' returning id`);
@@ -153,6 +193,7 @@ export function archivoPublico(a: any) {
   return {
     id: a.id, tipo: a.tipo, nombre: a.nombre, bytes: Number(a.bytes), recibidos: Number(a.recibidos), estado: a.estado,
     duracion_seg: a.duracion_seg, error: a.error, clase_id: a.clase_id, created_at: a.created_at,
+    transcripcion_estado: a.transcripcion_estado ?? null, subtitulos: !!a.subtitulos, liviano: !!a.liviano,
     avance: a.estado === 'procesando' ? (avance.get(a.id) ?? 0) : null,
   };
 }
@@ -257,11 +298,12 @@ ruta('GET', '/api/admin/espacio', admin, async () => {
 
 async function archivoPermitido(c: CtxUsuario, aid: string) {
   const a = await q1(
-    `select a.*, exists (select 1 from inscripciones i where i.curso_id = a.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
+    `select a.*, exists (select 1 from inscripciones i where i.curso_id = a.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto,
+            coalesce((select m.disponible_desde > now() from clases cl join modulos m on m.id = cl.modulo_id where cl.id = a.clase_id), false) as bloqueado
        from archivos a where a.id = $1`,
     [aid, c.usuario.id],
   );
-  if (!a || (c.usuario.rol !== 'admin' && !a.inscripto)) throw new ErrorHttp(404, 'No existe.');
+  if (!a || (c.usuario.rol !== 'admin' && (!a.inscripto || a.bloqueado))) throw new ErrorHttp(404, 'No existe.');
   if (a.estado !== 'listo') throw new ErrorHttp(409, 'Todavía se está preparando.');
   return a;
 }
@@ -301,7 +343,10 @@ async function enviar(c: CtxUsuario, archivo: string, tipo: string, extra: Recor
 
 ruta('GET', '/api/archivos/:id', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const a = await archivoPermitido(c, id(c.params.id));
-  if (a.tipo === 'video') return enviar(c, rutaVideo(a.id), 'video/mp4');
+  if (a.tipo === 'video') {
+    const liviana = c.url.searchParams.get('calidad') === 'liviana' && a.liviano;
+    return enviar(c, liviana ? rutaLiviano(a.id) : rutaVideo(a.id), 'video/mp4');
+  }
   const nombre = a.nombre.replace(/["\\\r\n]/g, '');
   return enviar(c, rutaAdjunto(a.id), a.mime, {
     'Content-Disposition': `attachment; filename="${nombre.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
@@ -311,4 +356,10 @@ ruta('GET', '/api/archivos/:id', { acceso: 'usuario' }, async (c: CtxUsuario) =>
 ruta('GET', '/api/archivos/:id/miniatura', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const a = await archivoPermitido(c, id(c.params.id));
   return enviar(c, rutaMiniatura(a.id), 'image/jpeg');
+});
+
+ruta('GET', '/api/archivos/:id/subtitulos', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const a = await archivoPermitido(c, id(c.params.id));
+  if (!a.subtitulos) throw new ErrorHttp(404, 'No existe.');
+  return enviar(c, rutaSubtitulos(a.id), 'text/vtt; charset=utf-8');
 });

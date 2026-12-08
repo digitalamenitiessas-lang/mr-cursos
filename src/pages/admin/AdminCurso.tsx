@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
+import { CalendarClock, Megaphone, ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -12,6 +12,7 @@ import { cn, fechaCorta, precioTexto } from '@/lib/util';
 import { Persona, Tabla } from './Admin';
 import { AdjuntosClase, ClasesDesdeVideos, EstadoVideo, PanelSubidas, VideoClase, type ClaseMedios } from './MediosClase';
 import { alTerminarSubida } from '@/lib/subidas';
+import { AvisosCurso } from './Campus';
 
 /** Bloque del formulario: ícono, título y contenido en una tarjeta amplia. */
 function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Award; titulo: string; bajada?: string; children: React.ReactNode }) {
@@ -29,8 +30,8 @@ function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Awa
   );
 }
 
-interface Clase extends ClaseMedios { duracion_min: number; material: string; transcripcion: string; resumen: string }
-interface Modulo { id: string; titulo: string; clases: Clase[] }
+interface Clase extends ClaseMedios { duracion_min: number; material: string; transcripcion: string; resumen: string; transcripcion_auto: boolean; capitulos: { segundo: number; titulo: string }[] }
+interface Modulo { id: string; titulo: string; clases: Clase[]; disponible_desde: string | null }
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
@@ -221,6 +222,14 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
   });
   const [ocupado, setOcupado] = useState<string | null>(null);
 
+  // La transcripción automática llega mientras el formulario está abierto: si no se tocó, se actualiza sola.
+  const transcripcionPrevia = useRef(clase.transcripcion);
+  useEffect(() => {
+    if (clase.transcripcion === transcripcionPrevia.current) return;
+    setF((previo) => (previo.transcripcion === transcripcionPrevia.current ? { ...previo, transcripcion: clase.transcripcion, duracion_min: clase.duracion_min } : previo));
+    transcripcionPrevia.current = clase.transcripcion;
+  }, [clase.transcripcion, clase.duracion_min]);
+
   async function guardar(silencioso = false): Promise<boolean> {
     setOcupado((o) => o ?? 'guardar');
     try {
@@ -279,7 +288,15 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
       <Campo rotulo="Material para el alumno" ayuda="Apuntes, enlaces, bibliografía. Texto simple; los enlaces quedan clicables.">
         <textarea className="campo min-h-28" value={f.material} onChange={(e) => setF({ ...f, material: e.target.value })} />
       </Campo>
-      <Campo rotulo="Transcripción (no la ve el alumno)" ayuda="Pegá la transcripción del video (YouTube la genera en «Mostrar transcripción»). La usan el tutor, el resumen y las preguntas de examen.">
+      {clase.capitulos.length > 0 && (
+        <div>
+          <span className="rotulo">Capítulos (los propone la IA con la transcripción)</span>
+          <ol className="grid gap-1 rounded-xl border bg-background/60 p-3 text-sm sm:grid-cols-2">
+            {clase.capitulos.map((c) => <li key={c.segundo} className="flex gap-3"><span className="w-12 shrink-0 font-mono text-xs text-accent">{Math.floor(c.segundo / 60)}:{String(c.segundo % 60).padStart(2, '0')}</span>{c.titulo}</li>)}
+          </ol>
+        </div>
+      )}
+      <Campo rotulo="Transcripción (no la ve el alumno)" ayuda={clase.transcripcion_auto ? 'Se completó sola a partir del video. Podés corregirla; si la cambiás, un video nuevo ya no la pisa. La usan el tutor, el resumen y las preguntas de examen.' : 'Con un video subido se completa sola. Si usás YouTube, pegala acá (YouTube la genera en «Mostrar transcripción»). La usan el tutor, el resumen y las preguntas de examen.'}>
         <textarea className="campo min-h-28 font-mono text-xs" value={f.transcripcion} onChange={(e) => setF({ ...f, transcripcion: e.target.value })} />
       </Campo>
       <div>
@@ -360,7 +377,20 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
         <div key={m.id} className="overflow-hidden rounded-3xl border border-foreground/10 bg-card shadow-soft transition-shadow duration-500 hover:shadow-medium">
           <div className="flex items-center gap-1 border-b bg-foreground/[0.025] px-5 py-3.5">
             <span className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-sm font-black text-white">{String(mi + 1).padStart(2, '0')}</span>
-            <h2 className="flex-1 font-black leading-tight">{m.titulo}<span className="block text-xs font-semibold text-muted-foreground">{m.clases.length} {m.clases.length === 1 ? 'clase' : 'clases'}</span></h2>
+            <h2 className="flex-1 font-black leading-tight">{m.titulo}<span className="block text-xs font-semibold text-muted-foreground">{m.clases.length} {m.clases.length === 1 ? 'clase' : 'clases'}{m.disponible_desde ? ` · se habilita el ${new Date(m.disponible_desde).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</span></h2>
+            <button className="btn-fantasma btn-chico" title="Desde cuándo lo ven los alumnos" onClick={() => {
+              const previo = m.disponible_desde ? new Date(m.disponible_desde) : null;
+              const sugerido = previo ? `${previo.getDate()}/${previo.getMonth() + 1}/${previo.getFullYear()} ${previo.getHours()}:${String(previo.getMinutes()).padStart(2, '0')}` : '';
+              const t = window.prompt('¿Desde cuándo lo ven los alumnos? Escribí día/mes/año y hora (ej. 15/1/2027 9:00). Dejalo vacío para que esté siempre disponible.', sugerido);
+              if (t === null) return;
+              let fecha: string | null = null;
+              if (t.trim()) {
+                const x = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?)?$/.exec(t.trim());
+                if (!x) { toast.error('No entendí la fecha. Usá día/mes/año y hora, por ejemplo 15/1/2027 9:00.'); return; }
+                fecha = new Date(Number(x[3]), Number(x[2]) - 1, Number(x[1]), Number(x[4] ?? 0), Number(x[5] ?? 0)).toISOString();
+              }
+              void accion(() => api(`/admin/modulos/${m.id}`, { metodo: 'PATCH', body: { disponible_desde: fecha } }));
+            }}><CalendarClock className="h-3.5 w-3.5" /> {m.disponible_desde ? 'Fecha' : 'Programar'}</button>
             <button className="btn-fantasma btn-chico" onClick={() => { const t = window.prompt('Título del módulo:', m.titulo); if (t?.trim()) void accion(() => api(`/admin/modulos/${m.id}`, { metodo: 'PATCH', body: { titulo: t.trim() } })); }}>Renombrar</button>
             <button className="btn-fantasma btn-chico" disabled={mi === 0} onClick={() => moverModulo(mi, -1)} aria-label="Subir módulo"><ArrowUp className="h-3.5 w-3.5" /></button>
             <button className="btn-fantasma btn-chico" disabled={mi === ultimoModulo} onClick={() => moverModulo(mi, 1)} aria-label="Bajar módulo"><ArrowDown className="h-3.5 w-3.5" /></button>
@@ -682,7 +712,7 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
 
 // ---------------------------------------------------------------------------
 
-const PESTANAS = [{ id: 'datos', texto: 'Datos' }, { id: 'temario', texto: 'Temario' }, { id: 'examen', texto: 'Examen' }, { id: 'alumnos', texto: 'Alumnos' }] as const;
+const PESTANAS = [{ id: 'datos', texto: 'Datos' }, { id: 'temario', texto: 'Temario' }, { id: 'examen', texto: 'Examen' }, { id: 'alumnos', texto: 'Alumnos' }, { id: 'avisos', texto: 'Avisos' }] as const;
 
 export default function AdminCurso() {
   const { id } = useParams();
@@ -738,6 +768,7 @@ export default function AdminCurso() {
             { id: 'temario', texto: 'Temario', icono: ListVideo, cuenta: totalClases },
             { id: 'examen', texto: 'Examen', icono: ClipboardCheck, cuenta: curso.preguntas.length },
             { id: 'alumnos', texto: 'Alumnos', icono: Users },
+            { id: 'avisos', texto: 'Avisos', icono: Megaphone },
           ]}
           activa={pestana}
           alCambiar={setPestana}
@@ -747,6 +778,7 @@ export default function AdminCurso() {
           {pestana === 'temario' && <Temario curso={curso} recargar={recargar} />}
           {pestana === 'examen' && <ExamenAdmin curso={curso} recargar={recargar} />}
           {pestana === 'alumnos' && <AlumnosCurso curso={curso} />}
+          {pestana === 'avisos' && <AvisosCurso cursoId={curso.id} />}
         </div>
       </div>
     </>

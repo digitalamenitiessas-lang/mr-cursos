@@ -29,6 +29,11 @@ export const config = {
   accesoDemo: env.ACCESO_DEMO === '1',
 
   openrouterKey: env.OPENROUTER_API_KEY || '',
+  // Transcripción de los videos (Whisper): Groq primero (US$ 0,04 la hora), OpenAI de respaldo.
+  groqKey: env.GROQ_API_KEY || '',
+  openaiKey: env.OPENAI_API_KEY || '',
+  /** Sesiones abiertas a la vez por alumno: la más vieja se cierra al entrar desde otro lugar. */
+  maxSesiones: Number(env.MAX_SESIONES) || 3,
   modeloTutor: env.OPENROUTER_MODEL_TUTOR || 'anthropic/claude-haiku-4.5',
   modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
   tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,

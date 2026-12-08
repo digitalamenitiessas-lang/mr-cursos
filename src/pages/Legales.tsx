@@ -9,6 +9,8 @@ import { useSesion } from '@/lib/sesion';
 import { Aviso, Campo } from '@/components/ui';
 import { FondoTecnico } from '@/components/efectos';
 
+export const CUIT = '20-37191810-9';
+export const DOMICILIO = '24 de Septiembre 717, piso 1, depto. D, San Miguel de Tucumán, Argentina';
 export const CONTACTO = 'cursos@marcorossi.com.ar';
 const ACTUALIZADO = '8 de diciembre de 2026';
 
@@ -40,7 +42,7 @@ export function Terminos() {
   return (
     <Pagina titulo="Términos y condiciones" bajada={`Las reglas de uso de cursos.marcorossi.com.ar. Última actualización: ${ACTUALIZADO}.`}>
       <Seccion titulo="1. Quién ofrece los cursos">
-        <p>Los cursos de esta plataforma los ofrece el Estudio Jurídico Marco Rossi, a cargo del abogado Marco Rossi, con domicilio en San Miguel de Tucumán, Argentina. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
+        <p>Los cursos de esta plataforma los ofrece el Estudio Jurídico Marco Rossi, a cargo del abogado Marco Rossi, CUIT {CUIT}, con domicilio en {DOMICILIO}. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
       </Seccion>
       <Seccion titulo="2. La cuenta">
         <p>Para inscribirte necesitás una cuenta personal, con tus datos reales. La cuenta es intransferible: no compartas tu acceso. Sos responsable de lo que se haga con ella.</p>
@@ -76,7 +78,7 @@ export function Privacidad() {
   return (
     <Pagina titulo="Política de privacidad" bajada={`Qué datos usamos, para qué y cómo ejercer tus derechos. Última actualización: ${ACTUALIZADO}.`}>
       <Seccion titulo="Responsable">
-        <p>El responsable de los datos es el Estudio Jurídico Marco Rossi, San Miguel de Tucumán, Argentina (<a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>).</p>
+        <p>El responsable de los datos es el Estudio Jurídico Marco Rossi (CUIT {CUIT}), con domicilio en {DOMICILIO} (<a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>).</p>
       </Seccion>
       <Seccion titulo="Qué datos usamos">
         <p>Nombre, apellido, email y país de tu cuenta; si entrás con Google, el nombre y el email que Google nos comparte. Tu avance en los cursos, los exámenes y los certificados. De los pagos, solo el estado y el monto: los datos de la tarjeta quedan en Mercado Pago. Las preguntas que le hacés al tutor con IA.</p>

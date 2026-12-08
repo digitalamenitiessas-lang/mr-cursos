@@ -69,7 +69,7 @@ ruta('POST', '/api/admin/cursos', admin, async (c: CtxUsuario) => {
 ruta('GET', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
   const curso = await q1('select * from cursos where id = $1', [id(c.params.id)]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
-  const modulos = await q('select id, titulo, orden from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
+  const modulos = await q('select id, titulo, orden, disponible_desde from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q('select * from clases where curso_id = $1 order by orden, titulo', [curso.id]);
   const preguntas = await q('select id, enunciado, opciones, correcta, explicacion, activa from preguntas where curso_id = $1 order by created_at, id', [curso.id]);
   const archivos = (await q('select * from archivos where curso_id = $1 order by created_at', [curso.id])).map(archivoPublico);
@@ -170,8 +170,13 @@ ruta('POST', '/api/admin/cursos/:id/modulos', admin, async (c: CtxUsuario) => {
 });
 
 ruta('PATCH', '/api/admin/modulos/:id', admin, async (c: CtxUsuario) => {
-  const { titulo } = z.object({ titulo: z.string().trim().min(1).max(160) }).parse(c.body);
-  await q('update modulos set titulo = $2 where id = $1', [id(c.params.id), titulo]);
+  const d = z.object({
+    titulo: z.string().trim().min(1).max(160).optional(),
+    // Desde cuándo lo ven los alumnos (null: siempre). Fecha ISO.
+    disponible_desde: z.string().datetime({ offset: true }).nullable().optional(),
+  }).parse(c.body);
+  if (d.titulo !== undefined) await q('update modulos set titulo = $2 where id = $1', [id(c.params.id), d.titulo]);
+  if (d.disponible_desde !== undefined) await q('update modulos set disponible_desde = $2 where id = $1', [id(c.params.id), d.disponible_desde]);
 });
 
 ruta('DELETE', '/api/admin/modulos/:id', admin, async (c: CtxUsuario) => {
@@ -203,7 +208,8 @@ ruta('PATCH', '/api/admin/clases/:id', admin, async (c: CtxUsuario) => {
   const d = esquemaClase.parse(c.body);
   const youtubeId = idYoutube(d.youtube);
   const fila = await q1(
-    `update clases set titulo = $2, youtube_id = $3, duracion_min = $4, material = $5, transcripcion = $6, resumen = $7
+    `update clases set titulo = $2, youtube_id = $3, duracion_min = $4, material = $5, resumen = $7,
+            transcripcion_auto = transcripcion_auto and transcripcion = $6, transcripcion = $6
       where id = $1 returning youtube_id`,
     [id(c.params.id), d.titulo, youtubeId, d.duracion_min, d.material, d.transcripcion, d.resumen],
   );

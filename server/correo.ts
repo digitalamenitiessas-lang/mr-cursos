@@ -140,3 +140,36 @@ export function correoArrepentimientoAdmin(para: string, d: { codigo: string; no
       `Curso: ${escapar(d.curso)}<br>Detalle: ${escapar(d.detalle || '—')}<br><br>Hay que reintegrar el pago desde Mercado Pago si está dentro de los 10 días.`),
   });
 }
+
+/** Aviso del curso a cada inscripto (lo escribe el administrador en el panel). */
+export function correoAvisoCurso(para: string, nombre: string, tituloCurso: string, slug: string, titulo: string, texto: string) {
+  const enlace = `${config.appUrl}/aprender/${slug}`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `${titulo} · ${tituloCurso}`,
+    html: plantilla(titulo, `Hola, ${escapar(nombre)}.<br><br>${escapar(texto).replace(/\n/g, '<br>')}`, { etiqueta: 'Ir al aula', enlace }),
+  });
+}
+
+/** Al alumno, cuando le responden la pregunta que dejó en una clase. */
+export function correoRespuestaPregunta(para: string, nombre: string, tituloCurso: string, slug: string, claseId: string, tituloClase: string) {
+  const enlace = `${config.appUrl}/aprender/${slug}/clase/${claseId}`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `Respondieron tu pregunta en «${tituloClase}»`,
+    html: plantilla(`Hola, ${nombre}`, `Ya está la respuesta a la pregunta que dejaste en la clase <strong>${escapar(tituloClase)}</strong> de <strong>${escapar(tituloCurso)}</strong>.`, { etiqueta: 'Ver la respuesta', enlace }),
+  });
+}
+
+/** A los administradores, cuando un alumno deja una pregunta. */
+export function correoPreguntaAdmin(para: string, alumno: string, tituloCurso: string, tituloClase: string, texto: string) {
+  const enlace = `${config.appUrl}/admin?tab=preguntas`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `Pregunta nueva en «${tituloClase}»`,
+    html: plantilla('Pregunta nueva', `<strong>${escapar(alumno)}</strong> preguntó en <strong>${escapar(tituloClase)}</strong> (${escapar(tituloCurso)}):<br><br><em>${escapar(texto.slice(0, 1500)).replace(/\n/g, '<br>')}</em>`, { etiqueta: 'Responder', enlace }),
+  });
+}
