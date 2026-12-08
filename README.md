@@ -47,7 +47,8 @@ Crear `.env.local` (no se sube al repo) con las claves que se quieran probar; ve
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Todo en local con recarga automática |
-| `npm run test:e2e` | Prueba de punta a punta contra el servidor local (tiene que estar corriendo `npm run dev`) |
+| `npm test` | Pruebas de lo crítico (cuenta, pago, acceso a videos y archivos, certificado, permisos) sobre una base y un servidor descartables, sin claves reales. Unos 5 s. `npm run deploy:vps` no publica si fallan |
+| `npm run test:e2e` | La misma prueba contra el servidor de `npm run dev` (sin las del video) |
 | `npm run typecheck` | Chequeo de tipos de frontend y servidor |
 | `npm run build` / `build:server` | Compila el estático (`dist/`) y el servidor (`dist-server/`) |
 | `npm run deploy:vps` | Publica en la VPS (después de la primera instalación) |

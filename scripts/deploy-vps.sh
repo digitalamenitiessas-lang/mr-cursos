@@ -6,7 +6,7 @@
 # Requisitos: acceso SSH con clave (DEPLOY_HOST, por defecto root@2.25.185.242) y la
 # instalación inicial ya hecha (ver «Primera instalación en la VPS» en el README).
 #
-# Hace: chequeo de tipos, build del estático y del servidor, copia a /var/www/mr-cursos,
+# Hace: chequeo de tipos, pruebas (npm test: si alguna falla, no se publica nada), build del estático y del servidor, copia a /var/www/mr-cursos,
 # reinicia el servicio y prueba /api/health. Las migraciones de la base corren solas al
 # arrancar. No toca claves, Caddy ni la unidad de systemd.
 # Usa tar por SSH en vez de rsync para que funcione igual desde Windows (Git Bash).
@@ -20,6 +20,9 @@ cd "$(dirname "$0")/.."
 
 echo "› tipos"
 npm run typecheck
+
+echo "› pruebas"
+npm test
 
 echo "› build"
 npm run build

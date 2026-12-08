@@ -1,5 +1,6 @@
-// Prueba de punta a punta contra el servidor local (npm run dev tiene que estar corriendo).
-//   npm run test:e2e
+// Prueba de punta a punta de lo crítico: cuenta, pago, acceso a videos y archivos, certificado y permisos.
+//   npm test          → la corre sobre una base y un servidor descartables (scripts/pruebas.mjs); el deploy la exige
+//   npm run test:e2e  → contra el servidor de npm run dev (sin las pruebas que escriben en la base o el disco)
 // Recorre: registro → verificación de email → curso gratis → avance → certificado → verificación pública
 //          → curso pago (pago simulado) → examen → certificado con nota → permisos y panel de administración.
 
@@ -8,17 +9,22 @@ let fallas = 0;
 
 function cliente() {
   let cookie = '';
-  return async (metodo, camino, body) => {
+  return async (metodo, camino, body, cabeceras = {}) => {
+    const crudo = Buffer.isBuffer(body);
     const r = await fetch(BASE + camino, {
       method: metodo,
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': crudo ? 'application/octet-stream' : 'application/json' } : {}),
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...cabeceras,
+      },
+      body: body ? (crudo ? body : JSON.stringify(body)) : undefined,
     });
     const puesta = r.headers.get('set-cookie');
     if (puesta) cookie = puesta.split(';')[0];
     const tipo = r.headers.get('content-type') || '';
     const datos = tipo.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer());
-    return { status: r.status, datos, tipo };
+    return { status: r.status, datos, tipo, cabeceras: r.headers };
   };
 }
 
@@ -38,8 +44,6 @@ let r = await alumna('POST', '/api/auth/registro', { email, nombre: 'Ana', apell
 ok(r.status === 200 && r.datos.usuario.email_verificado === false, 'registro deja la sesión abierta y el email sin verificar', JSON.stringify(r.datos));
 r = await alumna('POST', '/api/auth/registro', { email, nombre: 'Ana', apellido: 'Pérez', password: 'clave-segura-1' });
 ok(r.status === 409, 'no permite registrar dos veces el mismo email');
-r = await alumna('POST', '/api/cursos/demo-prueba-digital/inscribirme');
-ok(r.status === 403 && r.datos.codigo === 'email_sin_verificar', 'sin verificar el email no puede inscribirse');
 r = await anonimo('GET', '/api/dev/correos');
 const enlace = r.datos.correos.find((c) => c.para === email && c.enlace.includes('verificar-email'))?.enlace;
 ok(Boolean(enlace), 'se envió el correo de verificación');
@@ -93,6 +97,10 @@ const otra = cliente();
 await otra('POST', '/api/auth/registro', { email: `otra-${sello}@prueba.test`, nombre: 'Otra', apellido: 'Persona', password: 'clave-segura-2' });
 r = await otra('POST', `/api/pagos/simulado/${pagoId}/aprobar`);
 ok(r.status === 404, 'otra persona no puede aprobar un pago ajeno');
+r = await otra('POST', '/api/pagos/confirmar', { pago: pagoId });
+ok(r.status !== 200 || r.datos.estado !== 'aprobado', 'otra persona no puede consultar ni confirmar un pago ajeno');
+r = await otra('POST', '/api/cursos/demo-prueba-digital/inscribirme');
+ok(r.status === 200, 'una cuenta sin el email verificado igual puede inscribirse');
 r = await alumna('POST', `/api/pagos/simulado/${pagoId}/aprobar`);
 ok(r.status === 200, 'pago aprobado');
 r = await alumna('POST', '/api/pagos/confirmar', { pago: pagoId });
@@ -164,6 +172,111 @@ r = await admin('PATCH', `/api/admin/certificados/${cert.id}`, { revocado: true,
 r = await anonimo('GET', `/api/verificar/${codigo}`);
 ok(r.datos.estado === 'revocado', 'un certificado revocado deja de validar');
 await admin('PATCH', `/api/admin/certificados/${cert.id}`, { revocado: false });
+
+console.log('Videos y archivos propios');
+// Una tercera cuenta, sin ninguna inscripción, para probar que no ve lo ajeno.
+const ajena = cliente();
+await ajena('POST', '/api/auth/registro', { email: `ajena-${sello}@prueba.test`, nombre: 'Ajena', apellido: 'Sin Curso', password: 'clave-segura-3' });
+const claseVideo = clasesGratis[0].id;
+const contenido = Buffer.from(`apunte de prueba ${sello}\n`);
+r = await admin('POST', '/api/admin/archivos', { tipo: 'adjunto', clase_id: claseVideo, nombre: 'apunte.txt', bytes: contenido.length });
+const adjunto = r.datos.archivo?.id;
+r = await admin('PUT', `/api/admin/archivos/${adjunto}/parte?desde=0`, contenido);
+ok(r.status === 200 && r.datos.archivo?.estado === 'listo', 'el administrador sube un adjunto');
+r = await alumna('PUT', `/api/admin/archivos/${adjunto}/parte?desde=0`, contenido);
+ok(r.status === 403, 'una alumna no puede subir archivos');
+r = await anonimo('GET', `/api/archivos/${adjunto}`);
+ok(r.status === 404, 'el adjunto no se descarga sin sesión');
+r = await ajena('GET', `/api/archivos/${adjunto}`);
+ok(r.status === 404, 'el adjunto no se descarga sin estar inscripta');
+r = await alumna('GET', `/api/archivos/${adjunto}`);
+ok(r.status === 200 && Buffer.compare(r.datos, contenido) === 0, 'la inscripta descarga el adjunto completo');
+r = await admin('POST', '/api/admin/archivos', { tipo: 'adjunto', clase_id: claseVideo, nombre: 'programa.exe', bytes: 10 });
+ok(r.status === 400, 'no acepta tipos de archivo peligrosos');
+r = await anonimo('GET', '/api/archivos/..%2F..%2Fetc%2Fpasswd');
+ok(r.status === 404 || r.status === 400, 'no deja leer archivos fuera de la carpeta');
+
+if (process.env.PRUEBA_DATABASE_URL) {
+  // El video se carga directo (sin ffmpeg): lo que se prueba acá es quién lo puede ver.
+  const { default: pg } = await import('pg');
+  const db = new pg.Client({ connectionString: process.env.PRUEBA_DATABASE_URL });
+  await db.connect();
+  const { writeFile } = await import('node:fs/promises');
+  const pathMod = await import('node:path');
+  const bytesVideo = Buffer.alloc(4096, 7);
+  const { rows: [v] } = await db.query(
+    `insert into archivos (tipo, curso_id, clase_id, nombre, mime, bytes, estado)
+     select 'video', curso_id, id, 'clase.mp4', 'video/mp4', $2, 'listo' from clases where id = $1 returning id`,
+    [claseVideo, bytesVideo.length],
+  );
+  await writeFile(pathMod.join(process.env.PRUEBA_ARCHIVOS_DIR, `${v.id}.mp4`), bytesVideo);
+  await db.query('update clases set video_id = $2 where id = $1', [claseVideo, v.id]);
+
+  r = await anonimo('GET', `/api/archivos/${v.id}`);
+  ok(r.status === 404, 'el video no se ve sin sesión');
+  r = await ajena('GET', `/api/archivos/${v.id}`);
+  ok(r.status === 404, 'el video no se ve sin estar inscripta');
+  r = await alumna('GET', `/api/archivos/${v.id}`);
+  ok(r.status === 200 && r.datos.length === bytesVideo.length, 'la inscripta ve el video');
+  r = await alumna('GET', `/api/archivos/${v.id}`, undefined, { Range: 'bytes=100-199' });
+  ok(r.status === 206 && r.datos.length === 100 && r.cabeceras.get('content-range') === `bytes 100-199/${bytesVideo.length}`, 'el video se puede adelantar (rangos)');
+  r = await anonimo('GET', '/api/cursos/demo-prueba-digital');
+  ok(!JSON.stringify(r.datos).includes(v.id), 'el detalle público no muestra el video de una clase común');
+
+  await db.query('update clases set vista_previa = true where id = $1', [claseVideo]);
+  r = await anonimo('GET', '/api/cursos/demo-prueba-digital');
+  ok(JSON.stringify(r.datos).includes(v.id), 'la clase de muestra aparece en el detalle público');
+  r = await anonimo('GET', `/api/archivos/${v.id}`);
+  ok(r.status === 200, 'el video de una clase de muestra se ve sin cuenta');
+  r = await anonimo('GET', `/api/archivos/${adjunto}`);
+  ok(r.status === 404, 'el adjunto de una clase de muestra sigue siendo solo para inscriptos');
+  await db.query('update cursos set estado = $2 where id = (select curso_id from clases where id = $1)', [claseVideo, 'borrador']);
+  r = await anonimo('GET', `/api/archivos/${v.id}`);
+  ok(r.status === 404, 'si el curso deja de estar publicado, la muestra deja de verse');
+  await db.query('update cursos set estado = $2 where id = (select curso_id from clases where id = $1)', [claseVideo, 'publicado']);
+  await db.query('update clases set vista_previa = false where id = $1', [claseVideo]);
+  await db.end();
+} else console.log('  · sin PRUEBA_DATABASE_URL: se saltean las pruebas del video (correlas con npm test)');
+
+console.log('Apuntes, opiniones y búsqueda');
+r = await alumna('POST', `/api/clases/${claseVideo}/apuntes`, { texto: 'Repasar esto', segundo: 42.7 });
+const apunte = r.datos.apunte;
+ok(r.status === 200 && apunte?.segundo === 42, 'la alumna guarda un apunte con el minuto');
+r = await ajena('GET', `/api/clases/${claseVideo}/apuntes`);
+ok(r.status === 403 || r.status === 404, 'sin inscripción no hay apuntes en esa clase');
+r = await otra('GET', `/api/clases/${claseVideo}/apuntes`);
+ok(r.status === 200 && r.datos.apuntes.length === 0, 'otra alumna no ve los apuntes ajenos');
+await otra('DELETE', `/api/apuntes/${apunte.id}`);
+r = await alumna('GET', `/api/clases/${claseVideo}/apuntes`);
+ok(r.datos.apuntes.length === 1, 'otra alumna no puede borrar un apunte ajeno');
+r = await otra('PUT', '/api/aprender/demo-prueba-digital/opinion', { estrellas: 1, texto: 'Sin ver nada' });
+ok(r.status === 403, 'no se opina sin haber visto una clase');
+r = await ajena('PUT', '/api/aprender/demo-prueba-digital/opinion', { estrellas: 1, texto: 'Ajena' });
+ok(r.status === 403 || r.status === 404, 'no opina quien no está inscripta');
+r = await alumna('PUT', '/api/aprender/demo-prueba-digital/opinion', { estrellas: 7, texto: '' });
+ok(r.status === 400, 'las estrellas van de 1 a 5');
+r = await alumna('PUT', '/api/aprender/demo-prueba-digital/opinion', { estrellas: 5, texto: 'Muy claro.' });
+ok(r.status === 200, 'la alumna que cursó deja su opinión');
+r = await anonimo('GET', '/api/cursos/demo-prueba-digital/opiniones');
+ok(r.status === 200 && r.datos.cantidad >= 1 && !JSON.stringify(r.datos).includes(email), 'las opiniones son públicas sin exponer emails');
+r = await anonimo('GET', '/api/aprender/demo-prueba-digital/buscar?q=clase');
+ok(r.status === 401, 'la búsqueda dentro del curso exige sesión');
+r = await ajena('GET', '/api/aprender/demo-prueba-digital/buscar?q=clase');
+ok(r.status === 403, 'la búsqueda dentro del curso exige inscripción');
+r = await alumna('GET', '/api/aprender/demo-prueba-digital/buscar?q=clase');
+ok(r.status === 200 && Array.isArray(r.datos.resultados), 'la inscripta busca dentro del curso');
+
+console.log('Costos y fuerza bruta');
+r = await alumna('GET', '/api/admin/costos');
+ok(r.status === 403, 'una alumna no ve los costos');
+r = await admin('GET', '/api/admin/costos');
+ok(r.status === 200 && typeof r.datos.costos?.total_usd_mes === 'number', 'el administrador ve los costos');
+const atacante = cliente();
+let ultimo = 0;
+for (let i = 0; i < 9; i++) ultimo = (await atacante('POST', '/api/auth/ingresar', { email: `ajena-${sello}@prueba.test`, password: `mala-${i}` })).status;
+ok(ultimo === 429, `muchas contraseñas erróneas seguidas frenan los intentos (${ultimo})`);
+r = await atacante('POST', '/api/auth/ingresar', { email: `ajena-${sello}@prueba.test`, password: 'clave-segura-3' });
+ok(r.status === 429, 'frenada, ni la contraseña correcta entra hasta que pase el tiempo');
 
 console.log('Acceso de prueba por rol');
 const demoAlumno = cliente();
