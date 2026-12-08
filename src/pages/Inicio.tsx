@@ -31,6 +31,7 @@ export interface CursoLista {
   cupo: number | null;
   destacado: boolean;
   cupo_completo: boolean;
+  proximamente?: boolean;
 }
 
 /** Curso en vivo que todavía no empezó (o sin fecha cargada). */
@@ -79,7 +80,25 @@ export function Portada({ curso, className }: { curso: Pick<CursoLista, 'portada
   );
 }
 
+/** Curso anunciado: en gris, sin precio ni enlace, para que se sepa que viene. */
+function TarjetaProximamente({ curso }: { curso: CursoLista }) {
+  return (
+    <div className="flex h-full cursor-default flex-col overflow-hidden rounded-3xl border border-dashed border-foreground/15 bg-foreground/[0.03]" aria-label={`${curso.titulo}: próximamente`}>
+      <div className="relative grayscale opacity-60">
+        <Portada curso={curso} />
+      </div>
+      <div className="flex flex-1 flex-col p-6">
+        <span className="w-fit rounded-full bg-foreground/10 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-foreground/55">Próximamente</span>
+        <h3 className="mt-3 text-xl font-black leading-tight text-foreground/50">{curso.titulo}</h3>
+        {curso.descripcion_corta && <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/40">{curso.descripcion_corta}</p>}
+        <p className="mt-5 border-t border-foreground/10 pt-4 text-xs font-bold text-foreground/40">Todavía no abrió la inscripción</p>
+      </div>
+    </div>
+  );
+}
+
 export function TarjetaCurso({ curso }: { curso: CursoLista }) {
+  if (curso.proximamente) return <TarjetaProximamente curso={curso} />;
   return (
     <Link to={curso.inscripto ? `/aprender/${curso.slug}` : `/cursos/${curso.slug}`} onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
       <div className="relative">

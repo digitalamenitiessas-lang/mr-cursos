@@ -32,7 +32,7 @@ interface Modulo { id: string; titulo: string; clases: Clase[] }
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
-  horas: number; estado: 'borrador' | 'publicado'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number;
+  horas: number; estado: 'borrador' | 'publicado' | 'proximamente'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number;
   requiere_examen: boolean; nota_minima: number; preguntas_por_examen: number; modulos: Modulo[]; preguntas: Pregunta[];
   modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; fecha_inicio: string | null; enlace_vivo: string | null; cupo: number | null; destacado: boolean; para_quien: string;
 }
@@ -85,7 +85,7 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
         metodo: 'PATCH',
         body: { ...resto, cupo: Number(cupo) > 0 ? Math.round(Number(cupo)) : null, portada_url: f.portada_url.trim() || null, estado, precio_usd_centavos: Math.round((usd || 0) * 100), precio_ars_centavos: Math.round((ars || 0) * 100) },
       });
-      toast.success(accion === 'publicar' ? 'Curso publicado: ya figura en el catálogo.' : accion === 'ocultar' ? 'El curso volvió a borrador y ya no figura en el catálogo.' : 'Cambios guardados.');
+      toast.success(accion === 'publicar' ? 'Curso publicado: ya figura en el catálogo.' : accion === 'proximamente' ? 'El curso figura en el catálogo como «próximamente», sin inscripción.' : accion === 'ocultar' ? 'El curso volvió a borrador y ya no figura en el catálogo.' : 'Cambios guardados.');
       alGuardar();
     } catch (e) {
       toast.error(mensajeDe(e));
@@ -198,9 +198,9 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
       {/* Barra de acciones siempre a mano */}
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-foreground/10 bg-card/90 p-3 shadow-strong backdrop-blur-xl">
         <button className="btn-primario" disabled={!!ocupado}>{ocupado === 'guardar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar cambios</button>
-        {curso.estado === 'borrador'
-          ? <button type="button" className="btn-acento" disabled={!!ocupado} onClick={() => guardar('publicado', 'publicar')}>{ocupado === 'publicar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar y publicar</button>
-          : <button type="button" className="btn-secundario" disabled={!!ocupado} onClick={() => guardar('borrador', 'ocultar')}>Pasar a borrador</button>}
+        {curso.estado !== 'publicado' && <button type="button" className="btn-acento" disabled={!!ocupado} onClick={() => guardar('publicado', 'publicar')}>{ocupado === 'publicar' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar y publicar</button>}
+        {curso.estado !== 'proximamente' && <button type="button" className="btn-secundario" disabled={!!ocupado} onClick={() => guardar('proximamente', 'proximamente')}>{ocupado === 'proximamente' && <Loader2 className="h-4 w-4 animate-spin" />} Mostrar como «próximamente»</button>}
+        {curso.estado !== 'borrador' && <button type="button" className="btn-secundario" disabled={!!ocupado} onClick={() => guardar('borrador', 'ocultar')}>Pasar a borrador</button>}
         <button type="button" className="btn-peligro ml-auto" onClick={borrar}><Trash2 className="h-4 w-4" /> Borrar curso</button>
       </div>
     </form>

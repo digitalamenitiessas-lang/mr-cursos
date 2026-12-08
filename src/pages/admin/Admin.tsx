@@ -105,9 +105,9 @@ function Cursos() {
                 <div className="relative">
                   <Portada curso={c} />
                   <span className={cn('absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest shadow-lg',
-                    c.estado === 'publicado' ? 'bg-emerald-400 text-emerald-950' : 'bg-white/90 text-navy-deep')}>
+                    c.estado === 'publicado' ? 'bg-emerald-400 text-emerald-950' : c.estado === 'proximamente' ? 'bg-sky-200 text-sky-950' : 'bg-white/90 text-navy-deep')}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', c.estado === 'publicado' ? 'animate-pulse bg-emerald-900' : 'bg-navy-deep/40')} />
-                    {c.estado === 'publicado' ? 'Publicado' : 'Borrador'}
+                    {c.estado === 'publicado' ? 'Publicado' : c.estado === 'proximamente' ? 'Próximamente' : 'Borrador'}
                   </span>
                   <span className="absolute bottom-4 right-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-black text-navy-deep shadow-lg">{precioTexto(c).split(' · ')[0] || 'Sin precio'}</span>
                 </div>

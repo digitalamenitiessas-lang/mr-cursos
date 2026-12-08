@@ -86,7 +86,7 @@ const esquemaCurso = z.object({
   docente: z.string().trim().min(2).max(120),
   nivel: z.string().trim().min(2).max(40),
   horas: z.number().int().min(0).max(2000),
-  estado: z.enum(['borrador', 'publicado']),
+  estado: z.enum(['borrador', 'publicado', 'proximamente']),
   es_gratis: z.boolean(),
   precio_usd_centavos: z.number().int().min(0).max(100_000_00),
   precio_ars_centavos: z.number().int().min(0).max(2_000_000_000),
