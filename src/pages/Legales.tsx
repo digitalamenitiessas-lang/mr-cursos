@@ -1,0 +1,149 @@
+// Páginas legales de la plataforma: términos, privacidad y botón de arrepentimiento
+// (Ley 24.240 art. 34, Res. SCI 424/2020, Ley 25.326). Lenguaje claro, como pide la ley de defensa del consumidor.
+
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Loader2, RotateCcw } from 'lucide-react';
+import { api, mensajeDe } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
+import { Aviso, Campo } from '@/components/ui';
+import { FondoTecnico } from '@/components/efectos';
+
+export const CONTACTO = 'cursos@marcorossi.com.ar';
+const ACTUALIZADO = '8 de diciembre de 2026';
+
+function Pagina({ titulo, bajada, children }: { titulo: string; bajada?: string; children: ReactNode }) {
+  return (
+    <>
+      <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
+        <FondoTecnico />
+        <div className="container relative py-12 md:py-14">
+          <h1 className="animate-fade-in-up text-[clamp(2rem,4.4vw,3.2rem)] font-black leading-[1.08]">{titulo}</h1>
+          {bajada && <p className="mt-4 max-w-2xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/70 retardo-1">{bajada}</p>}
+        </div>
+      </section>
+      <div className="container max-w-3xl py-12 md:py-16">{children}</div>
+    </>
+  );
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="mt-9 first:mt-0">
+      <h2 className="text-xl font-black">{titulo}</h2>
+      <div className="mt-3 space-y-3 text-[15px] font-medium leading-relaxed text-foreground/75 [&_a]:enlace">{children}</div>
+    </section>
+  );
+}
+
+export function Terminos() {
+  return (
+    <Pagina titulo="Términos y condiciones" bajada={`Las reglas de uso de cursos.marcorossi.com.ar. Última actualización: ${ACTUALIZADO}.`}>
+      <Seccion titulo="1. Quién ofrece los cursos">
+        <p>Los cursos de esta plataforma los ofrece el Estudio Jurídico Marco Rossi, a cargo del abogado Marco Rossi, con domicilio en San Miguel de Tucumán, Argentina. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
+      </Seccion>
+      <Seccion titulo="2. La cuenta">
+        <p>Para inscribirte necesitás una cuenta personal, con tus datos reales. La cuenta es intransferible: no compartas tu acceso. Sos responsable de lo que se haga con ella.</p>
+      </Seccion>
+      <Seccion titulo="3. Precio y pago">
+        <p>El precio de cada curso es el que se muestra en su página al momento de la compra, en pesos argentinos con impuestos incluidos, o en dólares para pagos desde el exterior. El pago se procesa por Mercado Pago o por el medio que se indique; la plataforma no guarda los datos de tu tarjeta.</p>
+        <p>La inscripción queda confirmada cuando el medio de pago acredita el pago. En ese momento te llega un mail y el curso aparece en «Mis cursos».</p>
+      </Seccion>
+      <Seccion titulo="4. Cursos en vivo">
+        <p>Los cursos en vivo se dictan por Zoom en las fechas publicadas. El enlace para entrar llega por mail a los inscriptos y queda en el aula. El cupo es limitado y se respeta el orden de pago.</p>
+        <p>Si por fuerza mayor hay que cambiar una fecha, avisamos por mail con la nueva. Si la nueva fecha no te sirve, podés pedir la devolución total.</p>
+      </Seccion>
+      <Seccion titulo="5. Derecho de arrepentimiento">
+        <p>Tenés 10 días corridos desde la compra para revocarla, sin costo y sin dar explicaciones (art. 34 de la Ley 24.240). Lo pedís desde el <Link to="/arrepentimiento">botón de arrepentimiento</Link>, sin necesidad de ingresar a tu cuenta. Te devolvemos el total por el mismo medio de pago.</p>
+      </Seccion>
+      <Seccion titulo="6. Contenido y propiedad intelectual">
+        <p>Las clases, los videos, el material y las grabaciones son del estudio o de sus autores. Son para tu uso personal: no se pueden copiar, revender, publicar ni compartir con terceros. El material de los cursos es formativo y no constituye asesoramiento jurídico para un caso concreto.</p>
+      </Seccion>
+      <Seccion titulo="7. Certificados">
+        <p>El certificado se emite cuando cumplís los requisitos del curso (asistencia o clases completas y, si corresponde, el examen). Lleva un código y un QR que cualquiera puede verificar en este sitio.</p>
+      </Seccion>
+      <Seccion titulo="8. Tutor con inteligencia artificial">
+        <p>Algunos cursos tienen un asistente que responde dudas con el contenido del curso. Puede equivocarse: verificá sus respuestas y no le cargues datos personales ni de clientes.</p>
+      </Seccion>
+      <Seccion titulo="9. Cambios y ley aplicable">
+        <p>Podemos actualizar estos términos; los cambios no afectan las compras ya hechas. Se aplica la ley argentina. Como consumidor, podés reclamar también ante la autoridad de defensa del consumidor de tu jurisdicción o en <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener noreferrer">Ventanilla Federal</a>.</p>
+      </Seccion>
+    </Pagina>
+  );
+}
+
+export function Privacidad() {
+  return (
+    <Pagina titulo="Política de privacidad" bajada={`Qué datos usamos, para qué y cómo ejercer tus derechos. Última actualización: ${ACTUALIZADO}.`}>
+      <Seccion titulo="Responsable">
+        <p>El responsable de los datos es el Estudio Jurídico Marco Rossi, San Miguel de Tucumán, Argentina (<a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>).</p>
+      </Seccion>
+      <Seccion titulo="Qué datos usamos">
+        <p>Nombre, apellido, email y país de tu cuenta; si entrás con Google, el nombre y el email que Google nos comparte. Tu avance en los cursos, los exámenes y los certificados. De los pagos, solo el estado y el monto: los datos de la tarjeta quedan en Mercado Pago. Las preguntas que le hacés al tutor con IA.</p>
+      </Seccion>
+      <Seccion titulo="Para qué">
+        <p>Para darte acceso a los cursos, emitir tus certificados, mandarte los avisos del curso (enlaces de Zoom, confirmaciones) y cumplir obligaciones legales y contables. No vendemos ni cedemos tus datos.</p>
+      </Seccion>
+      <Seccion titulo="Con quién se comparten">
+        <p>Solo con los proveedores que hacen funcionar la plataforma: Mercado Pago (pagos), el servicio de envío de correos, Google (si entrás con Google) y el proveedor de inteligencia artificial del tutor, que recibe tu pregunta sin tu nombre ni tu email.</p>
+        <p>Los certificados se pueden verificar públicamente con su código: la verificación muestra tu nombre, el curso y la fecha.</p>
+      </Seccion>
+      <Seccion titulo="Tus derechos">
+        <p>Podés pedir acceso, rectificación o supresión de tus datos escribiendo a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a> (Ley 25.326). La Agencia de Acceso a la Información Pública, órgano de control de la ley, atiende las denuncias y reclamos por incumplimiento de las normas de protección de datos personales.</p>
+      </Seccion>
+      <Seccion titulo="Cookies">
+        <p>Usamos solo las cookies necesarias para mantener tu sesión abierta. No usamos cookies de publicidad.</p>
+      </Seccion>
+    </Pagina>
+  );
+}
+
+export function Arrepentimiento() {
+  const { usuario } = useSesion();
+  const [f, setF] = useState({ nombre: usuario ? `${usuario.nombre} ${usuario.apellido ?? ''}`.trim() : '', email: usuario?.email ?? '', dni: '', curso: '', detalle: '' });
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const cambiar = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setError('');
+    try {
+      const r = await api<{ codigo: string }>('/arrepentimiento', { body: f });
+      setCodigo(r.codigo);
+    } catch (err) {
+      setError(mensajeDe(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Pagina titulo="Botón de arrepentimiento" bajada="Tenés 10 días corridos desde la compra para revocarla, sin costo y sin explicaciones (art. 34, Ley 24.240). No hace falta ingresar a tu cuenta.">
+      {codigo ? (
+        <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-7 text-emerald-950">
+          <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+          <h2 className="mt-3 text-xl font-black">Recibimos tu pedido</h2>
+          <p className="mt-2 font-medium leading-relaxed">El código de tu pedido es <strong className="font-black tracking-wide">{codigo}</strong>. Te mandamos una constancia por mail. Te devolvemos el total por el mismo medio de pago y te avisamos cuando esté hecho.</p>
+        </div>
+      ) : (
+        <form onSubmit={enviar} className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Campo rotulo="Nombre y apellido"><input className="campo" required minLength={2} autoComplete="name" value={f.nombre} onChange={cambiar('nombre')} /></Campo>
+            <Campo rotulo="Email de la compra"><input className="campo" type="email" required autoComplete="email" value={f.email} onChange={cambiar('email')} /></Campo>
+            <Campo rotulo="DNI (opcional)"><input className="campo" inputMode="numeric" value={f.dni} onChange={cambiar('dni')} /></Campo>
+            <Campo rotulo="Curso que compraste"><input className="campo" required minLength={2} value={f.curso} onChange={cambiar('curso')} /></Campo>
+          </div>
+          <Campo rotulo="Algo que quieras agregar (opcional)"><textarea className="campo min-h-24" maxLength={2000} value={f.detalle} onChange={cambiar('detalle')} /></Campo>
+          {error && <Aviso>{error}</Aviso>}
+          <button type="submit" disabled={ocupado} className="btn-primario btn-grande group">
+            <span className="con-brillo absolute inset-0" />{ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <RotateCcw className="h-5 w-5" />} Pedir la devolución
+          </button>
+          <p className="text-sm font-medium text-muted-foreground">Te llega por mail una constancia con el código del pedido. Más información en los <Link to="/terminos" className="enlace">términos y condiciones</Link>.</p>
+        </form>
+      )}
+    </Pagina>
+  );
+}

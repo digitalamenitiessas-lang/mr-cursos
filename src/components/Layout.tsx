@@ -183,8 +183,13 @@ export default function Layout() {
             </ul>
           </div>
         </div>
-        <div className="container relative border-t border-white/10 py-5 text-xs font-medium text-white/40">
-          © {new Date().getFullYear()} Estudio Jurídico Marco Rossi · Tucumán, Argentina
+        <div className="container relative flex flex-col gap-3 border-t border-white/10 py-5 text-xs font-medium text-white/40 md:flex-row md:items-center md:justify-between">
+          <span>© {new Date().getFullYear()} Estudio Jurídico Marco Rossi · Tucumán, Argentina</span>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Legales">
+            <Link to="/terminos" className="transition-colors hover:text-white">Términos y condiciones</Link>
+            <Link to="/privacidad" className="transition-colors hover:text-white">Privacidad</Link>
+            <Link to="/arrepentimiento" className="rounded-full border border-white/25 px-3 py-1 font-bold text-white/75 transition-colors hover:border-white hover:text-white">Botón de arrepentimiento</Link>
+          </nav>
         </div>
       </footer>
     </div>

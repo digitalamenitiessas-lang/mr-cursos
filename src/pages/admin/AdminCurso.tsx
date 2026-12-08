@@ -34,7 +34,7 @@ interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
   horas: number; estado: 'borrador' | 'publicado'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number;
   requiere_examen: boolean; nota_minima: number; preguntas_por_examen: number; modulos: Modulo[]; preguntas: Pregunta[];
-  modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; fecha_inicio: string | null; enlace_vivo: string | null; cupo: number | null; destacado: boolean;
+  modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; fecha_inicio: string | null; enlace_vivo: string | null; cupo: number | null; destacado: boolean; para_quien: string;
 }
 
 const Interruptor = ({ activo, alCambiar, children }: { activo: boolean; alCambiar: (v: boolean) => void; children: React.ReactNode }) => (
@@ -58,7 +58,7 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
     docente: curso.docente, nivel: curso.nivel, horas: curso.horas, es_gratis: curso.es_gratis,
     usd: curso.precio_usd_centavos / 100, ars: curso.precio_ars_centavos / 100,
     requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima, preguntas_por_examen: curso.preguntas_por_examen,
-    modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, fecha_inicio: curso.fecha_inicio ?? '', enlace_vivo: curso.enlace_vivo ?? '',
+    modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, para_quien: curso.para_quien ?? '', fecha_inicio: curso.fecha_inicio ?? '', enlace_vivo: curso.enlace_vivo ?? '',
     cupo: curso.cupo ? String(curso.cupo) : '', destacado: curso.destacado,
   });
   const [avisando, setAvisando] = useState(false);
@@ -116,6 +116,9 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
           <input className="campo" maxLength={240} value={f.descripcion_corta} onChange={(e) => poner({ descripcion_corta: e.target.value })} />
         </Campo>
         <Campo rotulo="Descripción completa"><textarea className="campo min-h-36" value={f.descripcion} onChange={(e) => poner({ descripcion: e.target.value })} /></Campo>
+        <Campo rotulo="Para quién es" ayuda="Dos o tres líneas sobre a quién está dirigido. Si queda vacío, la sección no se muestra.">
+          <textarea className="campo min-h-20" maxLength={1200} value={f.para_quien} onChange={(e) => poner({ para_quien: e.target.value })} />
+        </Campo>
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo="Docente"><input className="campo" required value={f.docente} onChange={(e) => poner({ docente: e.target.value })} /></Campo>
           <Campo rotulo="Nivel">

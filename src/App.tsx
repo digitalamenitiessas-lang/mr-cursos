@@ -14,6 +14,7 @@ import Verificar from './pages/Verificar';
 import { PagoResultado, PagoSimulado } from './pages/Pago';
 import Cuenta from './pages/Cuenta';
 import NoEncontrada from './pages/NoEncontrada';
+import { Arrepentimiento, Privacidad, Terminos } from './pages/Legales';
 
 // El panel se carga aparte: los alumnos no lo descargan.
 const Admin = lazy(() => import('./pages/admin/Admin'));
@@ -32,6 +33,9 @@ export default function App() {
         <Route path="/verificar-email" element={<VerificarEmail />} />
         <Route path="/verificar" element={<Verificar />} />
         <Route path="/verificar/:codigo" element={<Verificar />} />
+        <Route path="/terminos" element={<Terminos />} />
+        <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="/arrepentimiento" element={<Arrepentimiento />} />
 
         <Route path="/mis-cursos" element={<Privado><MisCursos /></Privado>} />
         <Route path="/certificados" element={<Privado><Certificados /></Privado>} />

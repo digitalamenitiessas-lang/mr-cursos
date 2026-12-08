@@ -12,6 +12,7 @@ import './certificados';
 import './pagos';
 import './ia';
 import './admin';
+import './legales';
 import { sembrarDemo } from './semilla';
 
 ruta('GET', '/api/health', {}, async () => {

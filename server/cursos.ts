@@ -8,7 +8,7 @@ import { correoInscripcion } from './correo';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
   c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima,
-  c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado,
+  c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado, c.para_quien,
   (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo`;
 
 /** El cupo es real: con los lugares ocupados no se aceptan más inscripciones ni pagos. */

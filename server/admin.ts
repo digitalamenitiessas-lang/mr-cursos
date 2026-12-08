@@ -100,6 +100,7 @@ const esquemaCurso = z.object({
   enlace_vivo: z.string().trim().url('El enlace de Zoom no es válido.').startsWith('https://', 'El enlace de Zoom tiene que empezar con https://').max(500).nullable().or(z.literal('').transform(() => null)).optional(),
   cupo: z.number().int().min(1).max(100_000).nullable().optional(),
   destacado: z.boolean().optional(),
+  para_quien: z.string().trim().max(1200).optional(),
 });
 
 ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {

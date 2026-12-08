@@ -7,7 +7,7 @@ import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion }
 import { cn, duracion, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import logoNavy from '@/assets/logo-navy.svg';
-import FotoConIA from '@/components/FotoConIA';
+import EscritorioIA from '@/components/EscritorioIA';
 
 export interface CursoLista {
   id: string;
@@ -214,13 +214,11 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-sm animate-fade-in-up retardo-3 lg:max-w-md">
-          <figure className="cristal relative overflow-hidden rounded-4xl shadow-strong">
-            <FotoConIA />
-            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6">
-              <p className="text-xl font-black leading-tight">Dictado por Marco Rossi</p>
-              <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
-            </figcaption>
-          </figure>
+          <div className="shadow-strong rounded-4xl ring-1 ring-white/10"><EscritorioIA /></div>
+          <div className="absolute -bottom-5 left-1/2 flex w-max -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-white py-1.5 pl-1.5 pr-5 text-navy-deep shadow-strong">
+            <img src="/equipo/marco-en-vivo.jpg" alt="" className="h-10 w-10 rounded-full object-cover object-[50%_20%]" />
+            <span className="leading-tight"><span className="block text-sm font-black">Dictado por Marco Rossi</span><span className="block text-[11px] font-semibold text-navy-medium">Abogado (UNT) · DYNTEC</span></span>
+          </div>
         </div>
       </div>
     </section>

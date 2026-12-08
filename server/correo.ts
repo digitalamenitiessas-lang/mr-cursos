@@ -117,3 +117,26 @@ export function correoCertificado(para: string, nombre: string, tituloCurso: str
     html: plantilla(`Felicitaciones, ${nombre}`, `Completaste <strong>${escapar(tituloCurso)}</strong>. Tu certificado ya está disponible en la plataforma y cualquiera puede comprobar su validez con el código <strong>${codigo}</strong> o el QR.`, { etiqueta: 'Ver mi certificado', enlace }),
   });
 }
+
+/** Constancia del pedido de arrepentimiento, con su código (Res. SCI 424/2020). */
+export function correoArrepentimiento(para: string, nombre: string, codigo: string, curso: string) {
+  return enviar({
+    para,
+    asunto: `Recibimos tu pedido de arrepentimiento · ${codigo}`,
+    html: plantilla(`Hola, ${nombre}`,
+      `Recibimos tu pedido de revocar la compra de «${escapar(curso)}». El código de tu pedido es <strong>${escapar(codigo)}</strong>. ` +
+      'Si lo hiciste dentro de los 10 días corridos desde la compra, te devolvemos el total por el mismo medio de pago, sin costo ni explicaciones. ' +
+      'Te escribimos cuando el reintegro esté hecho.'),
+  });
+}
+
+/** Aviso a administración de un pedido de arrepentimiento. */
+export function correoArrepentimientoAdmin(para: string, d: { codigo: string; nombre: string; email: string; dni?: string | null; curso: string; detalle?: string | null }) {
+  return enviar({
+    para,
+    asunto: `Pedido de arrepentimiento ${d.codigo}`,
+    html: plantilla('Pedido de arrepentimiento',
+      `Código: ${escapar(d.codigo)}<br>Nombre: ${escapar(d.nombre)}<br>Email: ${escapar(d.email)}<br>DNI: ${escapar(d.dni || '—')}<br>` +
+      `Curso: ${escapar(d.curso)}<br>Detalle: ${escapar(d.detalle || '—')}<br><br>Hay que reintegrar el pago desde Mercado Pago si está dentro de los 10 días.`),
+  });
+}
