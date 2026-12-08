@@ -6,6 +6,7 @@ import { q, q1, transaccion } from './db';
 import { emitirSiCorresponde } from './certificados';
 import { correoEnlaceVivo, correoInscripcion } from './correo';
 import { esCuentaDemo } from './auth';
+import { archivoPublico, borrarArchivos } from './archivos';
 
 const admin = { acceso: 'admin' as const };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -71,7 +72,15 @@ ruta('GET', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
   const modulos = await q('select id, titulo, orden from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q('select * from clases where curso_id = $1 order by orden, titulo', [curso.id]);
   const preguntas = await q('select id, enunciado, opciones, correcta, explicacion, activa from preguntas where curso_id = $1 order by created_at, id', [curso.id]);
-  return { curso: { ...curso, modulos: modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id) })), preguntas } };
+  const archivos = (await q('select * from archivos where curso_id = $1 order by created_at', [curso.id])).map(archivoPublico);
+  const conArchivos = (cl: any) => ({
+    ...cl,
+    video: archivos.find((a) => a.id === cl.video_id) ?? null,
+    // Un video nuevo que todavía se sube o se procesa (reemplaza al actual cuando termina).
+    video_pendiente: archivos.filter((a) => a.clase_id === cl.id && a.tipo === 'video' && a.id !== cl.video_id && a.estado !== 'listo').at(-1) ?? null,
+    adjuntos: archivos.filter((a) => a.clase_id === cl.id && a.tipo === 'adjunto'),
+  });
+  return { curso: { ...curso, modulos: modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(conArchivos) })), preguntas } };
 });
 
 const esquemaCurso = z.object({
@@ -114,7 +123,7 @@ ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
     const fechas = d.fechas_texto ?? actual?.fechas_texto;
     const n = await q1(
       `select (select count(*)::int from clases where curso_id = $1) as clases,
-              (select count(*)::int from clases where curso_id = $1 and youtube_id is null) as sin_video,
+              (select count(*)::int from clases where curso_id = $1 and youtube_id is null and video_id is null) as sin_video,
               (select count(*)::int from preguntas where curso_id = $1 and activa) as preguntas`,
       [cursoId],
     );
@@ -142,7 +151,10 @@ ruta('DELETE', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
     [cursoId],
   );
   if (uso.n > 0) throw new ErrorHttp(409, 'Este curso ya tiene alumnos, pagos o certificados: no se puede borrar. Pasalo a borrador para ocultarlo.');
+  const archivos = await q('select id from archivos where curso_id = $1', [cursoId]);
+  await q('update clases set video_id = null where curso_id = $1', [cursoId]);
   await q('delete from cursos where id = $1', [cursoId]);
+  for (const a of archivos) await borrarArchivos(a.id);
 });
 
 // ---------------------------------------------------------------------------
@@ -200,8 +212,12 @@ ruta('PATCH', '/api/admin/clases/:id', admin, async (c: CtxUsuario) => {
 });
 
 ruta('DELETE', '/api/admin/clases/:id', admin, async (c: CtxUsuario) => {
-  // Borrar una clase borra también el avance de los alumnos en ella (cascada).
-  await q('delete from clases where id = $1', [id(c.params.id)]);
+  // Borrar una clase borra también el avance de los alumnos en ella (cascada) y sus videos y archivos.
+  const claseId = id(c.params.id);
+  const archivos = await q('select id from archivos where clase_id = $1', [claseId]);
+  await q('update clases set video_id = null where id = $1', [claseId]);
+  await q('delete from clases where id = $1', [claseId]);
+  for (const a of archivos) await borrarArchivos(a.id);
 });
 
 // Reordenar: llega el temario completo en el orden nuevo (módulos y clases, que pueden cambiar de módulo).

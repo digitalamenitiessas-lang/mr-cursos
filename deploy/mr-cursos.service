@@ -23,8 +23,11 @@ RestartSec=5
 Nice=10
 CPUWeight=50
 IOWeight=50
-MemoryMax=384M
-MemoryHigh=288M
+# ffmpeg (los videos de las clases) corre dentro del servicio: necesita más memoria que la API sola.
+MemoryMax=1536M
+MemoryHigh=1200M
+# Videos y archivos de las clases: /var/lib/mr-cursos/archivos (el único lugar con escritura).
+StateDirectory=mr-cursos
 
 NoNewPrivileges=true
 PrivateTmp=true
@@ -52,6 +55,8 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
+# Una llamada filtrada devuelve error en vez de matar el proceso (ffmpeg y x264 la toleran).
+SystemCallErrorNumber=EPERM
 # Sin MemoryDenyWriteExecute: Node (V8) necesita memoria ejecutable para el JIT.
 
 [Install]

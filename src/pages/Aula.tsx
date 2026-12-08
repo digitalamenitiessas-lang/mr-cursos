@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Award, Check, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
+import { Award, Check, CheckCircle2, Download, Paperclip, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Texto } from '@/components/ui';
 import { cn, duracion } from '@/lib/util';
 import Reproductor from '@/components/Reproductor';
+import VideoPropio from '@/components/VideoPropio';
+import { tamano } from '@/lib/subidas';
 import { Aro, FondoTecnico } from '@/components/efectos';
 
 /** El aula va en modo oscuro, como una sala de cine: el video es lo que importa. */
@@ -21,7 +23,8 @@ function Sala({ children }: { children: ReactNode }) {
   );
 }
 
-interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; resumen: string; completada: boolean }
+interface Adjunto { id: string; nombre: string; bytes: number }
+interface Clase { id: string; titulo: string; youtube_id: string | null; video_id: string | null; adjuntos: Adjunto[]; duracion_min: number; material: string; resumen: string; completada: boolean }
 interface Modulo { id: string; titulo: string; clases: Clase[] }
 interface DatosAula {
   curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[]; modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; enlace_vivo: string | null };
@@ -147,7 +150,7 @@ export default function Aula() {
   const { curso, examen, certificado } = datos;
   const pestanas = [
     ...(actual.resumen ? [{ id: 'resumen' as const, texto: 'Resumen' }] : []),
-    { id: 'material' as const, texto: 'Material' },
+    { id: 'material' as const, texto: actual.adjuntos.length ? `Material (${actual.adjuntos.length})` : 'Material' },
     ...(capacidades.ia ? [{ id: 'tutor' as const, texto: 'Tutor' }] : []),
   ];
 
@@ -170,7 +173,9 @@ export default function Aula() {
           </div>
         )}
 
-        {actual.youtube_id
+        {actual.video_id
+          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><VideoPropio videoId={actual.video_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
+          : actual.youtube_id
           ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep px-6 text-center text-sm text-white/70">{curso.modalidad === 'en_vivo' ? 'Esta clase se dicta en vivo por Zoom. Si se graba, el video aparece acá después.' : 'El video de esta clase todavía no está disponible.'}</div>}
 
@@ -205,7 +210,22 @@ export default function Aula() {
         </div>
         <div key={actual.id + pestana} className="animate-fade-in py-6">
           {pestana === 'resumen' && actual.resumen && <Texto className="text-sm">{actual.resumen}</Texto>}
-          {pestana === 'material' && (actual.material ? <Texto className="text-sm">{actual.material}</Texto> : <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>)}
+          {pestana === 'material' && (
+            <div className="space-y-5">
+              {actual.adjuntos.length > 0 && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {actual.adjuntos.map((a) => (
+                    <a key={a.id} href={`/api/archivos/${a.id}`} className="group flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm transition-colors hover:border-accent/50">
+                      <Paperclip className="h-4 w-4 shrink-0 text-accent" />
+                      <span className="min-w-0 flex-1"><span className="block truncate font-bold">{a.nombre}</span><span className="text-xs text-muted-foreground">{tamano(a.bytes)}</span></span>
+                      <Download className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-accent" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {actual.material ? <Texto className="text-sm">{actual.material}</Texto> : !actual.adjuntos.length && <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>}
+            </div>
+          )}
           {pestana === 'tutor' && <Tutor slug={slug} claseId={actual.id} />}
         </div>
       </div>

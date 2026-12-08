@@ -32,6 +32,9 @@ export const config = {
   modeloTutor: env.OPENROUTER_MODEL_TUTOR || 'anthropic/claude-haiku-4.5',
   modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
   tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,
+
+  // Videos y archivos de las clases (en la VPS, el StateDirectory de systemd).
+  archivosDir: env.ARCHIVOS_DIR || (PRODUCCION ? '/var/lib/mr-cursos/archivos' : '.datos-locales/archivos'),
 };
 
 export const SEGURO = config.appUrl.startsWith('https://');

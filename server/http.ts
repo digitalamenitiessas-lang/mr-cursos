@@ -43,6 +43,8 @@ interface Opciones {
   acceso?: Acceso;
   /** No parsear el body: el manejador necesita el texto exacto (firmas de webhooks). */
   crudo?: boolean;
+  /** El manejador lee el body como flujo (subida de archivos): no se junta en memoria. */
+  flujo?: boolean;
   /** Tope de pedidos por IP (o por usuario si hay sesión) en una ventana de tiempo. */
   limite?: { max: number; ventanaSeg: number };
 }
@@ -164,7 +166,7 @@ function leerBody(req: IncomingMessage): Promise<string> {
 }
 
 export function responderJson(res: ServerResponse, status: number, obj: unknown) {
-  if (res.writableEnded) return;
+  if (res.writableEnded || res.headersSent) return;
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -228,7 +230,7 @@ export async function atender(req: IncomingMessage, res: ServerResponse) {
 
       let crudo = '';
       let body: any = {};
-      if (esEscritura) {
+      if (esEscritura && !r.opciones.flujo) {
         crudo = await leerBody(req);
         if (!r.opciones.crudo && crudo) {
           if (!(req.headers['content-type'] || '').includes('application/json')) {

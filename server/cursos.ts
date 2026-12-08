@@ -112,8 +112,10 @@ ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) 
   const curso = await cursoParaCursar(c, c.params.slug);
   const modulos = await q('select id, titulo from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q(
-    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.duracion_min, cl.material, cl.resumen,
-            (p.clase_id is not null) as completada
+    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.video_id, cl.duracion_min, cl.material, cl.resumen,
+            (p.clase_id is not null) as completada,
+            coalesce((select json_agg(json_build_object('id', a.id, 'nombre', a.nombre, 'bytes', a.bytes) order by a.created_at)
+                        from archivos a where a.clase_id = cl.id and a.tipo = 'adjunto' and a.estado = 'listo'), '[]') as adjuntos
        from clases cl left join progreso p on p.clase_id = cl.id and p.usuario_id = $2
       where cl.curso_id = $1 order by cl.orden, cl.titulo`,
     [curso.id, c.usuario.id],

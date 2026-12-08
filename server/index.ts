@@ -13,6 +13,7 @@ import './pagos';
 import './ia';
 import './admin';
 import './legales';
+import { iniciarArchivos } from './archivos';
 import { sembrarDemo } from './semilla';
 
 ruta('GET', '/api/health', {}, async () => {
@@ -25,6 +26,7 @@ async function arrancar() {
   if (PRODUCCION && !config.appUrl.startsWith('https://')) throw new Error('En producción APP_URL tiene que ser https');
   await migrar();
   await asegurarAdmin();
+  await iniciarArchivos();
   if (process.env.SEMBRAR_DEMO === '1') await sembrarDemo();
   if (config.accesoDemo) console.warn('[server] ACCESO_DEMO=1: se puede entrar como administrador o alumno sin contraseña. Apagarlo antes de abrir al público.');
 

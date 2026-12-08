@@ -31,7 +31,13 @@
 	}
 
 	handle /api/* {
-		request_body {
+		# Los videos de las clases suben en partes de 8 MB (ver server/archivos.ts); el resto de la API, hasta 2 MB.
+		@parte path_regexp ^/api/admin/archivos/[0-9a-f-]+/parte$
+		request_body @parte {
+			max_size 20MB
+		}
+		@resto not path_regexp ^/api/admin/archivos/[0-9a-f-]+/parte$
+		request_body @resto {
 			max_size 2MB
 		}
 		reverse_proxy 127.0.0.1:3170 {

@@ -1,6 +1,6 @@
 // Editor de un curso: datos y precio, temario (módulos y clases), examen y alumnos.
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,6 +10,8 @@ import { Aviso, Campo, Cargando, Pestanas, Vacio, useDatos } from '@/components/
 import { Aro, FondoTecnico } from '@/components/efectos';
 import { cn, fechaCorta, precioTexto } from '@/lib/util';
 import { Persona, Tabla } from './Admin';
+import { AdjuntosClase, ClasesDesdeVideos, EstadoVideo, PanelSubidas, VideoClase, type ClaseMedios } from './MediosClase';
+import { alTerminarSubida } from '@/lib/subidas';
 
 /** Bloque del formulario: ícono, título y contenido en una tarjeta amplia. */
 function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Award; titulo: string; bajada?: string; children: React.ReactNode }) {
@@ -27,7 +29,7 @@ function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Awa
   );
 }
 
-interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; transcripcion: string; resumen: string }
+interface Clase extends ClaseMedios { duracion_min: number; material: string; transcripcion: string; resumen: string }
 interface Modulo { id: string; titulo: string; clases: Clase[] }
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
@@ -256,9 +258,24 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
         <Campo rotulo="Título de la clase"><input className="campo" required value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Campo>
         <Campo rotulo="Duración (min)"><input className="campo" type="number" min={0} value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: Number(e.target.value) })} /></Campo>
       </div>
-      <Campo rotulo="Video de YouTube" ayuda="Subilo a YouTube con visibilidad «No listado» y pegá acá el enlace. (Con «Privado» YouTube no deja reproducirlo dentro de la plataforma.)">
-        <input className="campo" placeholder="https://youtu.be/…" value={f.youtube} onChange={(e) => setF({ ...f, youtube: e.target.value })} />
-      </Campo>
+      <div>
+        <span className="rotulo">Video de la clase</span>
+        <VideoClase clase={clase} recargar={alGuardar} />
+        {!clase.video && (
+          <details className="mt-3 rounded-xl border bg-background/60 px-4 py-3 text-sm" open={!!f.youtube}>
+            <summary className="cursor-pointer font-semibold text-muted-foreground">O usar un video de YouTube</summary>
+            <div className="mt-3">
+              <Campo rotulo="Enlace de YouTube" ayuda="Solo si no subís el video acá. Tiene que estar «No listado» (con «Privado» no se puede ver dentro de la plataforma). Si subís un video, se usa el subido.">
+                <input className="campo" placeholder="https://youtu.be/…" value={f.youtube} onChange={(e) => setF({ ...f, youtube: e.target.value })} />
+              </Campo>
+            </div>
+          </details>
+        )}
+      </div>
+      <div>
+        <span className="rotulo">Archivos para descargar</span>
+        <AdjuntosClase clase={clase} recargar={alGuardar} />
+      </div>
       <Campo rotulo="Material para el alumno" ayuda="Apuntes, enlaces, bibliografía. Texto simple; los enlaces quedan clicables.">
         <textarea className="campo min-h-28" value={f.material} onChange={(e) => setF({ ...f, material: e.target.value })} />
       </Campo>
@@ -326,6 +343,17 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
 
   const ultimoModulo = curso.modulos.length - 1;
 
+  // Mientras haya videos subiéndose o preparándose, el temario se actualiza solo.
+  const preparando = curso.modulos.some((m) => m.clases.some((c) => c.video_pendiente?.estado === 'procesando'));
+  const recargarRef = useRef(recargar);
+  recargarRef.current = recargar;
+  useEffect(() => { const quitar = alTerminarSubida(() => recargarRef.current()); return () => { quitar(); }; }, []);
+  useEffect(() => {
+    if (!preparando) return;
+    const t = window.setInterval(() => recargarRef.current(), 5000);
+    return () => window.clearInterval(t);
+  }, [preparando]);
+
   return (
     <div className="space-y-4">
       {curso.modulos.map((m, mi) => (
@@ -346,7 +374,8 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
                 <button className="flex flex-1 flex-wrap items-center gap-2 py-1.5 text-left text-sm" onClick={() => setAbierta(abierta === cl.id ? null : cl.id)} aria-expanded={abierta === cl.id}>
                   {abierta === cl.id ? <ChevronDown className="h-4 w-4 shrink-0 text-accent" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
                   <span className="font-bold">{cl.titulo}</span>
-                  {!cl.youtube_id && <span className="insignia bg-amber-100 text-amber-900">sin video</span>}
+                  <EstadoVideo clase={cl} />
+                  {(() => { const n = cl.adjuntos.filter((a) => a.estado === 'listo').length; return n > 0 && <span className="insignia bg-muted text-muted-foreground">{n} {n === 1 ? 'archivo' : 'archivos'}</span>; })()}
                   {!cl.transcripcion && <span className="insignia bg-muted text-muted-foreground">sin transcripción</span>}
                 </button>
                 <button className="btn-fantasma btn-chico" disabled={mi === 0 && ci === 0} onClick={() => moverClase(mi, ci, -1)} aria-label="Subir clase"><ArrowUp className="h-3.5 w-3.5" /></button>
@@ -361,6 +390,7 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
           <button className="group flex w-full items-center gap-3 px-5 py-4 text-sm font-bold text-accent transition-colors hover:bg-accent/5" onClick={() => nuevaClase(m)}>
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 transition-all duration-300 group-hover:rotate-90 group-hover:bg-accent group-hover:text-white"><Plus className="h-4 w-4" /></span> Agregar clase
           </button>
+          <ClasesDesdeVideos moduloId={m.id} alCrear={recargar} />
         </div>
       ))}
       <button className="group flex w-full items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-foreground/15 py-5 text-sm font-bold text-muted-foreground transition-all duration-300 hover:border-accent/50 hover:bg-accent/5 hover:text-accent" onClick={nuevoModulo}>
@@ -699,6 +729,7 @@ export default function AdminCurso() {
         </div>
       </section>
 
+      <PanelSubidas />
       <div className="container relative -mt-12 max-w-5xl space-y-7 pb-16">
         <Pestanas
           className="animate-fade-in-up rounded-2xl retardo-2 [&>div]:bg-card [&>div]:shadow-strong"
