@@ -79,7 +79,10 @@ const esquemaCurso = z.object({
   slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'La dirección solo admite minúsculas, números y guiones.'),
   descripcion_corta: z.string().trim().max(240),
   descripcion: z.string().max(20_000),
-  portada_url: z.string().trim().url('La portada tiene que ser un enlace https.').startsWith('https://', 'La portada tiene que ser un enlace https.').max(500).nullable().or(z.literal('').transform(() => null)),
+  portada_url: z.union([
+    z.string().trim().regex(/^\/api\/imagenes\/[0-9a-f-]{36}$/),
+    z.string().trim().url('La portada tiene que ser un enlace https.').startsWith('https://', 'La portada tiene que ser un enlace https.').max(500),
+  ]).nullable().or(z.literal('').transform(() => null)),
   docente: z.string().trim().min(2).max(120),
   nivel: z.string().trim().min(2).max(40),
   horas: z.number().int().min(0).max(2000),
@@ -328,4 +331,82 @@ ruta('PATCH', '/api/admin/certificados/:id', admin, async (c: CtxUsuario) => {
             motivo_revocacion = case when $2 then $3 else null end where id = $1`,
     [id(c.params.id), d.revocado, d.motivo ?? null],
   );
+});
+
+// ---------------------------------------------------------------------------
+// Inscriptos de todos los cursos (con filtro por curso) y su planilla
+// ---------------------------------------------------------------------------
+
+async function listarInscripciones(cursoId: string | null) {
+  return q(
+    `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, c.id as curso_id, c.titulo as curso,
+            u.email, u.nombre, u.apellido, u.pais,
+            (select count(*)::int from clases where curso_id = c.id) as total_clases,
+            (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = c.id) as clases_vistas,
+            (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = c.id) as mejor_nota,
+            (select codigo from certificados where usuario_id = u.id and curso_id = c.id and revocado_at is null) as certificado,
+            (select p.monto_centavos from pagos p where p.usuario_id = u.id and p.curso_id = c.id and p.estado = 'aprobado' order by p.aprobado_at desc nulls last limit 1) as pago_centavos,
+            (select p.moneda from pagos p where p.usuario_id = u.id and p.curso_id = c.id and p.estado = 'aprobado' order by p.aprobado_at desc nulls last limit 1) as pago_moneda
+       from inscripciones i join usuarios u on u.id = i.usuario_id join cursos c on c.id = i.curso_id
+      where ($1::uuid is null or i.curso_id = $1::uuid)
+      order by i.created_at desc limit 5000`,
+    [cursoId],
+  );
+}
+
+ruta('GET', '/api/admin/inscripciones', admin, async (c: CtxUsuario) => {
+  const curso = c.url.searchParams.get('curso');
+  return { inscripciones: await listarInscripciones(curso ? id(curso) : null) };
+});
+
+const ORIGEN_TEXTO: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
+
+/** Planilla para Excel o Google Sheets: separada por punto y coma y con BOM, para que respete los acentos. */
+ruta('GET', '/api/admin/inscripciones/planilla', admin, async (c: CtxUsuario) => {
+  const curso = c.url.searchParams.get('curso');
+  const filas = await listarInscripciones(curso ? id(curso) : null);
+  const celda = (v: unknown) => {
+    const t = v === null || v === undefined ? '' : String(v);
+    return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const fecha = (d: Date) => new Date(d).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
+  const lineas = [
+    ['Curso', 'Nombre', 'Apellido', 'Email', 'País', 'Ingresó por', 'Pagó', 'Moneda', 'Fecha', 'Estado', 'Clases vistas', 'Total de clases', 'Mejor nota', 'Certificado'],
+    ...filas.map((f) => [
+      f.curso, f.nombre, f.apellido, f.email, f.pais, ORIGEN_TEXTO[f.origen] ?? f.origen,
+      f.pago_centavos == null ? '' : (f.pago_centavos / 100).toFixed(2).replace('.', ','), f.pago_moneda ?? '',
+      fecha(f.created_at), f.estado === 'activa' ? 'Activa' : 'Sin acceso', f.clases_vistas, f.total_clases, f.mejor_nota ?? '', f.certificado ?? '',
+    ]),
+  ];
+  const texto = '\ufeff' + lineas.map((l) => l.map(celda).join(';')).join('\r\n') + '\r\n';
+  const hoy = new Date().toISOString().slice(0, 10);
+  c.res.statusCode = 200;
+  c.res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  c.res.setHeader('Content-Disposition', `attachment; filename="inscriptos-${hoy}.csv"`);
+  c.res.setHeader('Cache-Control', 'no-store');
+  c.res.end(texto);
+});
+
+// ---------------------------------------------------------------------------
+// Imágenes (portadas): el navegador las achica y las manda en base64
+// ---------------------------------------------------------------------------
+
+const MAX_IMAGEN = 1_200_000;
+
+ruta('POST', '/api/admin/imagenes', { ...admin, limite: { max: 60, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  const { tipo, base64 } = z.object({
+    tipo: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+    base64: z.string().min(100).max(Math.ceil((MAX_IMAGEN * 4) / 3) + 8),
+  }).parse(c.body);
+  const datos = Buffer.from(base64, 'base64');
+  if (datos.length > MAX_IMAGEN) throw new ErrorHttp(413, 'La imagen es demasiado grande.');
+  // Firma del archivo: que sea de verdad la imagen que dice ser.
+  const firmas: Record<string, (b: Buffer) => boolean> = {
+    'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+    'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    'image/webp': (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+  };
+  if (!firmas[tipo](datos)) throw new ErrorHttp(400, 'El archivo no es una imagen válida.');
+  const fila = await q1('insert into imagenes (tipo, datos, subida_por) values ($1, $2, $3) returning id', [tipo, datos, c.usuario.id]);
+  return { url: `/api/imagenes/${fila.id}` };
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -111,8 +111,8 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
             <input className="campo" type="number" min={0} value={f.horas} onChange={(e) => poner({ horas: Number(e.target.value) })} />
           </Campo>
         </div>
-        <Campo rotulo="Imagen de portada (opcional)" ayuda="Enlace https a una imagen horizontal (16:9). Sin imagen se usa una placa con el monograma del estudio.">
-          <input className="campo" type="url" placeholder="https://…" value={f.portada_url} onChange={(e) => poner({ portada_url: e.target.value })} />
+        <Campo rotulo="Imagen de portada (opcional)" ayuda="Una imagen horizontal (16:9). Subila desde la computadora o pegá un enlace https. Sin imagen se usa una placa con el monograma del estudio.">
+          <SubirPortada url={f.portada_url} alCambiar={(url) => poner({ portada_url: url })} />
         </Campo>
       </Seccion>
 
@@ -475,6 +475,56 @@ function ExamenAdmin({ curso, recargar }: { curso: Curso; recargar: () => void }
 // Alumnos del curso
 // ---------------------------------------------------------------------------
 
+/** Achica la imagen en el navegador (hasta 1600 px de ancho, JPEG) antes de subirla. */
+async function achicarImagen(archivo: File): Promise<{ tipo: 'image/jpeg'; base64: string }> {
+  const bitmap = await createImageBitmap(archivo);
+  const escala = Math.min(1, 1600 / bitmap.width);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(bitmap.width * escala);
+  lienzo.height = Math.round(bitmap.height * escala);
+  const ctx = lienzo.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.drawImage(bitmap, 0, 0, lienzo.width, lienzo.height);
+  let calidad = 0.86;
+  let dataUrl = lienzo.toDataURL('image/jpeg', calidad);
+  while (dataUrl.length > 1_500_000 && calidad > 0.4) { calidad -= 0.12; dataUrl = lienzo.toDataURL('image/jpeg', calidad); }
+  return { tipo: 'image/jpeg', base64: dataUrl.split(',')[1] };
+}
+
+function SubirPortada({ url, alCambiar }: { url: string; alCambiar: (url: string) => void }) {
+  const [subiendo, setSubiendo] = useState(false);
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo) return;
+    if (!archivo.type.startsWith('image/')) { toast.error('Elegí una imagen (JPG, PNG o WebP).'); return; }
+    setSubiendo(true);
+    try {
+      const r = await api<{ url: string }>('/admin/imagenes', { body: await achicarImagen(archivo) });
+      alCambiar(r.url);
+      toast.success('Portada subida. Guardá los cambios para que quede en el curso.');
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setSubiendo(false);
+    }
+  }
+  return (
+    <div className="space-y-3">
+      {url && <img src={url} alt="Portada del curso" className="aspect-video w-full max-w-md rounded-2xl border border-foreground/10 object-cover" />}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className={cn('btn-secundario btn-chico cursor-pointer', subiendo && 'pointer-events-none opacity-60')}>
+          {subiendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />} {url ? 'Cambiar imagen' : 'Subir imagen'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={elegir} />
+        </label>
+        {url && <button type="button" className="btn-fantasma btn-chico" onClick={() => alCambiar('')}>Quitar</button>}
+      </div>
+      <input className="campo" placeholder="o pegá un enlace https://…" value={url.startsWith('/api/imagenes/') ? '' : url} onChange={(e) => alCambiar(e.target.value)} />
+    </div>
+  );
+}
+
 const ORIGEN: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
 
 function AlumnosCurso({ curso }: { curso: Curso }) {
@@ -521,6 +571,11 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
       </form>
       {cargando && <Cargando />}
       {error && <Aviso>{error}</Aviso>}
+      {datos?.alumnos.length > 0 && (
+        <div className="flex justify-end">
+          <a href={`/api/admin/inscripciones/planilla?curso=${curso.id}`} className="btn-secundario btn-chico"><Download className="h-4 w-4" /> Descargar planilla</a>
+        </div>
+      )}
       {datos?.alumnos.length === 0 && <Vacio titulo="Este curso todavía no tiene alumnos" />}
       {datos?.alumnos.length > 0 && (
         <Tabla>

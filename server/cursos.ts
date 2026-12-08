@@ -228,3 +228,18 @@ ruta('POST', '/api/examen/:intento/entregar', { acceso: 'usuario' }, async (c: C
     certificado: aprobado ? await emitirSiCorresponde(c.usuario.id, intento.curso_id) : null,
   };
 });
+
+// Imágenes subidas desde el panel (portadas). Públicas: se ven en el catálogo.
+ruta('GET', '/api/imagenes/:id', {}, async (c: any) => {
+  const imagenId = c.params.id;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(imagenId)) throw new ErrorHttp(404, 'No existe.');
+  const img = await q1('select tipo, datos from imagenes where id = $1', [imagenId]);
+  if (!img) throw new ErrorHttp(404, 'No existe.');
+  c.res.statusCode = 200;
+  c.res.setHeader('Content-Type', img.tipo);
+  c.res.setHeader('Content-Length', img.datos.length);
+  // El id es al azar y una imagen nunca cambia: se puede guardar un año.
+  c.res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  c.res.setHeader('X-Content-Type-Options', 'nosniff');
+  c.res.end(img.datos);
+});

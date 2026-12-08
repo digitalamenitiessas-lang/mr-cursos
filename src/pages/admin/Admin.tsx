@@ -201,6 +201,59 @@ const ESTADO_PAGO: Record<string, string> = {
 };
 const PROVEEDOR: Record<string, string> = { stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba' };
 
+const ORIGEN_INSCRIPCION: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
+
+function Inscriptos() {
+  const [curso, setCurso] = useState('');
+  const [busca, setBusca] = useState('');
+  const cursos = useDatos(() => api('/admin/cursos'));
+  const { datos, error, cargando } = useDatos(() => api(`/admin/inscripciones${curso ? `?curso=${curso}` : ''}`), [curso]);
+  const t = busca.trim().toLowerCase();
+  const filas = (datos?.inscripciones ?? []).filter((i: any) => !t || `${i.nombre} ${i.apellido} ${i.email}`.toLowerCase().includes(t));
+  const activas = filas.filter((i: any) => i.estado === 'activa').length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <select className="campo sm:max-w-xs" value={curso} onChange={(e) => setCurso(e.target.value)}>
+          <option value="">Todos los cursos</option>
+          {cursos.datos?.cursos.map((c: any) => <option key={c.id} value={c.id}>{c.titulo} ({c.inscriptos})</option>)}
+        </select>
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input className="campo pl-10" placeholder="Buscar por nombre o email" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <a href={`/api/admin/inscripciones/planilla${curso ? `?curso=${curso}` : ''}`} className="btn-secundario shrink-0"><Download className="h-4 w-4" /> Descargar planilla</a>
+      </div>
+      {cargando && <Cargando />}
+      {error && <Aviso>{error}</Aviso>}
+      {datos && !filas.length && <Vacio titulo={busca ? 'Nadie coincide con la búsqueda' : 'Todavía no hay inscriptos'} />}
+      {datos && filas.length > 0 && (
+        <>
+          <p className="text-sm font-semibold text-muted-foreground">{filas.length} inscripciones · {activas} con acceso</p>
+          <Tabla>
+            <thead><tr><th>Alumno</th><th>Curso</th><th>Ingresó por</th><th>Pagó</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th></tr></thead>
+            <tbody>
+              {filas.map((i: any) => (
+                <tr key={i.inscripcion_id} className={i.estado === 'activa' ? '' : 'opacity-50'}>
+                  <td><Persona nombre={i.nombre} apellido={i.apellido} email={i.email} /></td>
+                  <td className="font-medium"><Link to={`/admin/cursos/${i.curso_id}`} className="hover:text-accent">{i.curso}</Link></td>
+                  <td><span className="insignia bg-foreground/5">{ORIGEN_INSCRIPCION[i.origen] ?? i.origen}</span></td>
+                  <td className="whitespace-nowrap font-bold">{i.pago_centavos != null ? dinero(i.pago_centavos, i.pago_moneda) : '—'}</td>
+                  <td className="whitespace-nowrap">{fechaCorta(i.created_at)}</td>
+                  <td className="whitespace-nowrap">{i.clases_vistas}/{i.total_clases}</td>
+                  <td className="font-bold">{i.mejor_nota ?? '—'}</td>
+                  <td className="font-mono text-xs">{i.certificado ? <Link to={`/verificar/${i.certificado}`} className="hover:text-accent">{i.certificado}</Link> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Pagos() {
   const { datos, error, cargando } = useDatos(() => api('/admin/pagos'));
   if (cargando) return <Cargando />;
@@ -281,7 +334,8 @@ function CertificadosAdmin() {
 
 const PESTANAS = [
   { id: 'cursos', texto: 'Cursos', icono: BookOpen, componente: Cursos },
-  { id: 'alumnos', texto: 'Alumnos', icono: Users, componente: Alumnos },
+  { id: 'inscriptos', texto: 'Inscriptos', icono: GraduationCap, componente: Inscriptos },
+  { id: 'alumnos', texto: 'Personas', icono: Users, componente: Alumnos },
   { id: 'pagos', texto: 'Pagos', icono: Wallet, componente: Pagos },
   { id: 'certificados', texto: 'Certificados', icono: Award, componente: CertificadosAdmin },
 ] as const;
