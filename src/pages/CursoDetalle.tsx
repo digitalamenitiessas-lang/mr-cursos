@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Award, BarChart3, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Cargando, Texto, useDatos } from '@/components/ui';
+import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
+import { Estrellas, Ventana } from '@/components/alumno';
+import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
 import { ars, cn, duracion, usd } from '@/lib/util';
 import { Portada, PuntoVivo, type CursoLista } from './Inicio';
@@ -14,8 +16,10 @@ interface Detalle extends CursoLista {
   para_quien?: string;
   estado: string;
   nota_minima: number;
-  modulos: Array<{ id: string; titulo: string; clases: Array<{ id: string; titulo: string; duracion_min: number }> }>;
+  modulos: Array<{ id: string; titulo: string; clases: ClaseTemario[] }>;
 }
+interface ClaseTemario { id: string; titulo: string; duracion_min: number; vista_previa: boolean; video_id: string | null; subtitulos: boolean }
+interface Opiniones { cantidad: number; promedio: number | null; opiniones: Array<{ id: string; estrellas: number; texto: string; autor: string; created_at: string }> }
 
 // Antecedentes del docente, tal como los pasó Marco (08/12/2026).
 const ANTECEDENTES_MARCO = [
@@ -74,21 +78,9 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
       </Link>
     );
   }
-  if (!usuario) {
-    return (
-      <div className="space-y-3">
-        <Link to={`/registro?volver=${volver}`} className="btn-primario btn-grande group w-full">
-          <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : `Crear cuenta para ${curso.es_gratis ? 'inscribirme' : 'comprar'}`}
-        </Link>
-        <p className="text-center text-sm font-medium text-muted-foreground">¿Ya tenés cuenta? <Link to={`/ingresar?volver=${volver}`} className="enlace">Ingresá</Link></p>
-      </div>
-    );
-  }
+  if (!usuario) return <CuentaRapida curso={curso} volver={volver} />;
   if (curso.cupo_completo) {
     return <Aviso tipo="info">Se completó el cupo de este curso. Escribinos para quedar en lista de espera.</Aviso>;
-  }
-  if (!usuario.email_verificado) {
-    return <Aviso tipo="info">Confirmá tu email con el enlace que te enviamos y vas a poder inscribirte.</Aviso>;
   }
 
   async function inscribirme() {
@@ -151,7 +143,88 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   );
 }
 
-function Modulo({ modulo, numero, abiertoInicial }: { modulo: Detalle['modulos'][number]; numero: number; abiertoInicial: boolean }) {
+/** Sin cuenta: se crea en el mismo lugar (o con Google) y aparecen enseguida los botones de pago. */
+function CuentaRapida({ curso, volver }: { curso: Detalle; volver: string }) {
+  const { recargar, capacidades } = useSesion();
+  const [abierto, setAbierto] = useState(false);
+  const [f, setF] = useState({ nombre: '', apellido: '', email: '', password: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const cambiar = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const accion = curso.modalidad === 'en_vivo' ? 'reservar tu lugar' : curso.es_gratis ? 'inscribirte' : 'comprar';
+
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setEnviando(true);
+    try {
+      await api('/auth/registro', { body: { ...f, pais: 'Argentina' } });
+      await recargar();
+      toast.success(curso.es_gratis ? 'Cuenta creada. Ya podés inscribirte.' : 'Cuenta creada. Elegí cómo pagar.');
+    } catch (err) {
+      setError(mensajeDe(err));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (!abierto) {
+    return (
+      <div className="space-y-3">
+        <button type="button" onClick={() => setAbierto(true)} className="btn-primario btn-grande group w-full">
+          <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : curso.es_gratis ? 'Inscribirme gratis' : 'Comprar el curso'}
+        </button>
+        <p className="text-center text-sm font-medium text-muted-foreground">¿Ya tenés cuenta? <Link to={`/ingresar?volver=${volver}`} className="enlace">Ingresá</Link></p>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={crear} className="space-y-3">
+      <p className="text-sm font-bold">Para {accion}, creá tu cuenta en un paso:</p>
+      {capacidades.google && (
+        <a href={`/api/auth/google?volver=${volver}`} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-foreground/15 bg-white px-4 py-3 text-sm font-bold text-[#1f1f1f] shadow-sm hover:border-foreground/30">
+          <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Continuar con Google
+        </a>
+      )}
+      {error && <Aviso>{error}</Aviso>}
+      <div className="grid grid-cols-2 gap-2">
+        <Campo rotulo="Nombre"><input className="campo" autoComplete="given-name" required minLength={2} value={f.nombre} onChange={cambiar('nombre')} /></Campo>
+        <Campo rotulo="Apellido"><input className="campo" autoComplete="family-name" required minLength={2} value={f.apellido} onChange={cambiar('apellido')} /></Campo>
+      </div>
+      <Campo rotulo="Email"><input className="campo" type="email" autoComplete="email" required value={f.email} onChange={cambiar('email')} /></Campo>
+      <Campo rotulo="Contraseña" ayuda="Al menos 8 caracteres."><input className="campo" type="password" autoComplete="new-password" required minLength={8} value={f.password} onChange={cambiar('password')} /></Campo>
+      <button type="submit" disabled={enviando} className="btn-primario w-full">{enviando && <Loader2 className="h-4 w-4 animate-spin" />} Crear cuenta y seguir</button>
+      <p className="text-center text-xs text-muted-foreground">El nombre y el apellido salen en tu certificado. ¿Ya tenés cuenta? <Link to={`/ingresar?volver=${volver}`} className="enlace">Ingresá</Link></p>
+    </form>
+  );
+}
+
+function Opiniones({ slug }: { slug: string }) {
+  const { datos } = useDatos(() => api<Opiniones>(`/cursos/${slug}/opiniones`), [slug]);
+  if (!datos || datos.cantidad === 0) return null;
+  return (
+    <Bloque titulo="Qué dicen quienes lo hicieron." resaltar="dicen">
+      <p className="flex items-center gap-3 text-sm font-bold text-foreground/70">
+        <span className="text-3xl font-black text-foreground">{datos.promedio?.toLocaleString('es-AR')}</span>
+        <Estrellas valor={datos.promedio ?? 0} tam="h-5 w-5" /> {datos.cantidad} {datos.cantidad === 1 ? 'opinión' : 'opiniones'}
+      </p>
+      {datos.opiniones.length > 0 && (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {datos.opiniones.map((o) => (
+            <figure key={o.id} className="rounded-2xl border bg-card p-5 shadow-soft">
+              <Estrellas valor={o.estrellas} />
+              <blockquote className="mt-2 text-sm font-medium leading-relaxed text-foreground/75">«{o.texto}»</blockquote>
+              <figcaption className="mt-3 text-xs font-bold text-muted-foreground">{o.autor}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </Bloque>
+  );
+}
+
+function Modulo({ modulo, numero, abiertoInicial, alVer }: { modulo: Detalle['modulos'][number]; numero: number; abiertoInicial: boolean; alVer: (c: ClaseTemario) => void }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
   const minutos = modulo.clases.reduce((n, c) => n + c.duracion_min, 0);
   return (
@@ -171,6 +244,11 @@ function Modulo({ modulo, numero, abiertoInicial }: { modulo: Detalle['modulos']
             <li key={cl.id} className="flex items-center gap-3 border-t px-5 py-3.5 text-sm font-medium">
               <PlayCircle className="h-4 w-4 shrink-0 text-accent" />
               <span className="flex-1">{cl.titulo}</span>
+              {cl.vista_previa && cl.video_id && (
+                <button type="button" onClick={() => alVer(cl)} className="flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-black text-accent hover:bg-accent/20">
+                  <Eye className="h-3.5 w-3.5" /> Ver gratis
+                </button>
+              )}
               {cl.duracion_min > 0 && <span className="shrink-0 text-xs font-semibold text-muted-foreground">{duracion(cl.duracion_min)}</span>}
             </li>
           ))}
@@ -184,6 +262,7 @@ export default function CursoDetalle() {
   const { slug } = useParams();
   const { usuario } = useSesion();
   const { datos, error, cargando, recargar } = useDatos(() => api<{ curso: Detalle }>(`/cursos/${slug}`), [slug, usuario?.id]);
+  const [muestra, setMuestra] = useState<ClaseTemario | null>(null);
 
   if (cargando && !datos) return <Cargando />;
   if (error || !datos) return <div className="container py-12"><Aviso>{error || 'Ese curso no existe.'}</Aviso></div>;
@@ -211,6 +290,7 @@ export default function CursoDetalle() {
     `Nivel ${c.nivel.toLowerCase()}`,
   ];
   const conMarco = /marco rossi/i.test(c.docente);
+  const primeraMuestra = modulos.flatMap((m) => m.clases).find((cl) => cl.vista_previa && cl.video_id);
 
   return (
     <>
@@ -267,9 +347,10 @@ export default function CursoDetalle() {
           <section>
             <TituloEscalonado texto="Temario." resaltar={['Temario']} claro className="text-2xl font-black md:text-3xl" />
             <div className="mt-5 space-y-3">
-              {modulos.map((m, i) => <Aparecer key={m.id} retardo={i * 80}><Modulo modulo={m} numero={i + 1} abiertoInicial={i === 0} /></Aparecer>)}
+              {modulos.map((m, i) => <Aparecer key={m.id} retardo={i * 80}><Modulo modulo={m} numero={i + 1} abiertoInicial={i === 0 || m.clases.some((cl) => cl.vista_previa && cl.video_id)} alVer={setMuestra} /></Aparecer>)}
             </div>
           </section>
+          <Opiniones slug={c.slug} />
           {conMarco && <QuienLoDicta />}
         </div>
 
@@ -287,6 +368,9 @@ export default function CursoDetalle() {
                   </div>
                 )}
               </div>
+              {primeraMuestra && !c.inscripto && (
+                <button type="button" onClick={() => setMuestra(primeraMuestra)} className="btn-secundario w-full"><Eye className="h-4 w-4" /> Ver una clase gratis</button>
+              )}
               <Compra curso={c} alInscribir={recargar} />
               {!c.es_gratis && !c.inscripto && !c.cupo_completo && c.precio_ars_centavos > 0 && (
                 <p className="text-center text-xs font-medium leading-relaxed text-muted-foreground">Pago único con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta. Las cuotas disponibles las muestra Mercado Pago según tu tarjeta.</p>
@@ -325,6 +409,20 @@ export default function CursoDetalle() {
           </div>
         </aside>
       </div>
+
+      <Ventana abierta={!!muestra} alCerrar={() => setMuestra(null)} titulo={muestra ? `Clase gratis: ${muestra.titulo}` : ''} ancha>
+        {muestra?.video_id && (
+          <>
+            <VideoPropio key={muestra.id} videoId={muestra.video_id} claseId={muestra.id} titulo={muestra.titulo} subtitulos={muestra.subtitulos} liviano={false} marca="" muestra />
+            {!c.inscripto && (
+              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-medium text-muted-foreground">¿Te sirvió? El curso completo tiene {c.total_clases} clases y certificado.</p>
+                <button type="button" onClick={() => { setMuestra(null); document.querySelector('aside')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-primario shrink-0">Quiero el curso</button>
+              </div>
+            )}
+          </>
+        )}
+      </Ventana>
     </>
   );
 }

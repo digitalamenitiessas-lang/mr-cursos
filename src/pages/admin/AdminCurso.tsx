@@ -30,7 +30,7 @@ function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Awa
   );
 }
 
-interface Clase extends ClaseMedios { duracion_min: number; material: string; transcripcion: string; resumen: string; transcripcion_auto: boolean; capitulos: { segundo: number; titulo: string }[] }
+interface Clase extends ClaseMedios { vista_previa: boolean; duracion_min: number; material: string; transcripcion: string; resumen: string; transcripcion_auto: boolean; capitulos: { segundo: number; titulo: string }[] }
 interface Modulo { id: string; titulo: string; clases: Clase[]; disponible_desde: string | null }
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
@@ -171,7 +171,7 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
       </Seccion>
 
       <Seccion icono={BadgeDollarSign} titulo="Precio" bajada="Gratis, en pesos, en dólares o en ambas monedas.">
-        <Interruptor activo={f.es_gratis} alCambiar={(v) => poner({ es_gratis: v })}>Curso gratuito <span className="text-muted-foreground">(igual exige crear una cuenta y confirmar el email)</span></Interruptor>
+        <Interruptor activo={f.es_gratis} alCambiar={(v) => poner({ es_gratis: v })}>Curso gratuito <span className="text-muted-foreground">(igual exige crear una cuenta)</span></Interruptor>
         {!f.es_gratis && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo rotulo="Precio en pesos (Mercado Pago)" ayuda="Para alumnos de Argentina. 0 para no ofrecerlo en pesos.">
@@ -218,7 +218,7 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
   const { capacidades } = useSesion();
   const [f, setF] = useState({
     titulo: clase.titulo, youtube: clase.youtube_id ? `https://youtu.be/${clase.youtube_id}` : '', duracion_min: clase.duracion_min,
-    material: clase.material, transcripcion: clase.transcripcion, resumen: clase.resumen,
+    material: clase.material, transcripcion: clase.transcripcion, resumen: clase.resumen, vista_previa: clase.vista_previa,
   });
   const [ocupado, setOcupado] = useState<string | null>(null);
 
@@ -296,6 +296,10 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
           </ol>
         </div>
       )}
+      <label className="flex items-start gap-3 rounded-xl border bg-background/60 p-3 text-sm">
+        <input type="checkbox" className="mt-0.5" checked={f.vista_previa} onChange={(e) => setF({ ...f, vista_previa: e.target.checked })} />
+        <span><span className="font-bold">Clase de muestra.</span> Su video se ve gratis, sin cuenta, desde la página del curso («Ver gratis»). Conviene una o dos clases cortas que muestren cómo es el curso. Solo funciona con video subido a la plataforma.</span>
+      </label>
       <Campo rotulo="Transcripción (no la ve el alumno)" ayuda={clase.transcripcion_auto ? 'Se completó sola a partir del video. Podés corregirla; si la cambiás, un video nuevo ya no la pisa. La usan el tutor, el resumen y las preguntas de examen.' : 'Con un video subido se completa sola. Si usás YouTube, pegala acá (YouTube la genera en «Mostrar transcripción»). La usan el tutor, el resumen y las preguntas de examen.'}>
         <textarea className="campo min-h-28 font-mono text-xs" value={f.transcripcion} onChange={(e) => setF({ ...f, transcripcion: e.target.value })} />
       </Campo>
@@ -407,6 +411,7 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
                   <EstadoVideo clase={cl} />
                   {(() => { const n = cl.adjuntos.filter((a) => a.estado === 'listo').length; return n > 0 && <span className="insignia bg-muted text-muted-foreground">{n} {n === 1 ? 'archivo' : 'archivos'}</span>; })()}
                   {!cl.transcripcion && <span className="insignia bg-muted text-muted-foreground">sin transcripción</span>}
+                  {cl.vista_previa && <span className="insignia bg-emerald-100 text-emerald-800">muestra gratis</span>}
                 </button>
                 <button className="btn-fantasma btn-chico" disabled={mi === 0 && ci === 0} onClick={() => moverClase(mi, ci, -1)} aria-label="Subir clase"><ArrowUp className="h-3.5 w-3.5" /></button>
                 <button className="btn-fantasma btn-chico" disabled={mi === ultimoModulo && ci === m.clases.length - 1} onClick={() => moverClase(mi, ci, 1)} aria-label="Bajar clase"><ArrowDown className="h-3.5 w-3.5" /></button>

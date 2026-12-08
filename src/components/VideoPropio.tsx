@@ -4,6 +4,8 @@
 // - Marca la clase como vista al llegar al 90 %.
 // - Subtítulos (los genera la transcripción automática), velocidad y calidad liviana para conexiones lentas.
 // - Marca de agua con el email del alumno, que se mueve: desalienta grabar y compartir el curso.
+// - Atajos: espacio o K pausa, flechas o J/L 10 s, F pantalla completa, C subtítulos, M silencio, < > velocidad.
+// - En modo muestra (clase gratis de la página del curso) no guarda nada en el servidor.
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Captions, Gauge, Maximize, Minimize } from 'lucide-react';
@@ -23,8 +25,14 @@ interface Props {
   liviano: boolean;
   marca: string;
   posicionInicial?: number | null;
+  /** Arranca en este segundo (por ejemplo, desde un resultado de búsqueda o un apunte). */
+  desde?: number | null;
+  /** Clase gratis vista sin inscripción: no guarda la posición en el servidor. */
+  muestra?: boolean;
   alAvanzar?: (segundo: number) => void;
   alCompletar?: () => void;
+  /** Al terminar el video (para pasar a la próxima clase). */
+  alTerminar?: () => void;
 }
 
 function conexionLenta(): boolean {
@@ -33,7 +41,7 @@ function conexionLenta(): boolean {
 }
 
 const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
-  { videoId, claseId, titulo, subtitulos, liviano, marca, posicionInicial, alAvanzar, alCompletar }, ref,
+  { videoId, claseId, titulo, subtitulos, liviano, marca, posicionInicial, desde, muestra, alAvanzar, alCompletar, alTerminar }, ref,
 ) {
   const caja = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -44,8 +52,8 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
   const [conSubtitulos, setConSubtitulos] = useState(() => localStorage.getItem('mr-cursos:subtitulos') === '1');
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [lugarMarca, setLugarMarca] = useState(0);
-  const aviso = useRef({ alAvanzar, alCompletar });
-  aviso.current = { alAvanzar, alCompletar };
+  const aviso = useRef({ alAvanzar, alCompletar, alTerminar });
+  aviso.current = { alAvanzar, alCompletar, alTerminar };
   /** Al cambiar de calidad se retoma en el mismo segundo. */
   const retomar = useRef<{ segundo: number; seguir: boolean } | null>(null);
 
@@ -60,7 +68,7 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
     let ultimoServidor = 0;
     let completada = false;
     const guardarServidor = () => {
-      if (!v.duration || !Number.isFinite(v.duration) || v.currentTime < 1) return;
+      if (muestra || !v.duration || !Number.isFinite(v.duration) || v.currentTime < 1) return;
       void api(`/clases/${claseId}/posicion`, { metodo: 'PUT', body: { segundos: Math.floor(v.currentTime), duracion: Math.floor(v.duration) } }).catch(() => {});
     };
     const alCargar = () => {
@@ -71,7 +79,8 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
         retomar.current = null;
         return;
       }
-      const guardado = Math.max(Number(localStorage.getItem(clave)) || 0, posicionInicial || 0);
+      if (desde != null && desde >= 0 && desde < v.duration) { v.currentTime = desde; void v.play().catch(() => {}); return; }
+      const guardado = muestra ? 0 : Math.max(Number(localStorage.getItem(clave)) || 0, posicionInicial || 0);
       if (guardado > 5 && guardado < v.duration - 10) v.currentTime = guardado;
     };
     const alTiempo = () => {
@@ -82,7 +91,12 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
       if (!completada && v.duration && t / v.duration >= 0.9) { completada = true; aviso.current.alCompletar?.(); }
     };
     const alPausa = () => guardarServidor();
-    const alFin = () => { localStorage.removeItem(clave); guardarServidor(); if (!completada) { completada = true; aviso.current.alCompletar?.(); } };
+    const alFin = () => {
+      localStorage.removeItem(clave);
+      guardarServidor();
+      if (!completada) { completada = true; aviso.current.alCompletar?.(); }
+      if (!document.fullscreenElement) aviso.current.alTerminar?.();
+    };
     v.addEventListener('loadedmetadata', alCargar);
     v.addEventListener('timeupdate', alTiempo);
     v.addEventListener('pause', alPausa);
@@ -94,7 +108,33 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
       v.removeEventListener('pause', alPausa);
       v.removeEventListener('ended', alFin);
     };
-  }, [clave, claseId, calidad]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [clave, claseId, calidad, desde]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Atajos de teclado (salvo mientras se escribe en un campo).
+  useEffect(() => {
+    const alTecla = (e: KeyboardEvent) => {
+      const v = video.current;
+      const destino = e.target as HTMLElement | null;
+      if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (destino && (destino.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(destino.tagName))) return;
+      if (destino?.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      const tecla = e.key.toLowerCase();
+      const saltar = (s: number) => { v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.5, v.currentTime + s)); };
+      if (tecla === ' ' || tecla === 'k') { if (v.paused) void v.play().catch(() => {}); else v.pause(); }
+      else if (tecla === 'arrowleft' || tecla === 'j') saltar(-10);
+      else if (tecla === 'arrowright' || tecla === 'l') saltar(10);
+      else if (tecla === 'f') alternarPantalla();
+      else if (tecla === 'c' && subtitulos) alternarSubtitulos();
+      else if (tecla === 'm') v.muted = !v.muted;
+      else if (e.key === '>' || e.key === '<') {
+        const i = VELOCIDADES.indexOf(Number(localStorage.getItem('mr-cursos:velocidad')) || 1);
+        cambiarVelocidad(VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, (i < 0 ? 0 : i) + (e.key === '>' ? 1 : -1)))]);
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', alTecla);
+    return () => window.removeEventListener('keydown', alTecla);
+  }); // sin dependencias: siempre con el estado actual
 
   // Subtítulos: se muestran u ocultan según la preferencia del alumno.
   useEffect(() => {

@@ -29,7 +29,7 @@ function AvisoVerificacion() {
     <div className="container relative z-10 mb-4">
       <div className="flex animate-fade-in-up flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-soft">
         <MailWarning className="h-4 w-4 shrink-0" />
-        <span>Confirmá tu email para poder inscribirte: te enviamos un enlace a <strong>{usuario.email}</strong>.</span>
+        <span>Confirmá tu email para recibir los avisos de tus cursos y poder recuperar la cuenta: te enviamos un enlace a <strong>{usuario.email}</strong>.</span>
         <button onClick={reenviar} disabled={enviando} className="font-bold underline underline-offset-4 disabled:opacity-50">
           {enviando ? 'Enviando…' : 'Reenviar el enlace'}
         </button>

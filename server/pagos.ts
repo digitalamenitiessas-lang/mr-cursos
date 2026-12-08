@@ -131,7 +131,7 @@ async function verificarMercadoPago(paymentId: string): Promise<string | null> {
 // Iniciar un pago
 // ---------------------------------------------------------------------------
 
-ruta('POST', '/api/pagos/iniciar', { acceso: 'verificado', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
   const d = z.object({ slug: z.string().max(120), proveedor: z.enum(['stripe', 'mercadopago', 'simulado']) }).parse(c.body);
   const curso = await q1(`select * from cursos where slug = $1 and estado = 'publicado'`, [d.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');

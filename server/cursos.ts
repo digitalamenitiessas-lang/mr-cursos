@@ -37,7 +37,14 @@ ruta('GET', '/api/cursos', {}, async (c: Ctx) => ({
 /** Temario sin videos ni material: es lo que ve cualquiera antes de inscribirse. */
 async function temario(cursoId: string) {
   const modulos = await q('select id, titulo from modulos where curso_id = $1 order by orden, titulo', [cursoId]);
-  const clases = await q('select id, modulo_id, titulo, duracion_min from clases where curso_id = $1 order by orden, titulo', [cursoId]);
+  // Las clases de muestra traen su video: se ven sin cuenta, para conocer el curso antes de comprarlo.
+  const clases = await q(
+    `select cl.id, cl.modulo_id, cl.titulo, cl.duracion_min, cl.vista_previa and v.id is not null as vista_previa,
+            case when cl.vista_previa then v.id end as video_id, coalesce(cl.vista_previa and v.subtitulos, false) as subtitulos
+       from clases cl left join archivos v on v.id = cl.video_id and v.estado = 'listo'
+      where cl.curso_id = $1 order by cl.orden, cl.titulo`,
+    [cursoId],
+  );
   return modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => cl) }));
 }
 
@@ -53,7 +60,7 @@ ruta('GET', '/api/cursos/:slug', {}, async (c: Ctx) => {
   return { curso: { ...curso, modulos: await temario(curso.id) } };
 });
 
-ruta('POST', '/api/cursos/:slug/inscribirme', { acceso: 'verificado' }, async (c: CtxUsuario) => {
+ruta('POST', '/api/cursos/:slug/inscribirme', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const curso = await q1(`select id, titulo, slug, es_gratis from cursos where slug = $1 and estado = 'publicado'`, [c.params.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
   if (!curso.es_gratis) throw new ErrorHttp(402, 'Este curso es pago.');

@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { config } from './config';
 import { q, q1 } from './db';
-import { ruta, ErrorHttp, type CtxUsuario } from './http';
+import { ruta, ErrorHttp, type Ctx, type CtxUsuario } from './http';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id = (v: string) => { if (!UUID.test(v)) throw new ErrorHttp(404, 'No existe.'); return v; };
@@ -296,20 +296,24 @@ ruta('GET', '/api/admin/espacio', admin, async () => {
 // Alumnos: ver el video, la miniatura y bajar los adjuntos
 // ---------------------------------------------------------------------------
 
-async function archivoPermitido(c: CtxUsuario, aid: string) {
+async function archivoPermitido(c: Ctx, aid: string, { muestra = false } = {}) {
   const a = await q1(
     `select a.*, exists (select 1 from inscripciones i where i.curso_id = a.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto,
-            coalesce((select m.disponible_desde > now() from clases cl join modulos m on m.id = cl.modulo_id where cl.id = a.clase_id), false) as bloqueado
+            coalesce((select m.disponible_desde > now() from clases cl join modulos m on m.id = cl.modulo_id where cl.id = a.clase_id), false) as bloqueado,
+            exists (select 1 from clases cl join cursos cu on cu.id = cl.curso_id
+                     where cl.video_id = a.id and cl.vista_previa and cu.estado = 'publicado') as de_muestra
        from archivos a where a.id = $1`,
-    [aid, c.usuario.id],
+    [aid, c.usuario?.id ?? null],
   );
-  if (!a || (c.usuario.rol !== 'admin' && (!a.inscripto || a.bloqueado))) throw new ErrorHttp(404, 'No existe.');
+  // El video de una clase de muestra lo ve cualquiera (sin cuenta); el resto, solo inscriptos o administración.
+  const libre = muestra && a?.tipo === 'video' && a.de_muestra;
+  if (!a || (!libre && (!c.usuario || (c.usuario.rol !== 'admin' && (!a.inscripto || a.bloqueado))))) throw new ErrorHttp(404, 'No existe.');
   if (a.estado !== 'listo') throw new ErrorHttp(409, 'Todavía se está preparando.');
   return a;
 }
 
 /** Manda un archivo del disco, con rangos (Range) para que el video se pueda adelantar. */
-async function enviar(c: CtxUsuario, archivo: string, tipo: string, extra: Record<string, string> = {}) {
+async function enviar(c: Ctx, archivo: string, tipo: string, extra: Record<string, string> = {}) {
   const { size } = await stat(archivo).catch(() => { throw new ErrorHttp(404, 'No existe.'); });
   const res = c.res;
   res.setHeader('Content-Type', tipo);
@@ -341,8 +345,8 @@ async function enviar(c: CtxUsuario, archivo: string, tipo: string, extra: Recor
   });
 }
 
-ruta('GET', '/api/archivos/:id', { acceso: 'usuario' }, async (c: CtxUsuario) => {
-  const a = await archivoPermitido(c, id(c.params.id));
+ruta('GET', '/api/archivos/:id', {}, async (c: Ctx) => {
+  const a = await archivoPermitido(c, id(c.params.id), { muestra: true });
   if (a.tipo === 'video') {
     const liviana = c.url.searchParams.get('calidad') === 'liviana' && a.liviano;
     return enviar(c, liviana ? rutaLiviano(a.id) : rutaVideo(a.id), 'video/mp4');
@@ -353,13 +357,13 @@ ruta('GET', '/api/archivos/:id', { acceso: 'usuario' }, async (c: CtxUsuario) =>
   });
 });
 
-ruta('GET', '/api/archivos/:id/miniatura', { acceso: 'usuario' }, async (c: CtxUsuario) => {
-  const a = await archivoPermitido(c, id(c.params.id));
+ruta('GET', '/api/archivos/:id/miniatura', {}, async (c: Ctx) => {
+  const a = await archivoPermitido(c, id(c.params.id), { muestra: true });
   return enviar(c, rutaMiniatura(a.id), 'image/jpeg');
 });
 
-ruta('GET', '/api/archivos/:id/subtitulos', { acceso: 'usuario' }, async (c: CtxUsuario) => {
-  const a = await archivoPermitido(c, id(c.params.id));
+ruta('GET', '/api/archivos/:id/subtitulos', {}, async (c: Ctx) => {
+  const a = await archivoPermitido(c, id(c.params.id), { muestra: true });
   if (!a.subtitulos) throw new ErrorHttp(404, 'No existe.');
   return enviar(c, rutaSubtitulos(a.id), 'text/vtt; charset=utf-8');
 });

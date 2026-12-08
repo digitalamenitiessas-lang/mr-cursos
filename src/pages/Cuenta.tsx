@@ -7,7 +7,7 @@ import { Campo } from '@/components/ui';
 
 export default function Cuenta() {
   const { usuario, recargar } = useSesion();
-  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '' });
+  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '', recordatorios: usuario!.recordatorios ?? true });
   const [claves, setClaves] = useState({ actual: '', nueva: '' });
   const [ocupado, setOcupado] = useState<string | null>(null);
 
@@ -52,6 +52,10 @@ export default function Cuenta() {
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">Así van a figurar en los certificados que se emitan de ahora en más. Los ya emitidos no cambian.</p>
         <Campo rotulo="País"><input className="campo" value={perfil.pais} onChange={(e) => setPerfil({ ...perfil, pais: e.target.value })} /></Campo>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={perfil.recordatorios} onChange={(e) => setPerfil({ ...perfil, recordatorios: e.target.checked })} />
+          <span>Avisarme por mail si dejo un curso sin terminar, con la clase donde quedé.</span>
+        </label>
         <button className="btn-primario" disabled={ocupado === 'perfil'}>{ocupado === 'perfil' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar</button>
       </form>
 

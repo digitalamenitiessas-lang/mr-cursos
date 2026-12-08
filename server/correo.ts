@@ -57,7 +57,7 @@ export function correoVerificacion(para: string, nombre: string, token: string) 
     para,
     enlace,
     asunto: 'Confirmá tu email',
-    html: plantilla(`Hola, ${nombre}`, 'Para activar tu cuenta e inscribirte a los cursos, confirmá tu dirección de email. El enlace vale por 48 horas.', { etiqueta: 'Confirmar mi email', enlace }),
+    html: plantilla(`Hola, ${nombre}`, 'Confirmá tu dirección de email para recibir los avisos de tus cursos y poder recuperar la cuenta si olvidás la contraseña. El enlace vale por 48 horas.', { etiqueta: 'Confirmar mi email', enlace }),
   });
 }
 
@@ -150,6 +150,24 @@ export function correoAvisoCurso(para: string, nombre: string, tituloCurso: stri
     enlace,
     asunto: `${titulo} · ${tituloCurso}`,
     html: plantilla(titulo, `Hola, ${escapar(nombre)}.<br><br>${escapar(texto).replace(/\n/g, '<br>')}`, { etiqueta: 'Ir al aula', enlace }),
+  });
+}
+
+/** Al alumno que dejó de entrar a un curso que no terminó: dónde quedó y un enlace para seguir. */
+export function correoReenganche(para: string, nombre: string, tituloCurso: string, slug: string, seguir: { clase_id: string; titulo: string } | null, faltan: number) {
+  const enlace = seguir ? `${config.appUrl}/aprender/${slug}/clase/${seguir.clase_id}` : `${config.appUrl}/aprender/${slug}`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `Seguí donde dejaste: ${tituloCurso}`,
+    html: plantilla(
+      `Hola, ${nombre}`,
+      `Hace unos días que no entrás a <strong>${escapar(tituloCurso)}</strong>.`
+        + (seguir ? ` Quedaste en la clase <strong>${escapar(seguir.titulo)}</strong>.` : '')
+        + ` Te ${faltan === 1 ? 'falta 1 clase' : `faltan ${faltan} clases`} para terminarlo y obtener el certificado.`
+        + `<br><br><span style="font-size:12px;color:#6b7280">Si no querés recibir estos recordatorios, desactivalos en <a href="${config.appUrl}/cuenta">Tu cuenta</a>.</span>`,
+      { etiqueta: 'Seguir donde dejé', enlace },
+    ),
   });
 }
 

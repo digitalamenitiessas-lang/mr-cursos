@@ -1,13 +1,14 @@
-// Panel: preguntas de los alumnos en las clases y avisos de cada curso.
+// Panel: preguntas de los alumnos en las clases, opiniones de los cursos y avisos de cada curso.
 
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Loader2, Mail, Megaphone, Send, Sparkles, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, Megaphone, Send, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Campo, Cargando, Texto, Vacio, useDatos } from '@/components/ui';
 import { cn, fechaCorta } from '@/lib/util';
+import { Estrellas } from '@/components/alumno';
 
 interface PreguntaAdmin {
   id: string; texto: string; respuesta: string | null; oculta: boolean; created_at: string; clase_id: string;
@@ -139,6 +140,35 @@ export function AvisosCurso({ cursoId }: { cursoId: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+interface OpinionAdmin { id: string; estrellas: number; texto: string; oculta: boolean; created_at: string; nombre: string; apellido: string; email: string; curso: string; slug: string }
+
+/** Opiniones de los alumnos: se publican solas en la página del curso; desde acá se ocultan. */
+export function OpinionesAdmin() {
+  const { datos, error, recargar } = useDatos(() => api<{ opiniones: OpinionAdmin[] }>('/admin/opiniones'));
+  if (error) return <Aviso>{error}</Aviso>;
+  if (!datos) return <Cargando />;
+  async function alternar(o: OpinionAdmin) {
+    try { await api(`/admin/opiniones/${o.id}/ocultar`, { body: { oculta: !o.oculta } }); recargar(); } catch (err) { toast.error(mensajeDe(err)); }
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Las opiniones con texto salen en la página de cada curso con el nombre y la inicial del apellido. Ocultá las que no correspondan.</p>
+      {datos.opiniones.length === 0 && <Vacio titulo="Todavía no hay opiniones. Se piden en el aula cuando el alumno va por la mitad del curso." />}
+      {datos.opiniones.map((o) => (
+        <article key={o.id} className={cn('rounded-3xl border bg-card p-5 shadow-soft', o.oculta && 'opacity-60')}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-muted-foreground">{o.nombre} {o.apellido} · {o.email} · {fechaCorta(o.created_at)}{o.oculta && ' · oculta'}</p>
+            <button type="button" className="btn-fantasma btn-chico" onClick={() => void alternar(o)}>{o.oculta ? <><Eye className="h-3.5 w-3.5" /> Mostrar</> : <><EyeOff className="h-3.5 w-3.5" /> Ocultar</>}</button>
+          </div>
+          <p className="mt-0.5 text-xs font-semibold text-accent"><Link to={`/cursos/${o.slug}`} className="hover:underline">{o.curso}</Link></p>
+          <div className="mt-2"><Estrellas valor={o.estrellas} /></div>
+          {o.texto ? <Texto className="mt-2 text-sm">{o.texto}</Texto> : <p className="mt-2 text-xs text-muted-foreground">Sin texto (solo estrellas).</p>}
+        </article>
+      ))}
     </div>
   );
 }

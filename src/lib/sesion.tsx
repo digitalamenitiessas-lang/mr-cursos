@@ -11,6 +11,7 @@ export interface Usuario {
   rol: 'alumno' | 'admin';
   pais: string | null;
   email_verificado: boolean;
+  recordatorios?: boolean;
 }
 
 export interface Capacidades { stripe: boolean; mercadopago: boolean; simulado: boolean; ia: boolean; demo: boolean; google: boolean }

@@ -5,6 +5,7 @@ import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
 import { Aparecer, Aro, seguirMouse } from '@/components/efectos';
 import { Portada, type CursoLista } from './Inicio';
+import { InstalarApp } from '@/components/alumno';
 
 interface MiCurso extends CursoLista {
   clases_vistas: number; certificado: string | null;
@@ -33,6 +34,7 @@ export default function MisCursos() {
       <div className="grilla-tec mascara-abajo pointer-events-none absolute inset-x-0 top-0 h-96" aria-hidden />
       <div className="container relative py-10 md:py-14">
         <Encabezado rotulo="Tu espacio" titulo={`Hola, ${usuario?.nombre}.`} resaltado="Seguí aprendiendo." />
+        <InstalarApp className="mb-8" />
         {cargando && <Cargando />}
         {error && <Aviso>{error}</Aviso>}
         {datos && datos.cursos.length === 0 && (
@@ -53,7 +55,9 @@ export default function MisCursos() {
                         <h2 className="flex-1 text-lg font-black leading-tight">{c.titulo}</h2>
                         <Aro valor={pct} tam={54} />
                       </div>
-                      <p className="mt-2 text-xs font-bold text-foreground/55">{c.clases_vistas} de {c.total_clases} clases vistas</p>
+                      <p className="mt-2 text-xs font-bold text-foreground/55">
+                        {c.clases_vistas} de {c.total_clases} clases vistas{c.total_clases > c.clases_vistas ? ` · ${c.total_clases - c.clases_vistas === 1 ? 'te falta 1' : `te faltan ${c.total_clases - c.clases_vistas}`}` : ''}
+                      </p>
                       {c.seguir && pct < 100 && c.seguir.segundos < c.seguir.duracion - 10 && (
                         <p className="mt-2 text-xs font-semibold text-accent">Quedaste en «{c.seguir.titulo}», minuto {reloj(c.seguir.segundos)}</p>
                       )}

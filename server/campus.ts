@@ -14,7 +14,7 @@ const id = (v: string) => { if (!UUID.test(v)) throw new ErrorHttp(404, 'No exis
 const admin = { acceso: 'admin' as const };
 
 /** La clase, si el usuario la puede cursar (inscripción activa y módulo habilitado) o es administrador. */
-async function claseCursable(c: CtxUsuario, claseId: string) {
+export async function claseCursable(c: CtxUsuario, claseId: string) {
   const cl = await q1(
     `select cl.id, cl.titulo, cl.curso_id, cu.titulo as curso_titulo, cu.slug,
             exists (select 1 from inscripciones i where i.curso_id = cl.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto,

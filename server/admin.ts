@@ -202,16 +202,17 @@ const esquemaClase = z.object({
   material: z.string().max(100_000),
   transcripcion: z.string().max(600_000),
   resumen: z.string().max(20_000),
+  vista_previa: z.boolean().optional(),
 });
 
 ruta('PATCH', '/api/admin/clases/:id', admin, async (c: CtxUsuario) => {
   const d = esquemaClase.parse(c.body);
   const youtubeId = idYoutube(d.youtube);
   const fila = await q1(
-    `update clases set titulo = $2, youtube_id = $3, duracion_min = $4, material = $5, resumen = $7,
+    `update clases set titulo = $2, youtube_id = $3, duracion_min = $4, material = $5, resumen = $7, vista_previa = coalesce($8, vista_previa),
             transcripcion_auto = transcripcion_auto and transcripcion = $6, transcripcion = $6
       where id = $1 returning youtube_id`,
-    [id(c.params.id), d.titulo, youtubeId, d.duracion_min, d.material, d.transcripcion, d.resumen],
+    [id(c.params.id), d.titulo, youtubeId, d.duracion_min, d.material, d.transcripcion, d.resumen, d.vista_previa ?? null],
   );
   if (!fila) throw new ErrorHttp(404, 'Esa clase no existe.');
   return fila;

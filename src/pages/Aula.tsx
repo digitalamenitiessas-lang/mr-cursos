@@ -1,8 +1,8 @@
 // El aula: video, material, tutor y temario con el avance del alumno.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Award, Check, CheckCircle2, Download, Lock, Megaphone, Paperclip, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Award, Check, CheckCircle2, Download, Lock, Megaphone, Paperclip, ChevronRight, Circle, ClipboardCheck, Loader2, Search, Send, Sparkles, Trash2, Video, Keyboard, StickyNote } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -12,6 +12,7 @@ import Reproductor from '@/components/Reproductor';
 import VideoPropio, { type ControlVideo } from '@/components/VideoPropio';
 import { tamano } from '@/lib/subidas';
 import { Aro, FondoTecnico } from '@/components/efectos';
+import { BotonAyuda, Estrellas } from '@/components/alumno';
 
 /** El aula va en modo oscuro, como una sala de cine: el video es lo que importa. */
 function Sala({ children }: { children: ReactNode }) {
@@ -112,6 +113,159 @@ function Avisos({ slug }: { slug: string }) {
     </div>
   );
 }
+interface Apunte { id: string; segundo: number | null; texto: string; created_at: string }
+
+/** Apuntes propios de la clase: se guardan con el minuto del video y llevan a ese momento. */
+function Apuntes({ claseId, segundo, alIr }: { claseId: string; segundo: number; alIr: (s: number) => void }) {
+  const [lista, setLista] = useState<Apunte[] | null>(null);
+  const [texto, setTexto] = useState('');
+  const [conMinuto, setConMinuto] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => { api<{ apuntes: Apunte[] }>(`/clases/${claseId}/apuntes`).then((d) => setLista(d.apuntes)).catch(() => setLista([])); }, [claseId]);
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!texto.trim() || enviando) return;
+    setEnviando(true);
+    try {
+      const d = await api<{ apunte: Apunte }>(`/clases/${claseId}/apuntes`, { body: { texto: texto.trim(), segundo: conMinuto && segundo > 0 ? segundo : null } });
+      setLista((l) => [...(l ?? []), d.apunte].sort((a, b) => (a.segundo ?? 1e9) - (b.segundo ?? 1e9)));
+      setTexto('');
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function borrar(a: Apunte) {
+    setLista((l) => l?.filter((x) => x.id !== a.id) ?? null);
+    await api(`/apuntes/${a.id}`, { metodo: 'DELETE' }).catch((err) => toast.error(mensajeDe(err)));
+  }
+
+  if (!lista) return <Cargando />;
+  return (
+    <div className="space-y-4">
+      <form onSubmit={guardar} className="space-y-2">
+        <textarea className="campo min-h-20" placeholder="Anotá algo de esta clase…" value={texto} maxLength={4000} onChange={(e) => setTexto(e.target.value)} aria-label="Apunte"
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void guardar(e); }} />
+        <div className="flex items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <input type="checkbox" checked={conMinuto} onChange={(e) => setConMinuto(e.target.checked)} /> Guardar en el minuto {reloj(segundo)}
+          </label>
+          <button className="btn-primario shrink-0" disabled={enviando || !texto.trim()}>{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />} Guardar</button>
+        </div>
+      </form>
+      {lista.length === 0
+        ? <p className="text-sm text-muted-foreground">Tus apuntes son privados: solo los ves vos. Los que tienen minuto te llevan a ese momento del video.</p>
+        : (
+          <ul className="space-y-2">
+            {lista.map((a) => (
+              <li key={a.id} className="group flex gap-3 rounded-2xl border bg-white/[0.03] p-3">
+                {a.segundo != null
+                  ? <button type="button" onClick={() => alIr(a.segundo!)} className="h-fit shrink-0 rounded-lg bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold text-accent hover:bg-accent/25">{reloj(a.segundo)}</button>
+                  : <span className="h-fit shrink-0 rounded-lg bg-foreground/5 px-2 py-0.5 text-xs text-muted-foreground">nota</span>}
+                <Texto className="min-w-0 flex-1 text-sm">{a.texto}</Texto>
+                <button type="button" onClick={() => void borrar(a)} aria-label="Borrar apunte" className="h-fit shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 focus:opacity-100"><Trash2 className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+    </div>
+  );
+}
+
+interface Resultado { clase_id: string; clase: string; segundo: number | null; texto: string }
+
+/** Buscar en todo el curso: títulos, resúmenes, material y lo que se dice en cada video. */
+function Buscar({ slug }: { slug: string }) {
+  const [termino, setTermino] = useState('');
+  const [resultados, setResultados] = useState<Resultado[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  useEffect(() => {
+    const t = termino.trim();
+    if (t.length < 3) { setResultados(null); return; }
+    setBuscando(true);
+    const espera = window.setTimeout(() => {
+      api<{ resultados: Resultado[] }>(`/aprender/${slug}/buscar?q=${encodeURIComponent(t)}`)
+        .then((d) => setResultados(d.resultados)).catch(() => setResultados([])).finally(() => setBuscando(false));
+    }, 350);
+    return () => window.clearTimeout(espera);
+  }, [termino, slug]);
+
+  return (
+    <div className="cristal animate-fade-in-up rounded-3xl p-4">
+      <label className="relative block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input className="campo !pl-9" placeholder="Buscar en el curso…" value={termino} onChange={(e) => setTermino(e.target.value)} aria-label="Buscar en el curso" />
+        {buscando && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
+      </label>
+      {resultados && (
+        <div className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+          {resultados.length === 0 && !buscando && <p className="px-1 text-xs text-muted-foreground">No aparece «{termino.trim()}» en el curso.</p>}
+          {resultados.map((r, i) => (
+            <Link key={i} to={`/aprender/${slug}/clase/${r.clase_id}${r.segundo != null ? `?t=${r.segundo}` : ''}`} onClick={() => setTermino('')}
+              className="block rounded-xl px-3 py-2 text-xs transition-colors hover:bg-white/[0.06]">
+              <span className="flex items-baseline gap-2 font-bold">{r.segundo != null && <span className="font-mono text-accent">{reloj(r.segundo)}</span>}<span className="truncate">{r.clase}</span></span>
+              <span className="mt-0.5 block text-muted-foreground">{r.texto}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** La opinión del alumno sobre el curso: se pide cuando ya cursó buena parte. */
+function Opinar({ slug }: { slug: string }) {
+  const [estrellas, setEstrellas] = useState(0);
+  const [texto, setTexto] = useState('');
+  const [guardada, setGuardada] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => {
+    api<{ opinion: { estrellas: number; texto: string } | null }>(`/aprender/${slug}/opinion`)
+      .then((d) => { if (d.opinion) { setEstrellas(d.opinion.estrellas); setTexto(d.opinion.texto); setGuardada(true); } }).catch(() => {});
+  }, [slug]);
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    try {
+      await api(`/aprender/${slug}/opinion`, { metodo: 'PUT', body: { estrellas, texto: texto.trim() } });
+      setGuardada(true);
+      setEditando(false);
+      toast.success('¡Gracias por tu opinión!');
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (guardada && !editando) {
+    return (
+      <div className="cristal animate-fade-in-up rounded-3xl p-5">
+        <p className="text-[11px] font-black uppercase tracking-widest text-accent">Tu opinión</p>
+        <div className="mt-2 flex items-center justify-between gap-2"><Estrellas valor={estrellas} /><button type="button" onClick={() => setEditando(true)} className="text-xs font-bold text-accent hover:underline">Cambiar</button></div>
+        {texto && <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">«{texto}»</p>}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={guardar} className="cristal animate-fade-in-up space-y-3 rounded-3xl p-5">
+      <p className="font-black leading-tight">¿Qué te está pareciendo el curso?</p>
+      <Estrellas valor={estrellas} tam="h-6 w-6" alElegir={setEstrellas} />
+      {estrellas > 0 && (
+        <>
+          <textarea className="campo min-h-20 text-sm" placeholder="Contá en dos líneas qué te sirvió (opcional). Se muestra con tu nombre y la inicial del apellido." value={texto} maxLength={1500} onChange={(e) => setTexto(e.target.value)} />
+          <button className="btn-acento w-full" disabled={enviando}>{enviando && <Loader2 className="h-4 w-4 animate-spin" />} Enviar mi opinión</button>
+        </>
+      )}
+    </form>
+  );
+}
+
 interface DatosAula {
   curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[]; modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; enlace_vivo: string | null };
   examen: { intentos: number; mejor_nota: number | null; aprobado: boolean; nota_minima: number } | null;
@@ -181,13 +335,30 @@ function Tutor({ slug, claseId }: { slug: string; claseId: string }) {
   );
 }
 
+function ProximaClase({ titulo, cuenta, alVer, alCancelar }: { titulo: string; cuenta: number; alVer: () => void; alCancelar: () => void }) {
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center text-white animate-fade-in">
+      <p className="text-xs font-black uppercase tracking-widest text-accent-claro">Próxima clase en {cuenta}</p>
+      <p className="max-w-md text-xl font-black leading-tight">{titulo}</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={alVer} className="btn-acento">Ver ahora <ChevronRight className="h-4 w-4" /></button>
+        <button type="button" onClick={alCancelar} className="btn border border-white/30 text-white hover:bg-white/10">Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
 export default function Aula() {
   const { slug = '', claseId } = useParams();
   const { capacidades, usuario } = useSesion();
   const navegar = useNavigate();
   const [datos, setDatos] = useState<DatosAula | null>(null);
   const [error, setError] = useState<ErrorApi | Error | null>(null);
-  const [pestana, setPestana] = useState<'resumen' | 'material' | 'preguntas' | 'tutor'>('resumen');
+  const [pestana, setPestana] = useState<'resumen' | 'material' | 'apuntes' | 'preguntas' | 'tutor'>('resumen');
+  const [params] = useSearchParams();
+  const desde = params.get('t') != null ? Number(params.get('t')) : null;
+  /** Segundos que faltan para pasar sola a la próxima clase (null: no hay cuenta regresiva). */
+  const [cuenta, setCuenta] = useState<number | null>(null);
   const reproductor = useRef<ControlVideo>(null);
   const [segundo, setSegundo] = useState(0);
   const [marcando, setMarcando] = useState(false);
@@ -227,6 +398,18 @@ export default function Aula() {
     }
   }, []);
 
+  // Sin clase en la dirección se fija la que corresponde: si no, al marcarla vista saltaría sola a la siguiente.
+  useEffect(() => { if (!claseId && actual) navegar(`/aprender/${slug}/clase/${actual.id}`, { replace: true }); }, [claseId, actual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al terminar un video, pasa sola a la próxima clase en 5 segundos (se puede cancelar).
+  useEffect(() => { setCuenta(null); }, [actual?.id]);
+  useEffect(() => {
+    if (cuenta == null) return;
+    if (cuenta <= 0) { setCuenta(null); if (siguiente) navegar(`/aprender/${slug}/clase/${siguiente.id}`); return; }
+    const t = window.setTimeout(() => setCuenta((n) => (n == null ? null : n - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [cuenta, siguiente, slug, navegar]);
+
   // Si la clase no tiene resumen, se abre directamente en el material.
   useEffect(() => { if (actual) setPestana(actual.resumen ? 'resumen' : 'material'); }, [actual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -241,12 +424,19 @@ export default function Aula() {
   const pestanas = [
     ...(actual.resumen ? [{ id: 'resumen' as const, texto: 'Resumen' }] : []),
     { id: 'material' as const, texto: actual.adjuntos.length ? `Material (${actual.adjuntos.length})` : 'Material' },
+    { id: 'apuntes' as const, texto: 'Mis apuntes' },
     { id: 'preguntas' as const, texto: actual.preguntas ? `Preguntas (${actual.preguntas})` : 'Preguntas' },
     ...(capacidades.ia ? [{ id: 'tutor' as const, texto: 'Tutor' }] : []),
   ];
 
+  const proximaDisponible = siguiente && !bloqueadas.has(siguiente.id) ? siguiente : undefined;
+  const alTerminarVideo = () => { if (proximaDisponible) setCuenta(5); };
+  const faltan = clases.filter((c) => !c.completada);
+  const minutosFaltan = faltan.reduce((n, c) => n + c.duracion_min, 0);
+
   return (
     <Sala>
+    <BotonAyuda curso={curso.titulo} />
     <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_23rem]">
       <div className="min-w-0">
         <p className="mb-4 text-sm font-semibold text-muted-foreground"><Link to="/mis-cursos" className="transition-colors hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
@@ -269,18 +459,27 @@ export default function Aula() {
         {moduloActual?.bloqueado
           ? <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl bg-navy-deep px-6 text-center text-white/80"><Lock className="h-7 w-7 text-accent" /><p className="font-bold">Este módulo se habilita el {fechaCorta(moduloActual.disponible_desde!)}.</p><p className="text-sm text-white/60">Te avisamos cuando esté disponible.</p></div>
           : actual.video_id
-          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+          ? <div key={actual.id} className="relative animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
               <VideoPropio ref={reproductor} videoId={actual.video_id} claseId={actual.id} titulo={actual.titulo} subtitulos={actual.subtitulos} liviano={actual.liviano}
-                marca={usuario?.email ?? ''} posicionInicial={actual.posicion} alAvanzar={setSegundo} alCompletar={() => void marcar(actual, true)} />
+                marca={usuario?.email ?? ''} posicionInicial={actual.posicion} desde={desde} alAvanzar={setSegundo} alCompletar={() => void marcar(actual, true)} alTerminar={alTerminarVideo} />
+              {cuenta != null && proximaDisponible && <ProximaClase titulo={proximaDisponible.titulo} cuenta={cuenta} alVer={() => setCuenta(0)} alCancelar={() => setCuenta(null)} />}
             </div>
           : actual.youtube_id
-          ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
+          ? <div key={actual.id} className="relative animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+              <Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => { void marcar(actual, true); alTerminarVideo(); }} />
+              {cuenta != null && proximaDisponible && <ProximaClase titulo={proximaDisponible.titulo} cuenta={cuenta} alVer={() => setCuenta(0)} alCancelar={() => setCuenta(null)} />}
+            </div>
           : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep px-6 text-center text-sm text-white/70">{curso.modalidad === 'en_vivo' ? 'Esta clase se dicta en vivo por Zoom. Si se graba, el video aparece acá después.' : 'El video de esta clase todavía no está disponible.'}</div>}
 
         <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-black leading-tight sm:text-3xl">{actual.titulo}</h1>
             <p className="mt-1 text-sm text-muted-foreground">Clase {indice + 1} de {clases.length}{actual.duracion_min ? ` · ${duracion(actual.duracion_min)}` : ''}</p>
+            {actual.video_id && !moduloActual?.bloqueado && (
+              <p className="mt-1 hidden items-center gap-1.5 text-xs text-muted-foreground/70 md:flex" title="Atajos del video">
+                <Keyboard className="h-3.5 w-3.5" /> Espacio pausa · ← → 10 s · F pantalla completa{actual.subtitulos ? ' · C subtítulos' : ''} · &lt; &gt; velocidad
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 gap-2">
             <button
@@ -344,6 +543,7 @@ export default function Aula() {
               {actual.material ? <Texto className="text-sm">{actual.material}</Texto> : !actual.adjuntos.length && <p className="text-sm text-muted-foreground">Esta clase no tiene material adicional.</p>}
             </div>
           )}
+          {pestana === 'apuntes' && <Apuntes claseId={actual.id} segundo={Math.floor(segundo)} alIr={(s) => reproductor.current?.ir(s)} />}
           {pestana === 'preguntas' && (moduloActual?.bloqueado ? <p className="text-sm text-muted-foreground">Las preguntas se abren cuando se habilite el módulo.</p> : <Preguntas claseId={actual.id} />)}
           {pestana === 'tutor' && <Tutor slug={slug} claseId={actual.id} />}
         </div>
@@ -356,6 +556,11 @@ export default function Aula() {
             <div>
               <p className="text-[11px] font-black uppercase tracking-widest text-accent">Tu avance</p>
               <p className="text-lg font-black leading-tight">{vistas} de {clases.length} clases</p>
+              {faltan.length > 0 && (
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {faltan.length === 1 ? 'Te falta 1 clase' : `Te faltan ${faltan.length} clases`}{minutosFaltan > 0 ? ` · ${duracion(minutosFaltan)}` : ''}
+                </p>
+              )}
             </div>
           </div>
 
@@ -377,6 +582,10 @@ export default function Aula() {
             <p className="mt-3 text-xs text-muted-foreground">Al completar todas las clases recibís tu certificado.</p>
           )}
         </div>
+
+        {(certificado || vistas >= Math.max(1, Math.ceil(clases.length / 2))) && <Opinar slug={slug} />}
+
+        {curso.modalidad === 'grabado' && <Buscar slug={slug} />}
 
         <nav className="cristal animate-fade-in-up overflow-hidden rounded-3xl retardo-1" aria-label="Temario">
           {curso.modulos.filter((m) => m.clases.length).map((m) => (

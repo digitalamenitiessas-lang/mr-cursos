@@ -59,7 +59,7 @@ async function crearTokenEmail(usuarioId: string, tipo: 'verificar' | 'recuperar
 
 async function usuarioPublico(id: string) {
   return q1(
-    `select id, email, nombre, apellido, rol, pais, (email_verificado_at is not null) as email_verificado
+    `select id, email, nombre, apellido, rol, pais, (email_verificado_at is not null) as email_verificado, not sin_recordatorios as recordatorios
        from usuarios where id = $1`,
     [id],
   );
@@ -157,8 +157,9 @@ ruta('POST', '/api/auth/restablecer', { limite: { max: 10, ventanaSeg: 900 } }, 
 
 ruta('PATCH', '/api/auth/perfil', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
-  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish() }).parse(c.body);
-  await q('update usuarios set nombre = $2, apellido = $3, pais = $4 where id = $1', [c.usuario.id, d.nombre, d.apellido, d.pais || null]);
+  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish(), recordatorios: z.boolean().optional() }).parse(c.body);
+  await q('update usuarios set nombre = $2, apellido = $3, pais = $4, sin_recordatorios = coalesce(not $5::boolean, sin_recordatorios) where id = $1',
+    [c.usuario.id, d.nombre, d.apellido, d.pais || null, d.recordatorios ?? null]);
   return { usuario: await usuarioPublico(c.usuario.id) };
 });
 
