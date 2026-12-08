@@ -7,7 +7,18 @@ import { emitirSiCorresponde } from './certificados';
 import { correoInscripcion } from './correo';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
-  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima`;
+  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima,
+  c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado,
+  (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo`;
+
+/** El cupo es real: con los lugares ocupados no se aceptan más inscripciones ni pagos. */
+export async function controlarCupo(cursoId: string) {
+  const r = await q1(
+    `select c.cupo, (select count(*)::int from inscripciones where curso_id = c.id and estado = 'activa') as ocupados from cursos c where c.id = $1`,
+    [cursoId],
+  );
+  if (r?.cupo && r.ocupados >= r.cupo) throw new ErrorHttp(409, 'Se completó el cupo de este curso. Escribinos para quedar en lista de espera.', 'cupo_completo');
+}
 
 const RESUMEN_CLASES = `(select count(*)::int from clases where curso_id = c.id) as total_clases,
   (select coalesce(sum(duracion_min), 0)::int from clases where curso_id = c.id) as minutos`;
@@ -44,6 +55,7 @@ ruta('POST', '/api/cursos/:slug/inscribirme', { acceso: 'verificado' }, async (c
   const curso = await q1(`select id, titulo, slug, es_gratis from cursos where slug = $1 and estado = 'publicado'`, [c.params.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
   if (!curso.es_gratis) throw new ErrorHttp(402, 'Este curso es pago.');
+  if (!(await q1(`select 1 from inscripciones where usuario_id = $1 and curso_id = $2`, [c.usuario.id, curso.id]))) await controlarCupo(curso.id);
   const nueva = await q1(
     `insert into inscripciones (usuario_id, curso_id, origen) values ($1, $2, 'gratis')
      on conflict (usuario_id, curso_id) do nothing returning id`,
@@ -112,6 +124,7 @@ ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) 
   return {
     curso: {
       id: curso.id, slug: curso.slug, titulo: curso.titulo, docente: curso.docente,
+      modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, enlace_vivo: curso.enlace_vivo,
       requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima,
       modulos: modulos.map((m) => ({ ...m, clases: clases.filter((cl) => cl.modulo_id === m.id).map(({ modulo_id: _m, ...cl }) => cl) })),
     },

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Award, Check, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles } from 'lucide-react';
+import { Award, Check, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Loader2, Send, Sparkles, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -24,7 +24,7 @@ function Sala({ children }: { children: ReactNode }) {
 interface Clase { id: string; titulo: string; youtube_id: string | null; duracion_min: number; material: string; resumen: string; completada: boolean }
 interface Modulo { id: string; titulo: string; clases: Clase[] }
 interface DatosAula {
-  curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[] };
+  curso: { id: string; slug: string; titulo: string; docente: string; requiere_examen: boolean; nota_minima: number; modulos: Modulo[]; modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; enlace_vivo: string | null };
   examen: { intentos: number; mejor_nota: number | null; aprobado: boolean; nota_minima: number } | null;
   certificado: string | null;
 }
@@ -157,9 +157,22 @@ export default function Aula() {
       <div className="min-w-0">
         <p className="mb-4 text-sm font-semibold text-muted-foreground"><Link to="/mis-cursos" className="transition-colors hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
 
+        {curso.modalidad === 'en_vivo' && (
+          <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-accent/30 bg-card p-5 shadow-medium sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-accent"><Video className="h-4 w-4" /> Curso en vivo por Zoom</p>
+              <p className="mt-1 text-lg font-black leading-tight">{curso.fechas_texto || 'Fechas a confirmar'}</p>
+              {!curso.enlace_vivo && <p className="mt-1 text-sm font-medium text-muted-foreground">El enlace para entrar aparece acá y te llega por mail antes del encuentro.</p>}
+            </div>
+            {curso.enlace_vivo && (
+              <a href={curso.enlace_vivo} target="_blank" rel="noopener noreferrer" className="btn-acento shrink-0"><Video className="h-4 w-4" /> Entrar a Zoom</a>
+            )}
+          </div>
+        )}
+
         {actual.youtube_id
           ? <div key={actual.id} className="animate-scale-in overflow-hidden rounded-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"><Reproductor youtubeId={actual.youtube_id} titulo={actual.titulo} alTerminar={() => void marcar(actual, true)} /></div>
-          : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep text-sm text-white/70">El video de esta clase todavía no está disponible.</div>}
+          : <div className="flex aspect-video items-center justify-center rounded-lg bg-navy-deep px-6 text-center text-sm text-white/70">{curso.modalidad === 'en_vivo' ? 'Esta clase se dicta en vivo por Zoom. Si se graba, el video aparece acá después.' : 'El video de esta clase todavía no está disponible.'}</div>}
 
         <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>

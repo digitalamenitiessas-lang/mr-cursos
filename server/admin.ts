@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ruta, ErrorHttp, type CtxUsuario } from './http';
 import { q, q1, transaccion } from './db';
 import { emitirSiCorresponde } from './certificados';
-import { correoInscripcion } from './correo';
+import { correoEnlaceVivo, correoInscripcion } from './correo';
 import { esCuentaDemo } from './auth';
 
 const admin = { acceso: 'admin' as const };
@@ -93,6 +93,12 @@ const esquemaCurso = z.object({
   requiere_examen: z.boolean(),
   nota_minima: z.number().int().min(1).max(100),
   preguntas_por_examen: z.number().int().min(1).max(100),
+  modalidad: z.enum(['grabado', 'en_vivo']),
+  fechas_texto: z.string().trim().max(160),
+  fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de inicio no es válida.').nullable().or(z.literal('').transform(() => null)),
+  enlace_vivo: z.string().trim().url('El enlace de Zoom no es válido.').startsWith('https://', 'El enlace de Zoom tiene que empezar con https://').max(500).nullable().or(z.literal('').transform(() => null)),
+  cupo: z.number().int().min(1).max(100_000).nullable(),
+  destacado: z.boolean(),
 });
 
 ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
@@ -108,7 +114,9 @@ ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
       [cursoId],
     );
     if (n.clases === 0) throw new ErrorHttp(400, 'Para publicar, el curso necesita al menos una clase.');
-    if (n.sin_video > 0) throw new ErrorHttp(400, `Para publicar, todas las clases necesitan su video (faltan ${n.sin_video}).`);
+    if (d.modalidad === 'en_vivo' && !d.fechas_texto) throw new ErrorHttp(400, 'Para publicar un curso en vivo, completá cuándo es (por ejemplo, «17 y 18 de diciembre»).');
+    // En vivo, las clases se dictan por Zoom: la grabación se carga después.
+    if (d.modalidad !== 'en_vivo' && n.sin_video > 0) throw new ErrorHttp(400, `Para publicar, todas las clases necesitan su video (faltan ${n.sin_video}).`);
     if (!d.es_gratis && !d.precio_usd_centavos && !d.precio_ars_centavos) throw new ErrorHttp(400, 'Un curso pago necesita precio en dólares, en pesos o en ambos.');
     if (d.requiere_examen && n.preguntas < d.preguntas_por_examen) {
       throw new ErrorHttp(400, `El examen toma ${d.preguntas_por_examen} preguntas y hay ${n.preguntas} activas. Cargá más o bajá la cantidad.`);
@@ -409,4 +417,27 @@ ruta('POST', '/api/admin/imagenes', { ...admin, limite: { max: 60, ventanaSeg: 3
   if (!firmas[tipo](datos)) throw new ErrorHttp(400, 'El archivo no es una imagen válida.');
   const fila = await q1('insert into imagenes (tipo, datos, subida_por) values ($1, $2, $3) returning id', [tipo, datos, c.usuario.id]);
   return { url: `/api/imagenes/${fila.id}` };
+});
+
+// Curso en vivo: manda a todos los inscriptos las fechas y el enlace de Zoom.
+ruta('POST', '/api/admin/cursos/:id/avisar-vivo', { ...admin, limite: { max: 6, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'La cuenta de prueba no puede mandar correos a los alumnos.');
+  const curso = await q1('select id, titulo, slug, modalidad, fechas_texto, enlace_vivo from cursos where id = $1', [id(c.params.id)]);
+  if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
+  if (curso.modalidad !== 'en_vivo') throw new ErrorHttp(400, 'Este curso no es en vivo.');
+  if (!curso.enlace_vivo) throw new ErrorHttp(400, 'Primero cargá y guardá el enlace de Zoom.');
+  const alumnos = await q(
+    `select u.email, u.nombre from inscripciones i join usuarios u on u.id = i.usuario_id where i.curso_id = $1 and i.estado = 'activa' and u.activo`,
+    [curso.id],
+  );
+  let enviados = 0;
+  for (const a of alumnos) {
+    try {
+      await correoEnlaceVivo(a.email, a.nombre, curso.titulo, curso.slug, curso.fechas_texto, curso.enlace_vivo);
+      enviados++;
+    } catch (e) {
+      console.error('[admin] aviso en vivo a', a.email, e);
+    }
+  }
+  return { enviados, total: alumnos.length };
 });

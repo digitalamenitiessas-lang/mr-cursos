@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Award, BarChart3, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Texto, useDatos } from '@/components/ui';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
 import { ars, cn, duracion, usd } from '@/lib/util';
-import { Portada, type CursoLista } from './Inicio';
+import { Portada, PuntoVivo, type CursoLista } from './Inicio';
 
 interface Detalle extends CursoLista {
   descripcion: string;
@@ -25,7 +25,7 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   if (curso.inscripto) {
     return (
       <Link to={`/aprender/${curso.slug}`} className="btn-primario btn-grande group w-full">
-        <span className="con-brillo absolute inset-0" /><PlayCircle className="h-5 w-5" /> Ir al curso
+        <span className="con-brillo absolute inset-0" /><PlayCircle className="h-5 w-5" /> {curso.modalidad === 'en_vivo' ? 'Ir al aula' : 'Ir al curso'}
       </Link>
     );
   }
@@ -33,11 +33,14 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
     return (
       <div className="space-y-3">
         <Link to={`/registro?volver=${volver}`} className="btn-primario btn-grande group w-full">
-          <span className="con-brillo absolute inset-0" />Crear cuenta para {curso.es_gratis ? 'inscribirme' : 'comprar'}
+          <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : `Crear cuenta para ${curso.es_gratis ? 'inscribirme' : 'comprar'}`}
         </Link>
         <p className="text-center text-sm font-medium text-muted-foreground">¿Ya tenés cuenta? <Link to={`/ingresar?volver=${volver}`} className="enlace">Ingresá</Link></p>
       </div>
     );
+  }
+  if (curso.cupo_completo) {
+    return <Aviso tipo="info">Se completó el cupo de este curso. Escribinos para quedar en lista de espera.</Aviso>;
   }
   if (!usuario.email_verificado) {
     return <Aviso tipo="info">Confirmá tu email con el enlace que te enviamos y vas a poder inscribirte.</Aviso>;
@@ -142,12 +145,20 @@ export default function CursoDetalle() {
   const c = datos.curso;
   const modulos = c.modulos.filter((m) => m.clases.length);
 
-  const datosCurso = [
-    { icono: User, texto: c.docente },
-    { icono: BarChart3, texto: `Nivel ${c.nivel.toLowerCase()}` },
-    { icono: PlayCircle, texto: `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'}` },
-    ...(c.minutos > 0 ? [{ icono: Clock, texto: `${duracion(c.minutos)} de video` }] : []),
-  ];
+  const vivo = c.modalidad === 'en_vivo';
+  const datosCurso = vivo
+    ? [
+        ...(c.fechas_texto ? [{ icono: CalendarDays, texto: c.fechas_texto }] : []),
+        { icono: Video, texto: 'En vivo por Zoom' },
+        { icono: User, texto: c.docente },
+        ...(c.cupo ? [{ icono: Users, texto: c.cupo_completo ? 'Cupo completo' : `Cupo de ${c.cupo} participantes` }] : []),
+      ]
+    : [
+        { icono: User, texto: c.docente },
+        { icono: BarChart3, texto: `Nivel ${c.nivel.toLowerCase()}` },
+        { icono: PlayCircle, texto: `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'}` },
+        ...(c.minutos > 0 ? [{ icono: Clock, texto: `${duracion(c.minutos)} de video` }] : []),
+      ];
 
   return (
     <>
@@ -156,7 +167,9 @@ export default function CursoDetalle() {
         <div className="container relative py-12 md:py-16 lg:pr-[27rem]">
           <Link to="/" className="inline-flex animate-fade-in-up items-center gap-1.5 text-sm font-bold text-white/55 transition-colors hover:text-white"><ArrowLeft className="h-4 w-4" /> Todos los cursos</Link>
           <div className="mt-5 flex animate-fade-in-up flex-wrap gap-2 retardo-1">
-            <span className="pildora pildora-clara">{c.es_gratis ? 'Curso gratuito' : 'Curso'}</span>
+            {vivo
+              ? <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-black uppercase tracking-widest text-navy-deep"><PuntoVivo /> Curso en vivo</span>
+              : <span className="pildora pildora-clara">{c.es_gratis ? 'Curso gratuito' : 'Curso'}</span>}
             {c.estado !== 'publicado' && <span className="insignia bg-amber-400 text-amber-950">Borrador: solo lo ve administración</span>}
           </div>
           <h1 className="mt-5 animate-fade-in-up text-[clamp(2rem,4.6vw,3.4rem)] font-black leading-[1.08] retardo-1">{c.titulo}</h1>
@@ -201,7 +214,14 @@ export default function CursoDetalle() {
               </div>
               <Compra curso={c} alInscribir={recargar} />
               <ul className="space-y-3 border-t pt-5 text-sm font-medium text-foreground/70">
-                <li className="flex gap-3"><Infinito className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> Acceso a todas las clases, sin vencimiento</li>
+                {vivo ? (
+                  <>
+                    <li className="flex gap-3"><Video className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> En vivo por Zoom{c.fechas_texto ? `: ${c.fechas_texto}` : ''}</li>
+                    <li className="flex gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El enlace para entrar te llega por mail y queda en el aula</li>
+                  </>
+                ) : (
+                  <li className="flex gap-3"><Infinito className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> Acceso a todas las clases, sin vencimiento</li>
+                )}
                 <li className="flex gap-3">
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {c.requiere_examen

@@ -1,6 +1,7 @@
 // Envío de correos por Resend. Sin clave (desarrollo), el correo sale por la consola del servidor.
 
 import { config, PRODUCCION } from './config';
+import { q1 } from './db';
 
 interface Correo { para: string; asunto: string; html: string; enlace?: string }
 
@@ -69,13 +70,41 @@ export function correoRecuperacion(para: string, nombre: string, token: string) 
   });
 }
 
-export function correoInscripcion(para: string, nombre: string, tituloCurso: string, slug: string) {
+/** Texto de un curso en vivo: fechas y, si ya está cargado, el enlace de Zoom. */
+function textoEnVivo(fechas: string, enlaceVivo: string | null): string {
+  const cuando = fechas ? ` Es en vivo por Zoom: <strong>${escapar(fechas)}</strong>.` : ' Es en vivo por Zoom.';
+  const zoom = enlaceVivo
+    ? ` Enlace para entrar: <a href="${escapar(enlaceVivo)}">${escapar(enlaceVivo)}</a>. También lo tenés siempre en el aula.`
+    : ' El enlace para entrar te lo mandamos por mail antes del encuentro y lo vas a ver en el aula.';
+  return cuando + zoom;
+}
+
+export async function correoInscripcion(para: string, nombre: string, tituloCurso: string, slug: string) {
+  const enlace = `${config.appUrl}/aprender/${slug}`;
+  const curso = await q1('select modalidad, fechas_texto, enlace_vivo from cursos where slug = $1', [slug]).catch(() => null);
+  const vivo = curso?.modalidad === 'en_vivo';
+  return enviar({
+    para,
+    enlace,
+    asunto: vivo ? `Tu lugar en «${tituloCurso}» está reservado` : `Ya tenés acceso a «${tituloCurso}»`,
+    html: plantilla(
+      `Hola, ${nombre}`,
+      vivo
+        ? `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está confirmada.${textoEnVivo(curso.fechas_texto, curso.enlace_vivo)}`
+        : `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está activa. Podés empezar cuando quieras.`,
+      { etiqueta: vivo ? 'Ir al aula' : 'Ir al curso', enlace },
+    ),
+  });
+}
+
+/** Aviso a los inscriptos de un curso en vivo con las fechas y el enlace de Zoom. */
+export function correoEnlaceVivo(para: string, nombre: string, tituloCurso: string, slug: string, fechas: string, enlaceVivo: string) {
   const enlace = `${config.appUrl}/aprender/${slug}`;
   return enviar({
     para,
     enlace,
-    asunto: `Ya tenés acceso a «${tituloCurso}»`,
-    html: plantilla(`Hola, ${nombre}`, `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está activa. Podés empezar cuando quieras.`, { etiqueta: 'Ir al curso', enlace }),
+    asunto: `Enlace de Zoom: «${tituloCurso}»`,
+    html: plantilla(`Hola, ${nombre}`, `Te esperamos en <strong>${escapar(tituloCurso)}</strong>.${textoEnVivo(fechas, enlaceVivo)}`, { etiqueta: 'Ir al aula', enlace }),
   });
 }
 

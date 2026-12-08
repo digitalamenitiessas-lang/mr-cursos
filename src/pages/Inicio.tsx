@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, BadgeCheck, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus, Video, CalendarDays, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
@@ -24,6 +24,30 @@ export interface CursoLista {
   total_clases: number;
   minutos: number;
   inscripto?: boolean;
+  modalidad: 'grabado' | 'en_vivo';
+  fechas_texto: string;
+  fecha_inicio: string | null;
+  cupo: number | null;
+  destacado: boolean;
+  cupo_completo: boolean;
+}
+
+/** Curso en vivo que todavía no empezó (o sin fecha cargada). */
+export function enVivoProximo(c: Pick<CursoLista, 'modalidad' | 'fecha_inicio'>): boolean {
+  if (c.modalidad !== 'en_vivo') return false;
+  if (!c.fecha_inicio) return true;
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  return c.fecha_inicio >= hoy;
+}
+
+/** Punto rojo que late: «en vivo». */
+export function PuntoVivo() {
+  return (
+    <span className="relative flex h-2.5 w-2.5">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+    </span>
+  );
 }
 
 // Portadas generadas para los cursos sin imagen: siempre dentro de la paleta del estudio.
@@ -65,6 +89,11 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
             {curso.es_gratis ? 'Gratis' : precioTexto(curso).split(' · ')[0]}
           </span>
         </div>
+        {curso.modalidad === 'en_vivo' && !curso.inscripto && (
+          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[11px] font-black uppercase tracking-widest text-navy-deep shadow-lg">
+            <PuntoVivo /> En vivo{curso.fechas_texto ? ` · ${curso.fechas_texto}` : ''}
+          </span>
+        )}
         {curso.inscripto && (
           <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-1 text-[11px] font-black text-emerald-950 shadow-lg">
             <CheckCircle2 className="h-3 w-3" /> Inscripto
@@ -76,7 +105,9 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
         <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/65">{curso.descripcion_corta}</p>
         <div className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4">
           <span className="flex items-center gap-4 text-xs font-bold text-foreground/60">
-            <span className="flex items-center gap-1.5"><PlayCircle className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>
+            {curso.modalidad === 'en_vivo'
+              ? <span className="flex items-center gap-1.5"><Video className="h-4 w-4 text-accent" /> En vivo por Zoom</span>
+              : <span className="flex items-center gap-1.5"><PlayCircle className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>}
             {curso.minutos > 0 && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {duracion(curso.minutos)}</span>}
           </span>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent transition-all duration-500 group-hover:bg-accent group-hover:text-white">
@@ -142,13 +173,79 @@ function CertificadoMuestra() {
   );
 }
 
+/** Portada del inicio cuando hay un curso en vivo destacado: es lo primero que se ve. */
+function HeroEnVivo({ curso }: { curso: CursoLista }) {
+  const enlace = curso.inscripto ? `/aprender/${curso.slug}` : `/cursos/${curso.slug}`;
+  const datos = [
+    { icono: CalendarDays, texto: curso.fechas_texto || 'Fechas a confirmar' },
+    { icono: Video, texto: 'En vivo por Zoom' },
+    ...(curso.cupo ? [{ icono: Users, texto: curso.cupo_completo ? 'Cupo completo' : `Cupo de ${curso.cupo} participantes` }] : []),
+  ];
+  return (
+    <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
+      <FondoTecnico />
+      <div className="container relative grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:py-24">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+          <span className="inline-flex animate-fade-in-up items-center gap-2.5 rounded-full bg-white px-4 py-2 text-xs font-black uppercase tracking-widest text-navy-deep shadow-lg">
+            <PuntoVivo /> Curso en vivo{curso.fechas_texto ? ` · ${curso.fechas_texto}` : ''}
+          </span>
+          <h1 className="mt-6 animate-fade-in-up text-[clamp(2.2rem,5.2vw,4rem)] font-black leading-[1.05] retardo-1">
+            {curso.titulo.split(':')[0]}
+            {curso.titulo.includes(':') && <>:<br /><span className="texto-degrade">{curso.titulo.split(':').slice(1).join(':').trim()}</span></>}
+          </h1>
+          {curso.descripcion_corta && (
+            <p className="mt-6 max-w-xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/75 retardo-2 md:text-lg">{curso.descripcion_corta}</p>
+          )}
+          <ul className="mt-7 flex animate-fade-in-up flex-wrap justify-center gap-2.5 retardo-2 lg:justify-start">
+            {datos.map(({ icono: Icono, texto }) => (
+              <li key={texto} className="cristal flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white/90"><Icono className="h-4 w-4 text-accent-claro" /> {texto}</li>
+            ))}
+          </ul>
+          <div className="mt-9 flex w-full animate-fade-in-up flex-col items-center gap-4 retardo-3 sm:w-auto sm:flex-row">
+            <Link to={enlace} className="btn-acento btn-grande group w-full sm:w-auto">
+              <span className="con-brillo absolute inset-0" />
+              {curso.inscripto ? 'Ir al aula' : curso.cupo_completo ? 'Ver el curso' : 'Reservar mi lugar'} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+            {!curso.es_gratis && !curso.inscripto && (
+              <span className="text-lg font-black">{precioTexto(curso).split(' · ')[0]} <span className="text-sm font-semibold text-white/60">· pago con Mercado Pago</span></span>
+            )}
+          </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-sm animate-fade-in-up retardo-3 lg:max-w-md">
+          <figure className="cristal overflow-hidden rounded-4xl shadow-strong">
+            <div className="relative aspect-[4/5] overflow-hidden">
+              <img src="/equipo/marco-en-vivo.jpg" alt="Marco Rossi, abogado, en su estudio" width={1000} height={1333} className="h-full w-full object-cover object-[50%_35%]" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6">
+                <p className="text-xl font-black leading-tight">Dictado por Marco Rossi</p>
+                <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
+              </figcaption>
+            </div>
+          </figure>
+          <div className="absolute -left-5 top-8 hidden animate-float items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong sm:flex">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600"><Video className="h-5 w-5" /></span>
+            <span className="text-xs font-black leading-tight">En vivo<br /><span className="font-semibold text-navy-medium">por Zoom</span></span>
+          </div>
+          <div className="absolute -right-5 top-[48%] hidden animate-float-lento items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong [animation-delay:1.5s] sm:flex">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><BadgeCheck className="h-5 w-5" /></span>
+            <span className="text-xs font-black leading-tight">Certificado<br /><span className="font-semibold text-navy-medium">verificable con QR</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Inicio() {
   const { usuario } = useSesion();
   const { datos, error, cargando } = useDatos(() => api<{ cursos: CursoLista[] }>('/cursos'), [usuario?.id]);
+  const vivo = datos?.cursos
+    .filter((c) => c.destacado && enVivoProximo(c))
+    .sort((a, b) => (a.fecha_inicio ?? '9999').localeCompare(b.fecha_inicio ?? '9999'))[0];
 
   return (
     <>
-      {/* Hero */}
+      {vivo ? <HeroEnVivo curso={vivo} /> : (
       <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
         <FondoTecnico />
         <div className="container relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:py-28">
@@ -209,6 +306,7 @@ export default function Inicio() {
           <ChevronDown className="h-6 w-6" />
         </a>
       </section>
+      )}
 
       {/* Cursos */}
       <section id="cursos" className="relative scroll-mt-20 overflow-hidden py-20 md:py-28">
@@ -226,7 +324,7 @@ export default function Inicio() {
           {datos && datos.cursos.length === 0 && <Vacio titulo="Todavía no hay cursos publicados">Estamos preparando los primeros. Volvé pronto.</Vacio>}
           {datos && datos.cursos.length > 0 && (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {datos.cursos.map((c, i) => <Aparecer key={c.id} retardo={i * 90}><TarjetaCurso curso={c} /></Aparecer>)}
+              {[...datos.cursos].sort((a, b) => Number(b.id === vivo?.id) - Number(a.id === vivo?.id)).map((c, i) => <Aparecer key={c.id} retardo={i * 90}><TarjetaCurso curso={c} /></Aparecer>)}
             </div>
           )}
         </div>

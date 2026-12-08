@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { config } from './config';
 
+// Las fechas (tipo date) llegan como texto AAAA-MM-DD: sin corrimientos por zona horaria.
+pg.types.setTypeParser(1082, (v: string) => v);
+
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
 
 pool.on('error', (e) => console.error('[db] error en conexión inactiva:', e.message));

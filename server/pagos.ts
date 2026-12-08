@@ -13,6 +13,7 @@ import { ruta, ErrorHttp, responderJson, type Ctx, type CtxUsuario } from './htt
 import { q, q1, transaccion } from './db';
 import { config } from './config';
 import { correoInscripcion } from './correo';
+import { controlarCupo } from './cursos';
 
 let stripeCliente: Stripe | null = null;
 function stripe(): Stripe {
@@ -137,6 +138,7 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'verificado', limite: { max: 20, ve
   if (curso.es_gratis) throw new ErrorHttp(400, 'Este curso es gratuito: no hace falta pagar.');
   const insc = await q1('select estado from inscripciones where usuario_id = $1 and curso_id = $2', [c.usuario.id, curso.id]);
   if (insc?.estado === 'activa') throw new ErrorHttp(409, 'Ya estás inscripto en este curso.');
+  await controlarCupo(curso.id);
 
   const moneda = d.proveedor === 'mercadopago' || (d.proveedor === 'simulado' && !curso.precio_usd_centavos) ? 'ARS' : 'USD';
   const monto: number = moneda === 'ARS' ? curso.precio_ars_centavos : curso.precio_usd_centavos;

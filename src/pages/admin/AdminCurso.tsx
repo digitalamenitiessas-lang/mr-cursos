@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -34,6 +34,7 @@ interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
   horas: number; estado: 'borrador' | 'publicado'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number;
   requiere_examen: boolean; nota_minima: number; preguntas_por_examen: number; modulos: Modulo[]; preguntas: Pregunta[];
+  modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; fecha_inicio: string | null; enlace_vivo: string | null; cupo: number | null; destacado: boolean;
 }
 
 const Interruptor = ({ activo, alCambiar, children }: { activo: boolean; alCambiar: (v: boolean) => void; children: React.ReactNode }) => (
@@ -57,17 +58,32 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
     docente: curso.docente, nivel: curso.nivel, horas: curso.horas, es_gratis: curso.es_gratis,
     usd: curso.precio_usd_centavos / 100, ars: curso.precio_ars_centavos / 100,
     requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima, preguntas_por_examen: curso.preguntas_por_examen,
+    modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, fecha_inicio: curso.fecha_inicio ?? '', enlace_vivo: curso.enlace_vivo ?? '',
+    cupo: curso.cupo ? String(curso.cupo) : '', destacado: curso.destacado,
   });
+  const [avisando, setAvisando] = useState(false);
+  async function avisarInscriptos() {
+    if (!window.confirm('¿Mandar por mail las fechas y el enlace de Zoom a todos los inscriptos? Se usa el enlace guardado.')) return;
+    setAvisando(true);
+    try {
+      const r = await api<{ enviados: number; total: number }>(`/admin/cursos/${curso.id}/avisar-vivo`, { metodo: 'POST' });
+      toast.success(`Enviado a ${r.enviados} de ${r.total} inscriptos.`);
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setAvisando(false);
+    }
+  }
   const [ocupado, setOcupado] = useState<string | null>(null);
   const poner = (cambios: Partial<typeof f>) => setF({ ...f, ...cambios });
 
   async function guardar(estado: Curso['estado'], accion: string) {
     setOcupado(accion);
     try {
-      const { usd, ars, ...resto } = f;
+      const { usd, ars, cupo, ...resto } = f;
       await api(`/admin/cursos/${curso.id}`, {
         metodo: 'PATCH',
-        body: { ...resto, portada_url: f.portada_url.trim() || null, estado, precio_usd_centavos: Math.round((usd || 0) * 100), precio_ars_centavos: Math.round((ars || 0) * 100) },
+        body: { ...resto, cupo: Number(cupo) > 0 ? Math.round(Number(cupo)) : null, portada_url: f.portada_url.trim() || null, estado, precio_usd_centavos: Math.round((usd || 0) * 100), precio_ars_centavos: Math.round((ars || 0) * 100) },
       });
       toast.success(accion === 'publicar' ? 'Curso publicado: ya figura en el catálogo.' : accion === 'ocultar' ? 'El curso volvió a borrador y ya no figura en el catálogo.' : 'Cambios guardados.');
       alGuardar();
@@ -114,6 +130,38 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
         <Campo rotulo="Imagen de portada (opcional)" ayuda="Una imagen horizontal (16:9). Subila desde la computadora o pegá un enlace https. Sin imagen se usa una placa con el monograma del estudio.">
           <SubirPortada url={f.portada_url} alCambiar={(url) => poner({ portada_url: url })} />
         </Campo>
+      </Seccion>
+
+      <Seccion icono={Video} titulo="Modalidad" bajada="Grabado (clases en video) o en vivo por Zoom.">
+        <Interruptor activo={f.modalidad === 'en_vivo'} alCambiar={(v) => poner({ modalidad: v ? 'en_vivo' : 'grabado' })}>Curso en vivo por Zoom <span className="text-muted-foreground">(las clases pueden no tener video; la grabación se carga después)</span></Interruptor>
+        {f.modalidad === 'en_vivo' && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Cuándo es" ayuda="Así se muestra: «17 y 18 de diciembre», «17 y 18 de diciembre · 18 a 20 h».">
+                <input className="campo" maxLength={160} value={f.fechas_texto} onChange={(e) => poner({ fechas_texto: e.target.value })} />
+              </Campo>
+              <Campo rotulo="Fecha del primer encuentro" ayuda="Pasada esta fecha deja de destacarse en el inicio.">
+                <input className="campo" type="date" value={f.fecha_inicio} onChange={(e) => poner({ fecha_inicio: e.target.value })} />
+              </Campo>
+            </div>
+            <Campo rotulo="Enlace de Zoom" ayuda="Solo lo ven los inscriptos (en el aula y en el mail). Lo podés cargar más adelante.">
+              <input className="campo" type="url" placeholder="https://us06web.zoom.us/j/…" value={f.enlace_vivo} onChange={(e) => poner({ enlace_vivo: e.target.value })} />
+            </Campo>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo rotulo="Cupo" ayuda="Se cumple de verdad: completo, no se aceptan más inscripciones. Vacío, sin límite. Lo podés subir cuando quieras.">
+                <input className="campo" type="number" min={1} value={f.cupo} onChange={(e) => poner({ cupo: e.target.value })} />
+              </Campo>
+              <div className="sm:pt-7">
+                <Interruptor activo={f.destacado} alCambiar={(v) => poner({ destacado: v })}>Destacar en el inicio</Interruptor>
+              </div>
+            </div>
+            {curso.enlace_vivo && (
+              <button type="button" onClick={avisarInscriptos} disabled={avisando} className="btn-secundario btn-chico">
+                {avisando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Mandar el enlace de Zoom a los inscriptos
+              </button>
+            )}
+          </>
+        )}
       </Seccion>
 
       <Seccion icono={BadgeDollarSign} titulo="Precio" bajada="Gratis, en pesos, en dólares o en ambas monedas.">
