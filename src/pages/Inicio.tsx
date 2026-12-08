@@ -7,6 +7,7 @@ import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion }
 import { cn, duracion, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import logoNavy from '@/assets/logo-navy.svg';
+import FotoConIA from '@/components/FotoConIA';
 
 export interface CursoLista {
   id: string;
@@ -213,23 +214,13 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-sm animate-fade-in-up retardo-3 lg:max-w-md">
-          <figure className="cristal overflow-hidden rounded-4xl shadow-strong">
-            <div className="relative aspect-[4/5] overflow-hidden">
-              <img src="/equipo/marco-en-vivo.jpg" alt="Marco Rossi, abogado, en su estudio" width={1000} height={1333} className="h-full w-full object-cover object-[50%_35%]" />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6">
-                <p className="text-xl font-black leading-tight">Dictado por Marco Rossi</p>
-                <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
-              </figcaption>
-            </div>
+          <figure className="cristal relative overflow-hidden rounded-4xl shadow-strong">
+            <FotoConIA />
+            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6">
+              <p className="text-xl font-black leading-tight">Dictado por Marco Rossi</p>
+              <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
+            </figcaption>
           </figure>
-          <div className="absolute -left-5 top-8 hidden animate-float items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong sm:flex">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600"><Video className="h-5 w-5" /></span>
-            <span className="text-xs font-black leading-tight">En vivo<br /><span className="font-semibold text-navy-medium">por Zoom</span></span>
-          </div>
-          <div className="absolute -right-5 top-[48%] hidden animate-float-lento items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong [animation-delay:1.5s] sm:flex">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><BadgeCheck className="h-5 w-5" /></span>
-            <span className="text-xs font-black leading-tight">Certificado<br /><span className="font-semibold text-navy-medium">verificable con QR</span></span>
-          </div>
         </div>
       </div>
     </section>
@@ -250,7 +241,6 @@ export default function Inicio() {
         <FondoTecnico />
         <div className="container relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:py-28">
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <span className="pildora pildora-clara animate-fade-in-up">Formación del Estudio Marco Rossi</span>
             <h1 className="mt-6 animate-fade-in-up text-[clamp(2.3rem,5.4vw,4.1rem)] font-black leading-[1.06] retardo-1">
               Aprendé IA con{' '}
               <span className="texto-degrade">quienes la usan todos los días.</span>

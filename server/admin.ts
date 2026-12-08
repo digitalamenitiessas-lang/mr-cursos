@@ -93,12 +93,13 @@ const esquemaCurso = z.object({
   requiere_examen: z.boolean(),
   nota_minima: z.number().int().min(1).max(100),
   preguntas_por_examen: z.number().int().min(1).max(100),
-  modalidad: z.enum(['grabado', 'en_vivo']),
-  fechas_texto: z.string().trim().max(160),
-  fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de inicio no es válida.').nullable().or(z.literal('').transform(() => null)),
-  enlace_vivo: z.string().trim().url('El enlace de Zoom no es válido.').startsWith('https://', 'El enlace de Zoom tiene que empezar con https://').max(500).nullable().or(z.literal('').transform(() => null)),
-  cupo: z.number().int().min(1).max(100_000).nullable(),
-  destacado: z.boolean(),
+  // Opcionales: quien no los manda no los toca.
+  modalidad: z.enum(['grabado', 'en_vivo']).optional(),
+  fechas_texto: z.string().trim().max(160).optional(),
+  fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de inicio no es válida.').nullable().or(z.literal('').transform(() => null)).optional(),
+  enlace_vivo: z.string().trim().url('El enlace de Zoom no es válido.').startsWith('https://', 'El enlace de Zoom tiene que empezar con https://').max(500).nullable().or(z.literal('').transform(() => null)).optional(),
+  cupo: z.number().int().min(1).max(100_000).nullable().optional(),
+  destacado: z.boolean().optional(),
 });
 
 ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
@@ -107,6 +108,9 @@ ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
   if (await q1('select 1 from cursos where slug = $1 and id <> $2', [d.slug, cursoId])) throw new ErrorHttp(409, 'Ya hay otro curso con esa dirección.');
 
   if (d.estado === 'publicado') {
+    const actual = await q1('select modalidad, fechas_texto from cursos where id = $1', [cursoId]);
+    const modalidad = d.modalidad ?? actual?.modalidad;
+    const fechas = d.fechas_texto ?? actual?.fechas_texto;
     const n = await q1(
       `select (select count(*)::int from clases where curso_id = $1) as clases,
               (select count(*)::int from clases where curso_id = $1 and youtube_id is null) as sin_video,
@@ -114,15 +118,15 @@ ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
       [cursoId],
     );
     if (n.clases === 0) throw new ErrorHttp(400, 'Para publicar, el curso necesita al menos una clase.');
-    if (d.modalidad === 'en_vivo' && !d.fechas_texto) throw new ErrorHttp(400, 'Para publicar un curso en vivo, completá cuándo es (por ejemplo, «17 y 18 de diciembre»).');
+    if (modalidad === 'en_vivo' && !fechas) throw new ErrorHttp(400, 'Para publicar un curso en vivo, completá cuándo es (por ejemplo, «17 y 18 de diciembre»).');
     // En vivo, las clases se dictan por Zoom: la grabación se carga después.
-    if (d.modalidad !== 'en_vivo' && n.sin_video > 0) throw new ErrorHttp(400, `Para publicar, todas las clases necesitan su video (faltan ${n.sin_video}).`);
+    if (modalidad !== 'en_vivo' && n.sin_video > 0) throw new ErrorHttp(400, `Para publicar, todas las clases necesitan su video (faltan ${n.sin_video}).`);
     if (!d.es_gratis && !d.precio_usd_centavos && !d.precio_ars_centavos) throw new ErrorHttp(400, 'Un curso pago necesita precio en dólares, en pesos o en ambos.');
     if (d.requiere_examen && n.preguntas < d.preguntas_por_examen) {
       throw new ErrorHttp(400, `El examen toma ${d.preguntas_por_examen} preguntas y hay ${n.preguntas} activas. Cargá más o bajá la cantidad.`);
     }
   }
-  const campos = Object.keys(d) as Array<keyof typeof d>;
+  const campos = (Object.keys(d) as Array<keyof typeof d>).filter((k) => d[k] !== undefined);
   await q(
     `update cursos set ${campos.map((k, i) => `${k} = $${i + 2}`).join(', ')}, updated_at = now() where id = $1`,
     [cursoId, ...campos.map((k) => d[k])],
