@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
 import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion } from '@/components/efectos';
-import { cn, duracion, precioTexto } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import logoNavy from '@/assets/logo-navy.svg';
 import EscritorioIA from '@/components/EscritorioIA';
@@ -21,6 +21,8 @@ export interface CursoLista {
   es_gratis: boolean;
   precio_usd_centavos: number;
   precio_ars_centavos: number;
+  precio_lista_ars_centavos?: number;
+  cuotas_sin_interes?: number;
   requiere_examen: boolean;
   total_clases: number;
   minutos: number;
@@ -32,6 +34,7 @@ export interface CursoLista {
   destacado: boolean;
   cupo_completo: boolean;
   proximamente?: boolean;
+  tiene_muestra?: boolean;
 }
 
 /** Curso en vivo que todavía no empezó (o sin fecha cargada). */
@@ -80,21 +83,36 @@ export function Portada({ curso, className }: { curso: Pick<CursoLista, 'portada
   );
 }
 
-/** Curso anunciado: en gris, sin precio ni enlace, para que se sepa que viene. */
+/** Curso anunciado: en gris y sin precio. Si tiene clase de muestra, se abre para verla. */
 function TarjetaProximamente({ curso }: { curso: CursoLista }) {
-  return (
-    <div className="flex h-full cursor-default flex-col overflow-hidden rounded-3xl border border-dashed border-foreground/15 bg-foreground/[0.03]" aria-label={`${curso.titulo}: próximamente`}>
-      <div className="relative grayscale opacity-60">
+  const contenido = (
+    <>
+      <div className="relative grayscale opacity-60 transition-all duration-700 group-hover:opacity-80">
         <Portada curso={curso} />
+        {curso.tiene_muestra && (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-navy-deep shadow-lg transition-transform duration-500 group-hover:scale-110"><PlayCircle className="h-7 w-7" /></span>
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col p-6">
         <span className="w-fit rounded-full bg-foreground/10 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-foreground/55">Próximamente</span>
         <h3 className="mt-3 text-xl font-black leading-tight text-foreground/50">{curso.titulo}</h3>
         {curso.descripcion_corta && <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/40">{curso.descripcion_corta}</p>}
-        <p className="mt-5 border-t border-foreground/10 pt-4 text-xs font-bold text-foreground/40">Todavía no abrió la inscripción</p>
+        {curso.tiene_muestra ? (
+          <p className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4 text-xs font-bold text-foreground/55">
+            Todavía no abrió la inscripción
+            <span className="flex items-center gap-1 text-accent">Ver la presentación <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" /></span>
+          </p>
+        ) : (
+          <p className="mt-5 border-t border-foreground/10 pt-4 text-xs font-bold text-foreground/40">Todavía no abrió la inscripción</p>
+        )}
       </div>
-    </div>
+    </>
   );
+  const clases = 'flex h-full flex-col overflow-hidden rounded-3xl border border-dashed border-foreground/15 bg-foreground/[0.03]';
+  if (!curso.tiene_muestra) return <div className={cn(clases, 'cursor-default')} aria-label={`${curso.titulo}: próximamente`}>{contenido}</div>;
+  return <Link to={`/cursos/${curso.slug}`} className={cn(clases, 'group transition-colors hover:border-accent/40')} aria-label={`${curso.titulo}: próximamente, ver la presentación`}>{contenido}</Link>;
 }
 
 export function TarjetaCurso({ curso }: { curso: CursoLista }) {
@@ -105,8 +123,15 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
         <Portada curso={curso} />
         <div className="absolute inset-x-4 bottom-4 flex items-end justify-between">
           <span className="cristal rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">{curso.nivel}</span>
-          <span className={cn('rounded-full px-3.5 py-1.5 text-sm font-black shadow-lg', curso.es_gratis ? 'bg-emerald-400 text-emerald-950' : 'bg-white text-navy-deep')}>
-            {curso.es_gratis ? 'Gratis' : precioTexto(curso).split(' · ')[0]}
+          <span className="flex flex-col items-end gap-1">
+            {descuento(curso) && (
+              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow-lg">
+                {descuento(curso)!.porcentaje}% off · <s className="opacity-80">{ars(descuento(curso)!.antes)}</s>
+              </span>
+            )}
+            <span className={cn('rounded-full px-3.5 py-1.5 text-sm font-black shadow-lg', curso.es_gratis ? 'bg-emerald-400 text-emerald-950' : 'bg-white text-navy-deep')}>
+              {curso.es_gratis ? 'Gratis' : precioTexto(curso).split(' · ')[0]}
+            </span>
           </span>
         </div>
         {curso.modalidad === 'en_vivo' && !curso.inscripto && (
@@ -227,7 +252,12 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
               {curso.inscripto ? 'Ir al aula' : curso.cupo_completo ? 'Ver el curso' : 'Reservar mi lugar'} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
             {!curso.es_gratis && !curso.inscripto && (
-              <span className="text-lg font-black">{precioTexto(curso).split(' · ')[0]} <span className="text-sm font-semibold text-white/60">· pago con Mercado Pago</span></span>
+              <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-lg font-black">
+                {descuento(curso) && <s className="text-base font-bold text-white/50">{ars(descuento(curso)!.antes)}</s>}
+                {precioTexto(curso).split(' · ')[0]}
+                {descuento(curso) && <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">{descuento(curso)!.porcentaje}% off</span>}
+                <span className="text-sm font-semibold text-white/60">· {cuotasTexto(curso) ?? 'pago con Mercado Pago'}</span>
+              </span>
             )}
           </div>
         </div>

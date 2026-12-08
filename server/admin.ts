@@ -110,11 +110,17 @@ const esquemaCurso = z.object({
   cupo: z.number().int().min(1).max(100_000).nullable().optional(),
   destacado: z.boolean().optional(),
   para_quien: z.string().trim().max(1200).optional(),
+  // Precio «antes» (tachado) y cuotas sin interés: solo se muestran; se cobra precio_ars_centavos.
+  precio_lista_ars_centavos: z.number().int().min(0).max(2_000_000_000).optional(),
+  cuotas_sin_interes: z.union([z.literal(0), z.literal(3), z.literal(6), z.literal(9), z.literal(12)]).optional(),
 });
 
 ruta('PATCH', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
   const d = esquemaCurso.parse(c.body);
   const cursoId = id(c.params.id);
+  if (d.precio_lista_ars_centavos && d.precio_lista_ars_centavos <= d.precio_ars_centavos) {
+    throw new ErrorHttp(400, 'El precio de antes tiene que ser mayor que el precio en pesos (o 0 para no mostrar descuento).');
+  }
   if (await q1('select 1 from cursos where slug = $1 and id <> $2', [d.slug, cursoId])) throw new ErrorHttp(409, 'Ya hay otro curso con esa dirección.');
 
   if (d.estado === 'publicado') {

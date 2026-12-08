@@ -17,7 +17,21 @@ export function dinero(centavos: number, moneda: string): string {
   return moneda === 'USD' ? usd(centavos) : ars(centavos);
 }
 
-export interface Precio { es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number }
+export interface Precio { es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number; precio_lista_ars_centavos?: number; cuotas_sin_interes?: number }
+
+/** Descuento en pesos para mostrar: el precio de antes (tachado) y el porcentaje. Null si no hay. */
+export function descuento(c: Precio): { antes: number; porcentaje: number; ahorro: number } | null {
+  const antes = c.precio_lista_ars_centavos ?? 0;
+  if (c.es_gratis || !c.precio_ars_centavos || antes <= c.precio_ars_centavos) return null;
+  return { antes, porcentaje: Math.round((1 - c.precio_ars_centavos / antes) * 100), ahorro: antes - c.precio_ars_centavos };
+}
+
+/** «3 cuotas sin interés de $ 26.667», si el curso las ofrece en pesos. */
+export function cuotasTexto(c: Precio): string | null {
+  const n = c.cuotas_sin_interes ?? 0;
+  if (c.es_gratis || !n || !c.precio_ars_centavos) return null;
+  return `${n} cuotas sin interés de ${ars(Math.ceil(c.precio_ars_centavos / n / 100) * 100)}`;
+}
 
 export function precioTexto(c: Precio): string {
   if (c.es_gratis) return 'Gratis';

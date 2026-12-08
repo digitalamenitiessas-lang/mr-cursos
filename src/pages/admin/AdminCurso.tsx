@@ -35,7 +35,7 @@ interface Modulo { id: string; titulo: string; clases: Clase[]; disponible_desde
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
-  horas: number; estado: 'borrador' | 'publicado' | 'proximamente'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number;
+  horas: number; estado: 'borrador' | 'publicado' | 'proximamente'; es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number; precio_lista_ars_centavos: number; cuotas_sin_interes: number;
   requiere_examen: boolean; nota_minima: number; preguntas_por_examen: number; modulos: Modulo[]; preguntas: Pregunta[];
   modalidad: 'grabado' | 'en_vivo'; fechas_texto: string; fecha_inicio: string | null; enlace_vivo: string | null; cupo: number | null; destacado: boolean; para_quien: string;
 }
@@ -59,7 +59,7 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
   const [f, setF] = useState({
     titulo: curso.titulo, slug: curso.slug, descripcion_corta: curso.descripcion_corta, descripcion: curso.descripcion, portada_url: curso.portada_url ?? '',
     docente: curso.docente, nivel: curso.nivel, horas: curso.horas, es_gratis: curso.es_gratis,
-    usd: curso.precio_usd_centavos / 100, ars: curso.precio_ars_centavos / 100,
+    usd: curso.precio_usd_centavos / 100, ars: curso.precio_ars_centavos / 100, lista: (curso.precio_lista_ars_centavos ?? 0) / 100, cuotas_sin_interes: curso.cuotas_sin_interes ?? 0,
     requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima, preguntas_por_examen: curso.preguntas_por_examen,
     modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, para_quien: curso.para_quien ?? '', fecha_inicio: curso.fecha_inicio ?? '', enlace_vivo: curso.enlace_vivo ?? '',
     cupo: curso.cupo ? String(curso.cupo) : '', destacado: curso.destacado,
@@ -83,10 +83,10 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
   async function guardar(estado: Curso['estado'], accion: string) {
     setOcupado(accion);
     try {
-      const { usd, ars, cupo, ...resto } = f;
+      const { usd, ars, lista, cupo, ...resto } = f;
       await api(`/admin/cursos/${curso.id}`, {
         metodo: 'PATCH',
-        body: { ...resto, cupo: Number(cupo) > 0 ? Math.round(Number(cupo)) : null, portada_url: f.portada_url.trim() || null, estado, precio_usd_centavos: Math.round((usd || 0) * 100), precio_ars_centavos: Math.round((ars || 0) * 100) },
+        body: { ...resto, cupo: Number(cupo) > 0 ? Math.round(Number(cupo)) : null, portada_url: f.portada_url.trim() || null, estado, precio_usd_centavos: Math.round((usd || 0) * 100), precio_ars_centavos: Math.round((ars || 0) * 100), precio_lista_ars_centavos: Math.round((lista || 0) * 100) },
       });
       toast.success(accion === 'publicar' ? 'Curso publicado: ya figura en el catálogo.' : accion === 'proximamente' ? 'El curso figura en el catálogo como «próximamente», sin inscripción.' : accion === 'ocultar' ? 'El curso volvió a borrador y ya no figura en el catálogo.' : 'Cambios guardados.');
       alGuardar();
@@ -179,6 +179,15 @@ function Datos({ curso, alGuardar }: { curso: Curso; alGuardar: () => void }) {
             </Campo>
             <Campo rotulo="Precio en dólares (Stripe)" ayuda="Para alumnos del exterior. 0 para no ofrecerlo en dólares.">
               <input className="campo" type="number" min={0} step="0.01" value={f.usd} onChange={(e) => poner({ usd: Number(e.target.value) })} />
+            </Campo>
+            <Campo rotulo="Precio de antes, en pesos (se muestra tachado)" ayuda={f.lista > f.ars && f.ars > 0 ? `Se va a ver «${Math.round((1 - f.ars / f.lista) * 100)}% de descuento». Se cobra el precio en pesos.` : 'Mayor que el precio en pesos para mostrarlo con descuento. 0 para no mostrar descuento.'}>
+              <input className="campo" type="number" min={0} step="1" value={f.lista} onChange={(e) => poner({ lista: Number(e.target.value) })} />
+            </Campo>
+            <Campo rotulo="Cuotas sin interés (Mercado Pago)" ayuda="Solo el cartel en la página. Tienen que estar activadas en tu cuenta de Mercado Pago: si no, el alumno paga interés.">
+              <select className="campo" value={f.cuotas_sin_interes} onChange={(e) => poner({ cuotas_sin_interes: Number(e.target.value) })}>
+                <option value={0}>No mostrar</option>
+                {[3, 6, 9, 12].map((n) => <option key={n} value={n}>{n} cuotas sin interés</option>)}
+              </select>
             </Campo>
           </div>
         )}

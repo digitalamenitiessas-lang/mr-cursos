@@ -160,6 +160,12 @@ r = await admin('PATCH', `/api/admin/clases/${claseNueva}`, { titulo: 'Clase 1',
 ok(r.datos.youtube_id === 'aqz-KE-bpKQ', 'saca el id del enlace de YouTube');
 r = await admin('PATCH', `/api/admin/cursos/${nuevo}`, cuerpo({ es_gratis: false }));
 ok(r.status === 400, 'no publica un curso pago sin precio');
+r = await admin('PATCH', `/api/admin/cursos/${nuevo}`, cuerpo({ es_gratis: false, precio_ars_centavos: 8_000_000, precio_lista_ars_centavos: 6_000_000 }));
+ok(r.status === 400, 'el precio de antes tiene que ser mayor que el que se cobra');
+r = await admin('PATCH', `/api/admin/cursos/${nuevo}`, cuerpo({ es_gratis: false, precio_ars_centavos: 8_000_000, precio_lista_ars_centavos: 12_000_000, cuotas_sin_interes: 3 }));
+ok(r.status === 200, 'publica un curso con descuento y cuotas sin interés');
+r = await anonimo('GET', `/api/cursos/${base.slug}`);
+ok(r.datos.curso?.precio_lista_ars_centavos === 12_000_000 && r.datos.curso?.cuotas_sin_interes === 3 && r.datos.curso?.precio_ars_centavos === 8_000_000, 'el detalle público trae el precio de antes y las cuotas');
 r = await admin('PATCH', `/api/admin/cursos/${nuevo}`, cuerpo());
 ok(r.status === 200, 'publica el curso completo');
 r = await admin('DELETE', `/api/admin/cursos/${nuevo}`);

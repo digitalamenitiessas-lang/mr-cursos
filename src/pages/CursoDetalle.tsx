@@ -8,7 +8,7 @@ import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
 import { Estrellas, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
-import { ars, cn, duracion, usd } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, usd } from '@/lib/util';
 import { Portada, PuntoVivo, type CursoLista } from './Inicio';
 
 interface Detalle extends CursoLista {
@@ -290,6 +290,8 @@ export default function CursoDetalle() {
     `Nivel ${c.nivel.toLowerCase()}`,
   ];
   const conMarco = /marco rossi/i.test(c.docente);
+  const proximamente = c.estado === 'proximamente';
+  const rebaja = descuento(c);
   const primeraMuestra = modulos.flatMap((m) => m.clases).find((cl) => cl.vista_previa && cl.video_id);
 
   return (
@@ -302,7 +304,8 @@ export default function CursoDetalle() {
             {vivo
               ? <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-black uppercase tracking-widest text-navy-deep"><PuntoVivo /> Curso en vivo</span>
               : <span className="pildora pildora-clara">{c.es_gratis ? 'Curso gratuito' : 'Curso'}</span>}
-            {c.estado !== 'publicado' && <span className="insignia bg-amber-400 text-amber-950">Borrador: solo lo ve administración</span>}
+            {proximamente && <span className="insignia bg-white/15 text-white">Próximamente</span>}
+            {c.estado === 'borrador' && <span className="insignia bg-amber-400 text-amber-950">Borrador: solo lo ve administración</span>}
           </div>
           <p className="mt-5 animate-fade-in-up text-xs font-black uppercase tracking-[0.18em] text-accent-claro retardo-1">{resumen.join(' · ')}</p>
           <h1 className="mt-3 animate-fade-in-up text-[clamp(2rem,4.6vw,3.4rem)] font-black leading-[1.08] retardo-1">{c.titulo}</h1>
@@ -358,22 +361,39 @@ export default function CursoDetalle() {
           <div className="group sticky top-24 animate-fade-in-up overflow-hidden rounded-4xl border border-foreground/10 bg-card shadow-strong retardo-2">
             <Portada curso={c} />
             <div className="space-y-5 p-6">
+              {proximamente ? (
+                <div>
+                  <p className="text-2xl font-black leading-tight">Próximamente</p>
+                  <p className="mt-1.5 text-sm font-medium text-muted-foreground">Todavía no abrió la inscripción. Mientras tanto, mirá la presentación gratis.</p>
+                </div>
+              ) : (
               <div>
                 {c.es_gratis ? (
                   <p className="text-4xl font-black text-exito">Gratis</p>
                 ) : (
                   <div>
+                    {rebaja && (
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-md">{rebaja.porcentaje}% de descuento</span>
+                        <s className="text-lg font-bold text-muted-foreground">{ars(rebaja.antes)}</s>
+                      </div>
+                    )}
                     {c.precio_ars_centavos > 0 && <p className="text-4xl font-black leading-none">{ars(c.precio_ars_centavos)} <span className="text-sm font-bold text-muted-foreground">pesos</span></p>}
+                    {rebaja && <p className="mt-1.5 text-sm font-bold text-rose-600">Ahorrás {ars(rebaja.ahorro)}</p>}
+                    {cuotasTexto(c) && <p className="mt-2 inline-flex rounded-lg bg-exito/10 px-2.5 py-1 text-sm font-black text-exito">{cuotasTexto(c)}</p>}
                     {c.precio_usd_centavos > 0 && <p className={c.precio_ars_centavos ? 'mt-1.5 text-sm font-semibold text-muted-foreground' : 'text-4xl font-black leading-none'}>{c.precio_ars_centavos ? 'o ' : ''}{usd(c.precio_usd_centavos)} desde el exterior</p>}
                   </div>
                 )}
               </div>
-              {primeraMuestra && !c.inscripto && (
-                <button type="button" onClick={() => setMuestra(primeraMuestra)} className="btn-secundario w-full"><Eye className="h-4 w-4" /> Ver una clase gratis</button>
               )}
-              <Compra curso={c} alInscribir={recargar} />
-              {!c.es_gratis && !c.inscripto && !c.cupo_completo && c.precio_ars_centavos > 0 && (
-                <p className="text-center text-xs font-medium leading-relaxed text-muted-foreground">Pago único con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta. Las cuotas disponibles las muestra Mercado Pago según tu tarjeta.</p>
+              {primeraMuestra && !c.inscripto && (
+                <button type="button" onClick={() => setMuestra(primeraMuestra)} className={cn(proximamente ? 'btn-primario btn-grande group' : 'btn-secundario', 'w-full')}>
+                  {proximamente && <span className="con-brillo absolute inset-0" />}<Eye className="h-4 w-4" /> {proximamente ? 'Ver la presentación gratis' : 'Ver una clase gratis'}
+                </button>
+              )}
+              {!proximamente && <Compra curso={c} alInscribir={recargar} />}
+              {!proximamente && !c.es_gratis && !c.inscripto && !c.cupo_completo && c.precio_ars_centavos > 0 && (
+                <p className="text-center text-xs font-medium leading-relaxed text-muted-foreground">{cuotasTexto(c) ? `Pago con Mercado Pago: ${cuotasTexto(c)} con tarjeta de crédito, o en un pago con débito o dinero en cuenta.` : 'Pago único con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta. Las cuotas disponibles las muestra Mercado Pago según tu tarjeta.'}</p>
               )}
               <ul className="space-y-3 border-t pt-5 text-sm font-medium text-foreground/70">
                 {vivo ? (
@@ -392,7 +412,7 @@ export default function CursoDetalle() {
                 </li>
                 {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} horas</li>}
               </ul>
-              {!c.es_gratis && (
+              {!proximamente && !c.es_gratis && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950">
                   <p className="flex items-center gap-2 text-sm font-black"><ShieldCheck className="h-4 w-4 text-emerald-600" /> Comprás sin riesgo</p>
                   <ul className="mt-2 space-y-1.5 text-xs font-medium leading-snug">
@@ -414,7 +434,7 @@ export default function CursoDetalle() {
         {muestra?.video_id && (
           <>
             <VideoPropio key={muestra.id} videoId={muestra.video_id} claseId={muestra.id} titulo={muestra.titulo} subtitulos={muestra.subtitulos} liviano={false} marca="" muestra />
-            {!c.inscripto && (
+            {!c.inscripto && !proximamente && (
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm font-medium text-muted-foreground">¿Te sirvió? El curso completo tiene {c.total_clases} clases y certificado.</p>
                 <button type="button" onClick={() => { setMuestra(null); document.querySelector('aside')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-primario shrink-0">Quiero el curso</button>

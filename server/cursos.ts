@@ -8,7 +8,7 @@ import { correoInscripcion } from './correo';
 import { config } from './config';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
-  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.requiere_examen, c.nota_minima,
+  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.precio_lista_ars_centavos, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
   c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado, c.para_quien, c.estado = 'proximamente' as proximamente,
   (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo`;
 
@@ -22,7 +22,9 @@ export async function controlarCupo(cursoId: string) {
 }
 
 const RESUMEN_CLASES = `(select count(*)::int from clases where curso_id = c.id) as total_clases,
-  (select coalesce(sum(duracion_min), 0)::int from clases where curso_id = c.id) as minutos`;
+  (select coalesce(sum(duracion_min), 0)::int from clases where curso_id = c.id) as minutos,
+  exists (select 1 from clases cl join archivos v on v.id = cl.video_id and v.estado = 'listo'
+           where cl.curso_id = c.id and cl.vista_previa) as tiene_muestra`;
 
 ruta('GET', '/api/cursos', {}, async (c: Ctx) => ({
   cursos: await q(
@@ -56,7 +58,8 @@ ruta('GET', '/api/cursos/:slug', {}, async (c: Ctx) => {
        from cursos c where c.slug = $1`,
     [c.params.slug, c.usuario?.id ?? null],
   );
-  if (!curso || (curso.estado !== 'publicado' && !esAdmin)) throw new ErrorHttp(404, 'Ese curso no existe.');
+  // Un curso «próximamente» también se abre: sin inscripción ni pago, para conocerlo y ver su clase de muestra.
+  if (!curso || (curso.estado === 'borrador' && !esAdmin)) throw new ErrorHttp(404, 'Ese curso no existe.');
   return { curso: { ...curso, modulos: await temario(curso.id) } };
 });
 
