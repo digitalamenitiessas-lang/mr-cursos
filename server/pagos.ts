@@ -14,6 +14,7 @@ import { q, q1, transaccion } from './db';
 import { config } from './config';
 import { correoInscripcion } from './correo';
 import { controlarCupo } from './cursos';
+import { whatsapp } from './auth';
 
 let stripeCliente: Stripe | null = null;
 function stripe(): Stripe {
@@ -132,9 +133,15 @@ async function verificarMercadoPago(paymentId: string): Promise<string | null> {
 // ---------------------------------------------------------------------------
 
 ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
-  const d = z.object({ slug: z.string().max(120), proveedor: z.enum(['stripe', 'mercadopago', 'simulado']) }).parse(c.body);
+  const d = z.object({ slug: z.string().max(120), proveedor: z.enum(['stripe', 'mercadopago', 'simulado']), whatsapp: whatsapp.optional() }).parse(c.body);
   const curso = await q1(`select * from cursos where slug = $1 and estado = 'publicado'`, [d.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
+  if (d.whatsapp) await q('update usuarios set whatsapp = $2 where id = $1', [c.usuario.id, d.whatsapp]);
+  // En vivo, el WhatsApp es para mandar el enlace de Zoom y los recordatorios.
+  if (curso.modalidad === 'en_vivo' && !d.whatsapp) {
+    const u = await q1('select whatsapp from usuarios where id = $1', [c.usuario.id]);
+    if (!u?.whatsapp) throw new ErrorHttp(400, 'Dejanos tu WhatsApp para mandarte el enlace de Zoom y los recordatorios.');
+  }
   if (curso.es_gratis) throw new ErrorHttp(400, 'Este curso es gratuito: no hace falta pagar.');
   const insc = await q1('select estado from inscripciones where usuario_id = $1 and curso_id = $2', [c.usuario.id, curso.id]);
   if (insc?.estado === 'activa') throw new ErrorHttp(409, 'Ya estás inscripto en este curso.');

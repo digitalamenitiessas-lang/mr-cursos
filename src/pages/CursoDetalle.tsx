@@ -1,11 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Award, BarChart3, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
-import { Estrellas, Ventana } from '@/components/alumno';
+import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
 import { ars, cn, cuotasTexto, descuento, duracion, usd } from '@/lib/util';
@@ -69,7 +69,10 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   const { usuario, capacidades } = useSesion();
   const navegar = useNavigate();
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [whatsapp, setWhatsapp] = useState('');
   const volver = encodeURIComponent(`/cursos/${curso.slug}`);
+  // En los cursos en vivo pedimos el WhatsApp antes de pagar (si la cuenta todavía no lo tiene).
+  const pideWhatsapp = curso.modalidad === 'en_vivo' && !usuario?.whatsapp;
 
   if (curso.inscripto) {
     return (
@@ -97,9 +100,14 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   }
 
   async function pagar(proveedor: string) {
+    if (pideWhatsapp && whatsapp.replace(/\D/g, '').length < 10) {
+      toast.error('Dejanos tu WhatsApp con código de área, por ejemplo 381 555 1234.');
+      document.getElementById('compra-whatsapp')?.focus();
+      return;
+    }
     setOcupado(proveedor);
     try {
-      const { url } = await api('/pagos/iniciar', { body: { slug: curso.slug, proveedor } });
+      const { url } = await api('/pagos/iniciar', { body: { slug: curso.slug, proveedor, ...(pideWhatsapp ? { whatsapp } : {}) } });
       window.location.assign(url);
     } catch (e) {
       toast.error(mensajeDe(e));
@@ -119,6 +127,13 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   const conStripe = capacidades.stripe && curso.precio_usd_centavos > 0;
   return (
     <div className="space-y-2.5">
+      {pideWhatsapp && (
+        <div className="space-y-1.5 pb-1">
+          <label htmlFor="compra-whatsapp" className="text-sm font-bold">Tu WhatsApp</label>
+          <input id="compra-whatsapp" className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej.: 381 555 1234" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+          <p className="text-xs font-medium text-muted-foreground">{MOTIVO_WHATSAPP}</p>
+        </div>
+      )}
       {conMp && (
         <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario group w-full flex-col !gap-0.5 !py-3.5">
           <span className="con-brillo absolute inset-0" />
@@ -263,6 +278,14 @@ export default function CursoDetalle() {
   const { usuario } = useSesion();
   const { datos, error, cargando, recargar } = useDatos(() => api<{ curso: Detalle }>(`/cursos/${slug}`), [slug, usuario?.id]);
   const [muestra, setMuestra] = useState<ClaseTemario | null>(null);
+  const [params, setParams] = useSearchParams();
+  // Con ?muestra=1 (botón «Ver la presentación gratis» del inicio) se abre directo la clase de muestra.
+  useEffect(() => {
+    if (!datos || params.get('muestra') !== '1') return;
+    const cl = datos.curso.modulos.flatMap((m) => m.clases).find((x) => x.vista_previa && x.video_id);
+    if (cl) setMuestra(cl);
+    setParams({}, { replace: true });
+  }, [datos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (cargando && !datos) return <Cargando />;
   if (error || !datos) return <div className="container py-12"><Aviso>{error || 'Ese curso no existe.'}</Aviso></div>;
@@ -286,7 +309,7 @@ export default function CursoDetalle() {
 
   const resumen = [
     vivo ? `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo` : `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'}`,
-    ...(c.horas > 0 ? [`${c.horas} horas`] : []),
+    ...(c.horas > 0 ? [`${c.horas} ${c.horas === 1 ? 'hora' : 'horas'}`] : []),
     `Nivel ${c.nivel.toLowerCase()}`,
   ];
   const conMarco = /marco rossi/i.test(c.docente);
@@ -410,7 +433,7 @@ export default function CursoDetalle() {
                     ? `Certificado con QR al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
                     : 'Certificado con QR al completar todas las clases'}
                 </li>
-                {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} horas</li>}
+                {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}</li>}
               </ul>
               {!proximamente && !c.es_gratis && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950">
@@ -436,7 +459,7 @@ export default function CursoDetalle() {
             <VideoPropio key={muestra.id} videoId={muestra.video_id} claseId={muestra.id} titulo={muestra.titulo} subtitulos={muestra.subtitulos} liviano={false} marca="" muestra />
             {!c.inscripto && !proximamente && (
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm font-medium text-muted-foreground">¿Te sirvió? El curso completo tiene {c.total_clases} clases y certificado.</p>
+                <p className="text-sm font-medium text-muted-foreground">{vivo ? `¿Te sirvió? Son ${modulos.length} encuentros en vivo por Zoom${c.fechas_texto ? ` (${c.fechas_texto})` : ''}, con certificado.` : `¿Te sirvió? El curso completo tiene ${c.total_clases} clases y certificado.`}</p>
                 <button type="button" onClick={() => { setMuestra(null); document.querySelector('aside')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-primario shrink-0">Quiero el curso</button>
               </div>
             )}

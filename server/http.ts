@@ -19,6 +19,7 @@ export interface Usuario {
   apellido: string;
   rol: 'alumno' | 'admin';
   pais: string | null;
+  whatsapp: string | null;
   email_verificado: boolean;
 }
 
@@ -104,7 +105,7 @@ async function cargarSesion(req: IncomingMessage): Promise<{ usuario: Usuario; s
   if (!token || token.length < 20) return null;
   const fila = await q1(
     `select s.id as sesion_id, s.ultimo_uso_at, u.id, u.email, u.nombre, u.apellido, u.rol, u.pais,
-            (u.email_verificado_at is not null) as email_verificado
+            u.whatsapp, (u.email_verificado_at is not null) as email_verificado
        from sesiones s join usuarios u on u.id = s.usuario_id
       where s.token_hash = $1 and s.expira_at > now() and u.activo`,
     [sha256(token)],

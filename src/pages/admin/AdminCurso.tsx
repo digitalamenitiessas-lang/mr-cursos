@@ -704,11 +704,12 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
       {datos?.alumnos.length === 0 && <Vacio titulo="Este curso todavía no tiene alumnos" />}
       {datos?.alumnos.length > 0 && (
         <Tabla>
-            <thead><tr><th>Alumno</th><th>Ingresó por</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th><th></th></tr></thead>
+            <thead><tr><th>Alumno</th><th>WhatsApp</th><th>Ingresó por</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th><th></th></tr></thead>
             <tbody>
               {datos.alumnos.map((a: any) => (
                 <tr key={a.inscripcion_id} className={a.estado === 'activa' ? '' : 'opacity-50'}>
                   <td><Persona nombre={a.nombre} apellido={a.apellido} email={a.email} /></td>
+                  <td className="whitespace-nowrap">{a.whatsapp ? <a href={`https://wa.me/${a.whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline">+{a.whatsapp}</a> : <span className="text-muted-foreground">—</span>}</td>
                   <td><span className="insignia bg-foreground/5">{ORIGEN[a.origen]}</span></td>
                   <td className="whitespace-nowrap">{fechaCorta(a.created_at)}</td>
                   <td><span className="flex items-center gap-2.5"><Aro valor={totalClases ? (a.clases_vistas / totalClases) * 100 : 0} tam={38} grosor={4}><span className="text-[10px]">{a.clases_vistas}/{totalClases}</span></Aro></span></td>

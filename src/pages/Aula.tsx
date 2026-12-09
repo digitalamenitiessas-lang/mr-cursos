@@ -12,7 +12,7 @@ import Reproductor from '@/components/Reproductor';
 import VideoPropio, { type ControlVideo } from '@/components/VideoPropio';
 import { tamano } from '@/lib/subidas';
 import { Aro, FondoTecnico } from '@/components/efectos';
-import { BotonAyuda, Estrellas } from '@/components/alumno';
+import { BotonAyuda, Estrellas, PedirWhatsapp } from '@/components/alumno';
 
 /** El aula va en modo oscuro, como una sala de cine: el video es lo que importa. */
 function Sala({ children }: { children: ReactNode }) {
@@ -453,6 +453,8 @@ export default function Aula() {
             )}
           </div>
         )}
+
+        {curso.modalidad === 'en_vivo' && <PedirWhatsapp />}
 
         <Avisos slug={slug} />
 

@@ -59,7 +59,7 @@ async function crearTokenEmail(usuarioId: string, tipo: 'verificar' | 'recuperar
 
 async function usuarioPublico(id: string) {
   return q1(
-    `select id, email, nombre, apellido, rol, pais, (email_verificado_at is not null) as email_verificado, not sin_recordatorios as recordatorios
+    `select id, email, nombre, apellido, rol, pais, whatsapp, (email_verificado_at is not null) as email_verificado, not sin_recordatorios as recordatorios
        from usuarios where id = $1`,
     [id],
   );
@@ -67,6 +67,32 @@ async function usuarioPublico(id: string) {
 
 const password = z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200);
 const nombre = z.string().trim().min(2, 'Completá este dato.').max(80);
+
+/**
+ * WhatsApp en formato internacional, solo dígitos (para wa.me). Sin «+», un número de 10 dígitos se toma como
+ * argentino: 381 555 1234 → 5493815551234. Devuelve null si no parece un teléfono.
+ */
+export function normalizarWhatsapp(texto: string): string | null {
+  const t = texto.trim();
+  let d = t.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (!t.startsWith('+') && !d.startsWith('54')) {
+    d = d.replace(/^0/, '');
+    // 381 15 555 1234 → 381 555 1234 (el 15 del celular va después del código de área de 2 a 4 dígitos).
+    if (d.length === 12) {
+      for (const area of [2, 3, 4]) if (d.slice(area, area + 2) === '15') { d = d.slice(0, area) + d.slice(area + 2); break; }
+    }
+    if (d.length === 10) d = '549' + d;
+  }
+  return d.length >= 10 && d.length <= 15 ? d : null;
+}
+const MENSAJE_WHATSAPP = 'Revisá el WhatsApp: con código de área, por ejemplo 381 555 1234.';
+// Con ErrorHttp (y no un error de zod) el mensaje llega sin el nombre del campo adelante.
+export const whatsapp = z.string().max(30).transform((v) => {
+  const n = normalizarWhatsapp(v);
+  if (!n) throw new ErrorHttp(400, MENSAJE_WHATSAPP);
+  return n;
+});
 
 const esquemaRegistro = z.object({
   email: z.string().trim().toLowerCase().email('El email no es válido.').max(200),
@@ -157,9 +183,18 @@ ruta('POST', '/api/auth/restablecer', { limite: { max: 10, ventanaSeg: 900 } }, 
 
 ruta('PATCH', '/api/auth/perfil', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
-  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish(), recordatorios: z.boolean().optional() }).parse(c.body);
+  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish(), recordatorios: z.boolean().optional(), whatsapp: z.union([z.literal(''), whatsapp]).optional() }).parse(c.body);
   await q('update usuarios set nombre = $2, apellido = $3, pais = $4, sin_recordatorios = coalesce(not $5::boolean, sin_recordatorios) where id = $1',
     [c.usuario.id, d.nombre, d.apellido, d.pais || null, d.recordatorios ?? null]);
+  if (d.whatsapp !== undefined) await q('update usuarios set whatsapp = $2 where id = $1', [c.usuario.id, d.whatsapp || null]);
+  return { usuario: await usuarioPublico(c.usuario.id) };
+});
+
+// Solo el WhatsApp: lo pide el aula de los cursos en vivo y la compra.
+ruta('PUT', '/api/auth/whatsapp', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
+  const d = z.object({ whatsapp }).parse(c.body);
+  await q('update usuarios set whatsapp = $2 where id = $1', [c.usuario.id, d.whatsapp]);
   return { usuario: await usuarioPublico(c.usuario.id) };
 });
 

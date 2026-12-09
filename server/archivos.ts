@@ -301,7 +301,7 @@ async function archivoPermitido(c: Ctx, aid: string, { muestra = false } = {}) {
     `select a.*, exists (select 1 from inscripciones i where i.curso_id = a.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto,
             coalesce((select m.disponible_desde > now() from clases cl join modulos m on m.id = cl.modulo_id where cl.id = a.clase_id), false) as bloqueado,
             exists (select 1 from clases cl join cursos cu on cu.id = cl.curso_id
-                     where cl.video_id = a.id and cl.vista_previa and cu.estado = 'publicado') as de_muestra
+                     where cl.video_id = a.id and cl.vista_previa and cu.estado in ('publicado', 'proximamente')) as de_muestra
        from archivos a where a.id = $1`,
     [aid, c.usuario?.id ?? null],
   );

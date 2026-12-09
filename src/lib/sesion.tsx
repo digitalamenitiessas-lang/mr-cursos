@@ -10,6 +10,7 @@ export interface Usuario {
   apellido: string;
   rol: 'alumno' | 'admin';
   pais: string | null;
+  whatsapp?: string | null;
   email_verificado: boolean;
   recordatorios?: boolean;
 }

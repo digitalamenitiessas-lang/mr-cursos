@@ -234,11 +234,12 @@ function Inscriptos() {
         <>
           <p className="text-sm font-semibold text-muted-foreground">{filas.length} inscripciones · {activas} con acceso</p>
           <Tabla>
-            <thead><tr><th>Alumno</th><th>Curso</th><th>Ingresó por</th><th>Pagó</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th></tr></thead>
+            <thead><tr><th>Alumno</th><th>WhatsApp</th><th>Curso</th><th>Ingresó por</th><th>Pagó</th><th>Desde</th><th>Avance</th><th>Nota</th><th>Certificado</th></tr></thead>
             <tbody>
               {filas.map((i: any) => (
                 <tr key={i.inscripcion_id} className={i.estado === 'activa' ? '' : 'opacity-50'}>
                   <td><Persona nombre={i.nombre} apellido={i.apellido} email={i.email} /></td>
+                  <td className="whitespace-nowrap">{i.whatsapp ? <a href={`https://wa.me/${i.whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline">+{i.whatsapp}</a> : <span className="text-muted-foreground">—</span>}</td>
                   <td className="font-medium"><Link to={`/admin/cursos/${i.curso_id}`} className="hover:text-accent">{i.curso}</Link></td>
                   <td><span className="insignia bg-foreground/5">{ORIGEN_INSCRIPCION[i.origen] ?? i.origen}</span></td>
                   <td className="whitespace-nowrap font-bold">{i.pago_centavos != null ? dinero(i.pago_centavos, i.pago_moneda) : '—'}</td>

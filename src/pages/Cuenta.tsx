@@ -7,7 +7,7 @@ import { Campo } from '@/components/ui';
 
 export default function Cuenta() {
   const { usuario, recargar } = useSesion();
-  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '', recordatorios: usuario!.recordatorios ?? true });
+  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '', whatsapp: usuario!.whatsapp ? `+${usuario!.whatsapp}` : '', recordatorios: usuario!.recordatorios ?? true });
   const [claves, setClaves] = useState({ actual: '', nueva: '' });
   const [ocupado, setOcupado] = useState<string | null>(null);
 
@@ -51,7 +51,10 @@ export default function Cuenta() {
           <Campo rotulo="Apellido"><input className="campo" required minLength={2} value={perfil.apellido} onChange={(e) => setPerfil({ ...perfil, apellido: e.target.value })} /></Campo>
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">Así van a figurar en los certificados que se emitan de ahora en más. Los ya emitidos no cambian.</p>
-        <Campo rotulo="País"><input className="campo" value={perfil.pais} onChange={(e) => setPerfil({ ...perfil, pais: e.target.value })} /></Campo>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo rotulo="País"><input className="campo" value={perfil.pais} onChange={(e) => setPerfil({ ...perfil, pais: e.target.value })} /></Campo>
+          <Campo rotulo="WhatsApp" ayuda="Para el enlace de Zoom y los recordatorios de los cursos en vivo."><input className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej.: 381 555 1234" value={perfil.whatsapp} onChange={(e) => setPerfil({ ...perfil, whatsapp: e.target.value })} /></Campo>
+        </div>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5" checked={perfil.recordatorios} onChange={(e) => setPerfil({ ...perfil, recordatorios: e.target.checked })} />
           <span>Avisarme por mail si dejo un curso sin terminar, con la clase donde quedé.</span>

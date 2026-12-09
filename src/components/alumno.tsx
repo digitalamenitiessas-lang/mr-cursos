@@ -1,8 +1,11 @@
 // Piezas de la experiencia del alumno: estrellas, ventana, ayuda por WhatsApp e instalar la app.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Smartphone, Star, X } from 'lucide-react';
+import { Loader2, MessageCircle, Smartphone, Star, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { api, mensajeDe } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
 import { cn } from '@/lib/util';
 
 /** WhatsApp del estudio para consultas sobre los cursos. */
@@ -108,5 +111,41 @@ export function InstalarApp({ className }: { className?: string }) {
         <button type="button" onClick={() => { localStorage.setItem('mr-cursos:instalar-oculto', '1'); setOculto(true); }} className="btn-fantasma">Ahora no</button>
       </div>
     </div>
+  );
+}
+
+/** Por qué pedimos el WhatsApp: se muestra igual en la compra y en el aula. */
+export const MOTIVO_WHATSAPP = 'Por WhatsApp te mandamos el enlace de Zoom, el recordatorio antes de cada encuentro y el material de la clase.';
+
+/** Recuadro del aula para quien se inscribió sin dejar su WhatsApp. */
+export function PedirWhatsapp({ claro = false }: { claro?: boolean }) {
+  const { usuario, recargar } = useSesion();
+  const [numero, setNumero] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  if (!usuario || usuario.whatsapp) return null;
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    try {
+      await api('/auth/whatsapp', { metodo: 'PUT', body: { whatsapp: numero } });
+      await recargar();
+      toast.success('Listo, te escribimos por WhatsApp antes del encuentro.');
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className={cn('mb-5 rounded-2xl border p-5 shadow-medium', claro ? 'border-emerald-300 bg-emerald-50 text-emerald-950' : 'border-emerald-400/40 bg-emerald-500/10')}>
+      <p className="flex items-center gap-2 font-black"><MessageCircle className="h-5 w-5 text-emerald-500" /> Dejanos tu WhatsApp</p>
+      <p className={cn('mt-1 text-sm font-medium', claro ? 'text-emerald-900/80' : 'text-muted-foreground')}>{MOTIVO_WHATSAPP}</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <input className="campo flex-1" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej.: 381 555 1234" required value={numero} onChange={(e) => setNumero(e.target.value)} aria-label="Tu WhatsApp" />
+        <button className="btn-primario shrink-0" disabled={guardando}>{guardando && <Loader2 className="h-4 w-4 animate-spin" />} Guardar</button>
+      </div>
+    </form>
   );
 }

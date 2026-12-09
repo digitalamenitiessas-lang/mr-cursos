@@ -64,7 +64,7 @@ function Ficha({ codigo }: { codigo: string }) {
         <Dato rotulo="Otorgado a">{datos.nombre_alumno}</Dato>
         <Dato rotulo="Curso">{datos.titulo_curso}</Dato>
         <Dato rotulo="Docente">{datos.docente}</Dato>
-        {datos.horas! > 0 && <Dato rotulo="Carga horaria">{datos.horas} horas</Dato>}
+        {datos.horas! > 0 && <Dato rotulo="Carga horaria">{datos.horas} {datos.horas === 1 ? 'hora' : 'horas'}</Dato>}
         {datos.nota !== null && <Dato rotulo="Calificación">{datos.nota}/100</Dato>}
         <Dato rotulo="Fecha de emisión">{fecha(datos.emitido_at!)}</Dato>
         <Dato rotulo="Código"><span className="font-mono">{datos.codigo}</span></Dato>

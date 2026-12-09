@@ -293,7 +293,7 @@ ruta('DELETE', '/api/admin/preguntas/:id', admin, async (c: CtxUsuario) => {
 
 ruta('GET', '/api/admin/cursos/:id/alumnos', admin, async (c: CtxUsuario) => ({
   alumnos: await q(
-    `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, u.id as usuario_id, u.email, u.nombre, u.apellido, u.pais,
+    `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, u.id as usuario_id, u.email, u.nombre, u.apellido, u.pais, u.whatsapp,
             (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = i.curso_id) as clases_vistas,
             (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = i.curso_id) as mejor_nota,
             (select codigo from certificados where usuario_id = u.id and curso_id = i.curso_id and revocado_at is null) as certificado
@@ -329,7 +329,7 @@ ruta('GET', '/api/admin/usuarios', admin, async (c: CtxUsuario) => {
   const busca = (c.url.searchParams.get('q') || '').trim().slice(0, 100);
   return {
     usuarios: await q(
-      `select u.id, u.email, u.nombre, u.apellido, u.rol, u.pais, u.activo, u.created_at, (u.email_verificado_at is not null) as email_verificado,
+      `select u.id, u.email, u.nombre, u.apellido, u.rol, u.pais, u.whatsapp, u.activo, u.created_at, (u.email_verificado_at is not null) as email_verificado,
               (select count(*)::int from inscripciones where usuario_id = u.id and estado = 'activa') as cursos
          from usuarios u
         where $1 = '' or u.email ilike '%' || $1 || '%' or (u.nombre || ' ' || u.apellido) ilike '%' || $1 || '%'
@@ -382,7 +382,7 @@ ruta('PATCH', '/api/admin/certificados/:id', admin, async (c: CtxUsuario) => {
 async function listarInscripciones(cursoId: string | null) {
   return q(
     `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, c.id as curso_id, c.titulo as curso,
-            u.email, u.nombre, u.apellido, u.pais,
+            u.email, u.nombre, u.apellido, u.pais, u.whatsapp,
             (select count(*)::int from clases where curso_id = c.id) as total_clases,
             (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = c.id) as clases_vistas,
             (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = c.id) as mejor_nota,
@@ -413,9 +413,9 @@ ruta('GET', '/api/admin/inscripciones/planilla', admin, async (c: CtxUsuario) =>
   };
   const fecha = (d: Date) => new Date(d).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
   const lineas = [
-    ['Curso', 'Nombre', 'Apellido', 'Email', 'País', 'Ingresó por', 'Pagó', 'Moneda', 'Fecha', 'Estado', 'Clases vistas', 'Total de clases', 'Mejor nota', 'Certificado'],
+    ['Curso', 'Nombre', 'Apellido', 'Email', 'WhatsApp', 'País', 'Ingresó por', 'Pagó', 'Moneda', 'Fecha', 'Estado', 'Clases vistas', 'Total de clases', 'Mejor nota', 'Certificado'],
     ...filas.map((f) => [
-      f.curso, f.nombre, f.apellido, f.email, f.pais, ORIGEN_TEXTO[f.origen] ?? f.origen,
+      f.curso, f.nombre, f.apellido, f.email, f.whatsapp ? `+${f.whatsapp}` : '', f.pais, ORIGEN_TEXTO[f.origen] ?? f.origen,
       f.pago_centavos == null ? '' : (f.pago_centavos / 100).toFixed(2).replace('.', ','), f.pago_moneda ?? '',
       fecha(f.created_at), f.estado === 'activa' ? 'Activa' : 'Sin acceso', f.clases_vistas, f.total_clases, f.mejor_nota ?? '', f.certificado ?? '',
     ]),

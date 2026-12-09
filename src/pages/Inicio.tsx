@@ -90,7 +90,7 @@ function TarjetaProximamente({ curso }: { curso: CursoLista }) {
       <div className="relative grayscale opacity-60 transition-all duration-700 group-hover:opacity-80">
         <Portada curso={curso} />
         {curso.tiene_muestra && (
-          <span className="absolute inset-0 flex items-center justify-center">
+          <span className="absolute bottom-4 right-4">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-navy-deep shadow-lg transition-transform duration-500 group-hover:scale-110"><PlayCircle className="h-7 w-7" /></span>
           </span>
         )}
@@ -246,11 +246,18 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
               <li key={texto} className="cristal flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white/90"><Icono className="h-4 w-4 text-accent-claro" /> {texto}</li>
             ))}
           </ul>
-          <div className="mt-9 flex w-full animate-fade-in-up flex-col items-center gap-4 retardo-3 sm:w-auto sm:flex-row">
-            <Link to={enlace} className="btn-acento btn-grande group w-full sm:w-auto">
+          <div className="mt-9 flex w-full animate-fade-in-up flex-col items-center gap-4 retardo-3 sm:w-auto sm:items-start">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Link to={enlace} className="btn-acento btn-grande group w-full whitespace-nowrap sm:w-auto">
               <span className="con-brillo absolute inset-0" />
               {curso.inscripto ? 'Ir al aula' : curso.cupo_completo ? 'Ver el curso' : 'Reservar mi lugar'} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
+            {curso.tiene_muestra && !curso.inscripto && (
+              <Link to={`/cursos/${curso.slug}?muestra=1`} className="cristal group inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-base font-black text-white transition-colors hover:bg-white/15 sm:w-auto whitespace-nowrap">
+                <PlayCircle className="h-5 w-5 text-accent-claro transition-transform duration-300 group-hover:scale-110" /> Ver la presentación gratis
+              </Link>
+            )}
+            </div>
             {!curso.es_gratis && !curso.inscripto && (
               <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-lg font-black">
                 {descuento(curso) && <s className="text-base font-bold text-white/50">{ars(descuento(curso)!.antes)}</s>}
