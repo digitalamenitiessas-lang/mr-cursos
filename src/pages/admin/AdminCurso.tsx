@@ -943,7 +943,7 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
                 <tr key={a.inscripcion_id} className={a.estado === 'activa' ? '' : 'opacity-50'}>
                   <td><Persona nombre={a.nombre} apellido={a.apellido} email={a.email} /></td>
                   <td className="whitespace-nowrap">{a.whatsapp ? <a href={`https://wa.me/${a.whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline">+{a.whatsapp}</a> : <span className="text-muted-foreground">—</span>}</td>
-                  <td><span className="insignia bg-foreground/5">{ORIGEN[a.origen]}</span></td>
+                  <td><span className="flex flex-wrap gap-1"><span className="insignia bg-foreground/5">{ORIGEN[a.origen]}</span>{a.canal === 'ig' && <span className="insignia bg-fuchsia-100 text-fuchsia-900">Instagram</span>}</span></td>
                   <td className="whitespace-nowrap">{fechaCorta(a.created_at)}</td>
                   <td><span className="flex items-center gap-2.5"><Aro valor={totalClases ? (a.clases_vistas / totalClases) * 100 : 0} tam={38} grosor={4}><span className="text-[10px]">{a.clases_vistas}/{totalClases}</span></Aro></span></td>
                   <td className="font-bold">{a.mejor_nota ?? '—'}</td>

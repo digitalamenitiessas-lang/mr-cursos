@@ -301,7 +301,7 @@ ruta('DELETE', '/api/admin/preguntas/:id', admin, async (c: CtxUsuario) => {
 
 ruta('GET', '/api/admin/cursos/:id/alumnos', admin, async (c: CtxUsuario) => ({
   alumnos: await q(
-    `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, u.id as usuario_id, u.email, u.nombre, u.apellido, u.pais, u.whatsapp,
+    `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, u.id as usuario_id, u.email, u.nombre, u.apellido, u.pais, u.whatsapp, u.canal,
             (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = i.curso_id) as clases_vistas,
             (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = i.curso_id) as mejor_nota,
             (select codigo from certificados where usuario_id = u.id and curso_id = i.curso_id and revocado_at is null) as certificado

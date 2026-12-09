@@ -7,6 +7,7 @@ import { FondoTecnico, seguirMouse } from '@/components/efectos';
 import { cn } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import { api, mensajeDe } from '@/lib/api';
+import { canalGuardado, enNavegadorDeApp } from '@/lib/canal';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Campo, Cargando, Sello } from '@/components/ui';
 
@@ -147,7 +148,7 @@ export function Ingresar() {
       <Marco titulo="¿Con qué rol querés entrar?" bajada="La plataforma está en etapa de pruebas: elegí un rol y entrás directo, sin contraseña.">
         <div className="space-y-3">
           {errorGoogle && <Aviso>{errorGoogle}</Aviso>}
-          {capacidades.google && <><BotonGoogle volver={destino(params)} /><Separador /></>}
+          {capacidades.google && !enNavegadorDeApp() && <><BotonGoogle volver={destino(params)} /><Separador /></>}
           {errorDemo && <Aviso>{errorDemo}</Aviso>}
           {roles.map(({ rol, icono: Icono, titulo, texto, tono }, i) => (
             <button key={rol} onClick={() => entrarComo(rol)} disabled={!!entrando} onMouseMove={seguirMouse}
@@ -174,7 +175,7 @@ export function Ingresar() {
     <Marco titulo="Ingresar" bajada={<>¿Todavía no tenés cuenta? <Link to={`/registro?${params}`} className="enlace">Creala gratis</Link></>}>
       <form onSubmit={enviar} className="space-y-4">
         {errorGoogle && !error && <Aviso>{errorGoogle}</Aviso>}
-        {capacidades.google && <><BotonGoogle volver={destino(params)} /><Separador /></>}
+        {capacidades.google && !enNavegadorDeApp() && <><BotonGoogle volver={destino(params)} /><Separador /></>}
         {error && <Aviso>{error}</Aviso>}
         <Campo rotulo="Email"><input className="campo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Campo>
         <Campo rotulo="Contraseña"><input className="campo" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Campo>
@@ -193,7 +194,7 @@ export function Registro() {
   const [f, setF] = useState({ nombre: '', apellido: '', email: '', password: '', pais: 'Argentina' });
   const cambiar = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const { error, enviando, enviar } = useEnvio(async () => {
-    await api('/auth/registro', { body: f });
+    await api('/auth/registro', { body: { ...f, canal: canalGuardado() ?? undefined } });
     await recargar();
     navegar(destino(params), { replace: true });
   });
@@ -204,7 +205,7 @@ export function Registro() {
   return (
     <Marco titulo="Crear cuenta" bajada={<>¿Ya tenés cuenta? <Link to={`/ingresar?${params}`} className="enlace">Ingresá</Link></>}>
       <form onSubmit={enviar} className="space-y-4">
-        {capacidades.google && <><BotonGoogle volver={destino(params)} texto="Crear la cuenta con Google" /><Separador /></>}
+        {capacidades.google && !enNavegadorDeApp() && <><BotonGoogle volver={destino(params)} texto="Crear la cuenta con Google" /><Separador /></>}
         {error && <Aviso>{error}</Aviso>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="Nombre"><input className="campo" autoComplete="given-name" required minLength={2} value={f.nombre} onChange={cambiar('nombre')} /></Campo>

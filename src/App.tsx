@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Cargando } from './components/ui';
 import { Privado } from './lib/sesion';
@@ -24,12 +24,17 @@ const Admin = lazy(() => import('./pages/admin/Admin'));
 const AdminCurso = lazy(() => import('./pages/admin/AdminCurso'));
 const ModoClase = lazy(() => import('./pages/admin/ModoClase'));
 
+/** Curso al que lleva cursos.marcorossi.com.ar/ig. */
+const CURSO_IG = 'ia-para-abogados-en-vivo';
+
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Inicio />} />
         <Route path="/cursos/:slug" element={<CursoDetalle />} />
+        {/* Link corto para Instagram (historias, mensajes y bio): lleva al curso en vivo con el aviso del voto. */}
+        <Route path="/ig" element={<Navigate to={`/cursos/${CURSO_IG}?desde=ig`} replace />} />
         <Route path="/ingresar" element={<Ingresar />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/recuperar" element={<Recuperar />} />

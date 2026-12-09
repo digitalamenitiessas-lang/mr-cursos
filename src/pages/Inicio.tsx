@@ -33,6 +33,7 @@ export interface CursoLista {
   cupo: number | null;
   destacado: boolean;
   cupo_completo: boolean;
+  lugares_libres: number | null;
   proximamente?: boolean;
   tiene_muestra?: boolean;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Award, BarChart3, Bitcoin, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye, Landmark, Copy, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowDown, Award, BarChart3, Bitcoin, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye, Landmark, Copy, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion, type Transferencia } from '@/lib/sesion';
@@ -9,6 +9,7 @@ import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
 import { ars, cn, cuotasTexto, descuento, duracion, usd } from '@/lib/util';
+import { canalDeLaVisita, canalGuardado, enNavegadorDeApp } from '@/lib/canal';
 import { CertificadoMuestra, Portada, PuntoVivo, SelloCertificacion, type CursoLista } from './Inicio';
 
 interface Detalle extends CursoLista {
@@ -211,7 +212,7 @@ function CuentaRapida({ curso, volver }: { curso: Detalle; volver: string }) {
     setError(null);
     setEnviando(true);
     try {
-      await api('/auth/registro', { body: { ...f, pais: 'Argentina' } });
+      await api('/auth/registro', { body: { ...f, pais: 'Argentina', canal: canalGuardado() ?? undefined } });
       await recargar();
       toast.success(curso.es_gratis ? 'Cuenta creada. Ya podés inscribirte.' : 'Cuenta creada. Elegí cómo pagar.');
     } catch (err) {
@@ -234,7 +235,7 @@ function CuentaRapida({ curso, volver }: { curso: Detalle; volver: string }) {
   return (
     <form onSubmit={crear} className="space-y-3">
       <p className="text-sm font-bold">Para {accion}, creá tu cuenta en un paso:</p>
-      {capacidades.google && (
+      {capacidades.google && !enNavegadorDeApp() && (
         <a href={`/api/auth/google?volver=${volver}`} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-foreground/15 bg-white px-4 py-3 text-sm font-bold text-[#1f1f1f] shadow-sm hover:border-foreground/30">
           <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Continuar con Google
@@ -311,6 +312,68 @@ function Modulo({ modulo, numero, abiertoInicial, alVer }: { modulo: Detalle['mo
   );
 }
 
+/** Lleva al bloque de compra (en el celular queda al final de la página). */
+function irACompra() {
+  document.getElementById('compra')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/** Quien entra por cursos.marcorossi.com.ar/ig viene de votar en la historia «¿Te guardo un lugar?». */
+function AvisoInstagram({ curso }: { curso: Detalle }) {
+  if (curso.inscripto) {
+    return (
+      <div className="mb-6 flex animate-fade-in-up items-center gap-3 rounded-2xl bg-white p-4 text-navy-deep shadow-strong">
+        <Check className="h-6 w-6 shrink-0 text-exito" strokeWidth={3} />
+        <p className="text-sm font-bold leading-snug">Ya tenés tu lugar. El enlace de Zoom te llega por mail y queda en el aula.</p>
+      </div>
+    );
+  }
+  const pocos = curso.lugares_libres !== null && curso.lugares_libres <= 10;
+  return (
+    <div className="mb-6 animate-fade-in-up rounded-3xl bg-white p-5 text-navy-deep shadow-strong md:p-6">
+      <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Desde Instagram</p>
+      <p className="mt-2 text-xl font-black leading-tight md:text-2xl">Votaste que te guarde un lugar: acá está.</p>
+      <p className="mt-2 text-sm font-medium leading-relaxed text-navy-deep/70">
+        Lo confirmás en dos pasos: creás tu cuenta y elegís cómo pagar.{curso.lugares_libres !== null ? (pocos ? ` Quedan ${curso.lugares_libres} ${curso.lugares_libres === 1 ? 'lugar' : 'lugares'}.` : ` El cupo es de ${curso.cupo} participantes.`) : ''}
+      </p>
+      <button type="button" onClick={irACompra} className="btn-primario group mt-4 w-full sm:w-auto">
+        <span className="con-brillo absolute inset-0" />Confirmar mi lugar <ArrowDown className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+/** En el celular, la compra queda abajo de todo: esta barra la tiene siempre a mano hasta que se ve. */
+function BarraReserva({ curso }: { curso: Detalle }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const compra = document.getElementById('compra');
+    if (!compra || !('IntersectionObserver' in window)) return;
+    let compraALaVista = false;
+    const actualizar = () => setVisible(!compraALaVista && window.scrollY > 280);
+    const obs = new IntersectionObserver(([e]) => { compraALaVista = !!e?.isIntersecting; actualizar(); });
+    obs.observe(compra);
+    window.addEventListener('scroll', actualizar, { passive: true });
+    actualizar();
+    return () => { obs.disconnect(); window.removeEventListener('scroll', actualizar); };
+  }, []);
+  const vivo = curso.modalidad === 'en_vivo';
+  return (
+    <div className={cn('fixed inset-x-0 bottom-0 z-40 border-t border-foreground/10 bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-strong backdrop-blur transition-transform duration-300 lg:hidden', visible ? 'translate-y-0' : 'translate-y-full')} aria-hidden={!visible}>
+      <div className="mx-auto flex max-w-xl items-center gap-3">
+        <div className="min-w-0 flex-1 leading-tight">
+          {curso.es_gratis
+            ? <p className="text-lg font-black text-exito">Gratis</p>
+            : <p className="text-lg font-black">{curso.precio_ars_centavos > 0 ? ars(curso.precio_ars_centavos) : usd(curso.precio_usd_centavos)}</p>}
+          <p className="truncate text-xs font-semibold text-muted-foreground">{vivo && curso.fechas_texto ? curso.fechas_texto : cuotasTexto(curso) || 'Con certificado'}</p>
+        </div>
+        <button type="button" onClick={irACompra} tabIndex={visible ? 0 : -1} className="btn-primario group shrink-0">
+          <span className="con-brillo absolute inset-0" />{vivo ? 'Reservar mi lugar' : curso.es_gratis ? 'Inscribirme' : 'Comprar'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function CursoDetalle() {
   const { slug } = useParams();
   const { usuario } = useSesion();
@@ -354,12 +417,15 @@ export default function CursoDetalle() {
   const proximamente = c.estado === 'proximamente';
   const rebaja = descuento(c);
   const primeraMuestra = modulos.flatMap((m) => m.clases).find((cl) => cl.vista_previa && cl.video_id);
+  const desdeIg = canalDeLaVisita() === 'ig' && !proximamente;
+  const conBarra = !proximamente && !c.inscripto && !c.cupo_completo;
 
   return (
     <>
       <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
         <FondoTecnico />
         <div className="container relative py-12 md:py-16 lg:pr-[27rem]">
+          {desdeIg && <AvisoInstagram curso={c} />}
           <Link to="/" className="inline-flex animate-fade-in-up items-center gap-1.5 text-sm font-bold text-white/55 transition-colors hover:text-white"><ArrowLeft className="h-4 w-4" /> Todos los cursos</Link>
           <div className="mt-5 flex animate-fade-in-up flex-wrap gap-2 retardo-1">
             {vivo
@@ -487,7 +553,7 @@ export default function CursoDetalle() {
                   {proximamente && <span className="con-brillo absolute inset-0" />}<Eye className="h-4 w-4" /> {proximamente ? 'Ver la presentación gratis' : 'Ver una clase gratis'}
                 </button>
               )}
-              {!proximamente && <Compra curso={c} alInscribir={recargar} />}
+              {!proximamente && <div id="compra" className="scroll-mt-28"><Compra curso={c} alInscribir={recargar} /></div>}
               {!proximamente && !c.es_gratis && !c.inscripto && !c.cupo_completo && c.precio_ars_centavos > 0 && (
                 <p className="text-center text-xs font-medium leading-relaxed text-muted-foreground">{cuotasTexto(c) ? `Pago con Mercado Pago: ${cuotasTexto(c)} con tarjeta de crédito, o en un pago con débito o dinero en cuenta.` : 'Pago único con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta. Las cuotas disponibles las muestra Mercado Pago según tu tarjeta.'}</p>
               )}
@@ -523,6 +589,8 @@ export default function CursoDetalle() {
         </aside>
       </div>
 
+      {conBarra && <><div className="h-20 lg:hidden" aria-hidden /><BarraReserva curso={c} /></>}
+
       <Ventana abierta={!!muestra} alCerrar={() => setMuestra(null)} titulo={muestra ? `Clase gratis: ${muestra.titulo}` : ''} ancha>
         {muestra?.video_id && (
           <>
@@ -530,7 +598,7 @@ export default function CursoDetalle() {
             {!c.inscripto && !proximamente && (
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm font-medium text-muted-foreground">{vivo ? `¿Te sirvió? Son ${modulos.length} encuentros en vivo por Zoom${c.fechas_texto ? ` (${c.fechas_texto})` : ''}, con certificado.` : `¿Te sirvió? El curso completo tiene ${c.total_clases} clases y certificado.`}</p>
-                <button type="button" onClick={() => { setMuestra(null); document.querySelector('aside')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-primario shrink-0">Quiero el curso</button>
+                <button type="button" onClick={() => { setMuestra(null); irACompra(); }} className="btn-primario shrink-0">Quiero el curso</button>
               </div>
             )}
           </>

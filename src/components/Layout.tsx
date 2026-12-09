@@ -6,6 +6,7 @@ import logoBlanco from '@/assets/logo-white.svg';
 import { esCuentaDemo, useSesion } from '@/lib/sesion';
 import { api, mensajeDe } from '@/lib/api';
 import { cn } from '@/lib/util';
+import { anotarCanal } from '@/lib/canal';
 
 function AvisoVerificacion() {
   const { usuario, capacidades } = useSesion();
@@ -51,6 +52,7 @@ export default function Layout() {
   const navegar = useNavigate();
 
   useEffect(() => { setAbierto(false); window.scrollTo(0, 0); }, [lugar.pathname]);
+  useEffect(() => { anotarCanal(new URLSearchParams(lugar.search)); }, [lugar.search]);
   useEffect(() => {
     const alBajar = () => setBajo(window.scrollY > 24);
     alBajar();

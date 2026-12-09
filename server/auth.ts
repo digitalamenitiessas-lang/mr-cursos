@@ -100,6 +100,7 @@ const esquemaRegistro = z.object({
   apellido: nombre,
   password,
   pais: z.string().trim().max(80).optional(),
+  canal: z.string().trim().regex(/^[a-z0-9_-]{2,30}$/).optional().catch(undefined),
 });
 
 ruta('POST', '/api/auth/registro', { limite: { max: 8, ventanaSeg: 3600 } }, async (c: Ctx) => {
@@ -108,8 +109,8 @@ ruta('POST', '/api/auth/registro', { limite: { max: 8, ventanaSeg: 3600 } }, asy
     throw new ErrorHttp(409, 'Ya existe una cuenta con ese email. Ingresá o recuperá tu contraseña.');
   }
   const u = await q1(
-    `insert into usuarios (email, nombre, apellido, password_hash, pais) values ($1, $2, $3, $4, $5) returning id`,
-    [d.email, d.nombre, d.apellido, await hashearPassword(d.password), d.pais || null],
+    `insert into usuarios (email, nombre, apellido, password_hash, pais, canal) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [d.email, d.nombre, d.apellido, await hashearPassword(d.password), d.pais || null, d.canal ?? null],
   );
   await correoVerificacion(d.email, d.nombre, await crearTokenEmail(u.id, 'verificar', 48));
   await abrirSesion(c, u.id);

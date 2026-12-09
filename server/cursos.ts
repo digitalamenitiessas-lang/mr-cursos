@@ -11,7 +11,8 @@ import { hastaNivelacion } from './nivelacion';
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
   c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.precio_lista_ars_centavos, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
   c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado, c.para_quien, c.estado = 'proximamente' as proximamente,
-  (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo`;
+  (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo,
+  (case when c.cupo is null then null else greatest(c.cupo - (select count(*)::int from inscripciones il where il.curso_id = c.id and il.estado = 'activa'), 0) end) as lugares_libres`;
 
 /** El cupo es real: con los lugares ocupados no se aceptan más inscripciones ni pagos. */
 export async function controlarCupo(cursoId: string) {
