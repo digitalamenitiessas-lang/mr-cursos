@@ -4,6 +4,8 @@
 // Recorre: registro → verificación de email → curso gratis → avance → certificado → verificación pública
 //          → curso pago (pago simulado) → examen → certificado con nota → permisos y panel de administración.
 
+import { createHash } from 'node:crypto';
+
 const BASE = process.env.API_URL || 'http://127.0.0.1:3170';
 let fallas = 0;
 
@@ -82,6 +84,14 @@ r = await anonimo('GET', `/api/certificados/${codigo}/pdf`);
 ok(r.status === 401, 'el PDF no se descarga sin sesión');
 r = await anonimo('GET', `/api/verificar/${codigo.toLowerCase()}`);
 ok(r.datos.estado === 'valido' && r.datos.nombre_alumno === 'Ana Pérez Ñandú', 'la verificación pública lo da por válido');
+const huella = r.datos.huella;
+ok(/^[0-9a-f]{64}$/.test(huella || '') && r.datos.bitcoin === null, 'la verificación trae la huella que se sella en Bitcoin (en pruebas no se pide el sello)');
+r = await anonimo('GET', `/api/verificar/${codigo}/datos`);
+ok(r.status === 200 && r.tipo.includes('text/plain') && createHash('sha256').update(r.datos).digest('hex') === huella
+  && r.datos.toString().includes(`Código: ${codigo}`) && r.datos.toString().includes('Otorgado a: Ana Pérez Ñandú'),
+  'los datos sellados se bajan y su huella coincide');
+r = await anonimo('GET', `/api/verificar/${codigo}/ots`);
+ok(r.status === 404, 'sin bloque de Bitcoin todavía no hay comprobante para bajar');
 r = await anonimo('GET', '/api/verificar/MR-AAAAA-AAAAA');
 ok(r.datos.estado === 'inexistente', 'un código inventado no valida');
 

@@ -40,6 +40,9 @@ export const config = {
   modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
   tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,
 
+  /** Sello en Bitcoin de los certificados (OpenTimestamps). Prendido en producción; en desarrollo y pruebas, solo con SELLO_BITCOIN=1. */
+  selloBitcoin: env.SELLO_BITCOIN ? env.SELLO_BITCOIN === '1' : PRODUCCION,
+
   // Videos y archivos de las clases (en la VPS, el StateDirectory de systemd).
   archivosDir: env.ARCHIVOS_DIR || (PRODUCCION ? '/var/lib/mr-cursos/archivos' : '.datos-locales/archivos'),
 };

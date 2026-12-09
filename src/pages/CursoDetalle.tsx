@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Award, BarChart3, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, Bitcoin, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -361,7 +361,7 @@ export default function CursoDetalle() {
                   { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto}` : ''}.` },
                   { icono: MessagesSquare, texto: 'Ejemplos reales mostrados en pantalla y tiempo para preguntas en cada encuentro.' },
                   { icono: Mail, texto: 'El enlace para entrar te llega por mail y queda guardado en el aula.' },
-                  { icono: Award, texto: 'Certificado con código y QR, verificable por cualquiera.' },
+                  { icono: Award, texto: 'Certificado con código y QR, registrado en la blockchain de Bitcoin.' },
                 ].map(({ icono: Icono, texto }) => (
                   <li key={texto} className="flex gap-3 rounded-2xl border bg-card p-4 text-sm font-medium leading-snug text-foreground/75 shadow-soft">
                     <Icono className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> {texto}
@@ -430,8 +430,8 @@ export default function CursoDetalle() {
                 <li className="flex gap-3">
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {c.requiere_examen
-                    ? `Certificado con QR al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
-                    : 'Certificado con QR al completar todas las clases'}
+                    ? `Certificado con QR y registro en Bitcoin al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
+                    : 'Certificado con QR y registro en Bitcoin al completar todas las clases'}
                 </li>
                 {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}</li>}
               </ul>
@@ -445,6 +445,16 @@ export default function CursoDetalle() {
                   </ul>
                 </div>
               )}
+              <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-950">
+                <Bitcoin className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+                <div>
+                  <p className="text-sm font-black">Certificado registrado en Bitcoin</p>
+                  <p className="mt-1 text-xs font-medium leading-snug">
+                    Queda una constancia pública en la blockchain de Bitcoin: nadie puede alterarlo, ni siquiera el estudio, y cualquiera lo comprueba sin depender de nosotros.{' '}
+                    <Link to="/verificar" className="font-bold underline underline-offset-2">Cómo se verifica</Link>
+                  </p>
+                </div>
+              </div>
               <p className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">
                 Certificación en convenio con <img src="/aliados/irl1.png" alt="IRL1" className="h-7 w-auto brightness-0" />
               </p>

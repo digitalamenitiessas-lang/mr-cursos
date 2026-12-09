@@ -164,7 +164,7 @@ export default function Layout() {
           <div>
             <img src={logoBlanco} alt="Marco Rossi Abogado" className="h-10 w-auto opacity-90" />
             <p className="mt-5 max-w-sm text-sm font-medium leading-relaxed text-white/55">
-              La plataforma de formación en inteligencia artificial del Estudio Jurídico Marco Rossi. Clases en video, material de estudio y certificados verificables.
+              La plataforma de formación en inteligencia artificial del Estudio Jurídico Marco Rossi. Clases en video, material de estudio y certificados verificables, registrados en la blockchain de Bitcoin.
             </p>
           </div>
           <div>
