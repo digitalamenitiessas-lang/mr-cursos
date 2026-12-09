@@ -2,7 +2,7 @@
 
 import { createHash, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { LineCapStyle, PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { encode } from 'uqr';
 import { ruta, ErrorHttp, type Ctx, type CtxUsuario } from './http';
 import { q, q1 } from './db';
@@ -205,6 +205,11 @@ const NAVY = rgb(1 / 255, 16 / 255, 30 / 255);
 const MEDIO = rgb(49 / 255, 56 / 255, 82 / 255);
 const ACENTO = rgb(87 / 255, 124 / 255, 142 / 255);
 const HIELO = rgb(199 / 255, 217 / 255, 229 / 255);
+const NARANJA_BTC = rgb(247 / 255, 147 / 255, 26 / 255);
+
+// Ícono de Bitcoin de lucide (licencia ISC), en una grilla de 24 × 24.
+const ICONO_BITCOIN =
+  'M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727';
 
 // Las fuentes estándar del PDF solo cubren WinAnsi: lo que quede afuera se reemplaza.
 const seguro = (t: string) => t.replace(/[^\x20-\x7E -ÿ–—“”‘’•…]/g, '?');
@@ -237,6 +242,31 @@ function partir(texto: string, fuente: PDFFont, tam: number, ancho: number): str
 
 const fechaLarga = (f: Date) =>
   new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Tucuman' }).format(f);
+
+/**
+ * Medalla «Registro en Bitcoin» arriba a la derecha. El número de bloque va solo cuando ya está confirmado:
+ * el PDF queda impreso y no puede decir «en curso»; mientras tanto remite al QR, que muestra el estado real.
+ */
+function selloBitcoin(pag: PDFPage, cert: any, W: number, H: number, normal: PDFFont, negrita: PDFFont) {
+  const cx = W - 122;
+  const cy = H - 112;
+  const r = 44;
+  pag.drawCircle({ x: cx, y: cy, size: r, color: rgb(1, 1, 1), borderColor: NARANJA_BTC, borderWidth: 2.2 });
+  pag.drawCircle({ x: cx, y: cy, size: r - 5, borderColor: NARANJA_BTC, borderWidth: 0.6 });
+  const escala = 1.3;
+  pag.drawSvgPath(ICONO_BITCOIN, {
+    x: cx - 12 * escala, y: cy + 11 + 12 * escala, scale: escala,
+    borderColor: NARANJA_BTC, borderWidth: 2, borderLineCap: LineCapStyle.Round,
+  });
+  const medio = (texto: string, y: number, fuente: PDFFont, tam: number, color = NAVY) =>
+    pag.drawText(texto, { x: cx - fuente.widthOfTextAtSize(texto, tam) / 2, y, size: tam, font: fuente, color });
+  medio('REGISTRO EN', cy - 15, negrita, 6, MEDIO);
+  medio('BITCOIN', cy - 27, negrita, 11);
+  const pie = cert.sello_bloque
+    ? `Blockchain de Bitcoin · bloque ${Number(cert.sello_bloque).toLocaleString('es-AR')}`
+    : 'Blockchain de Bitcoin · verificalo con el QR';
+  medio(pie, cy - r - 12, normal, 7.5, MEDIO);
+}
 
 export async function generarPdf(cert: any): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -322,11 +352,7 @@ export async function generarPdf(cert: any): Promise<Uint8Array> {
   derecha('Escaneá el QR o ingresá el código en', y0 + 24, normal, 8.5);
   derecha(`${config.appUrl.replace(/^https?:\/\//, '')}/verificar`, y0 + 12, normal, 8.5, ACENTO);
 
-  // Solo cuando ya entró en un bloque: el PDF queda impreso y no puede decir «en curso».
-  if (cert.sello_bloque) {
-    const t = `Registrado en la blockchain de Bitcoin · bloque ${Number(cert.sello_bloque).toLocaleString('es-AR')}`;
-    pag.drawText(t, { x: W - 80 - negrita.widthOfTextAtSize(t, 8), y: y0 - 14, size: 8, font: negrita, color: ACENTO });
-  }
+  if (cert.sello_bloque || cert.sello_ots || (config.selloBitcoin && cert.sello_huella)) selloBitcoin(pag, cert, W, H, normal, negrita);
 
   return pdf.save();
 }

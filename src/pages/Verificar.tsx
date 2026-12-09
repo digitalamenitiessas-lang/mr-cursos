@@ -129,7 +129,7 @@ export default function Verificar() {
       <div className="container relative max-w-2xl py-12 text-center md:py-16">
         <span className="pildora pildora-clara animate-fade-in-up">Verificación pública</span>
         <h1 className="mt-5 animate-fade-in-up text-4xl font-black leading-tight retardo-1 md:text-5xl">Verificar un <span className="texto-degrade">certificado.</span></h1>
-        <p className="mx-auto mt-4 max-w-lg animate-fade-in-up font-medium text-white/70 retardo-2">Ingresá el código que figura en el certificado, o escaneá su QR, para comprobar que es auténtico.</p>
+        <p className="mx-auto mt-4 max-w-lg animate-fade-in-up font-medium text-white/70 retardo-2">Ingresá el código que figura en el certificado, o escaneá su QR, para comprobar que es auténtico. Cada certificado queda, además, registrado en la blockchain de Bitcoin.</p>
       </div>
     </section>
     <div className="container relative -mt-24 max-w-2xl pb-16">

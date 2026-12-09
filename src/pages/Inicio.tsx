@@ -213,8 +213,10 @@ function CertificadoMuestra() {
             </div>
           </div>
         </div>
-        <span className="absolute right-[7%] top-[9%] flex items-center gap-1 rounded-full bg-amber-100 px-[2.2%] py-[0.8%] text-[clamp(5px,1.1vw,8px)] font-black uppercase tracking-wider text-amber-700">
-          <Bitcoin className="h-[clamp(7px,1.4vw,11px)] w-[clamp(7px,1.4vw,11px)]" /> Registrado en Bitcoin
+        {/* La medalla del certificado real (server/certificados.ts, selloBitcoin). */}
+        <span className="absolute right-[8%] top-[9%] flex aspect-square w-[14%] flex-col items-center justify-center rounded-full border-2 border-[#F7931A] bg-white shadow-[inset_0_0_0_3px_white,inset_0_0_0_4px_#F7931A]" title="Registro en la blockchain de Bitcoin">
+          <Bitcoin className="h-[38%] w-[38%] text-[#F7931A]" strokeWidth={2.4} />
+          <span className="mt-[4%] text-[clamp(4px,0.9vw,7px)] font-black tracking-wide text-navy-deep">BITCOIN</span>
         </span>
       </div>
     </div>
