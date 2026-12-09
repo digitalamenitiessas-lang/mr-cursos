@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Bitcoin, FileDown, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Aviso, Cargando, Sello, useDatos } from '@/components/ui';
 import { FondoTecnico } from '@/components/efectos';
@@ -18,6 +18,42 @@ interface Resultado {
   nota?: number | null;
   emitido_at?: string;
   revocado_at?: string;
+  huella?: string | null;
+  bitcoin?: { estado: 'registrado'; bloque: number; fecha: string } | { estado: 'en_curso' } | null;
+}
+
+/** El registro del certificado en la blockchain de Bitcoin (OpenTimestamps). */
+function RegistroBitcoin({ codigo, bitcoin }: { codigo: string; bitcoin: NonNullable<Resultado['bitcoin']> }) {
+  if (bitcoin.estado === 'en_curso') {
+    return (
+      <div className="flex gap-4 border-t bg-amber-50/60 px-7 py-5">
+        <Bitcoin className="mt-0.5 h-6 w-6 shrink-0 text-amber-500" />
+        <div>
+          <p className="font-black">Registro en la blockchain de Bitcoin en curso</p>
+          <p className="mt-1 text-sm text-muted-foreground">El certificado ya se mandó a registrar. Queda confirmado en un bloque de Bitcoin en unas horas.</p>
+        </div>
+      </div>
+    );
+  }
+  const base = `/api/verificar/${encodeURIComponent(codigo)}`;
+  return (
+    <div className="flex gap-4 border-t bg-amber-50/60 px-7 py-6">
+      <Bitcoin className="mt-0.5 h-6 w-6 shrink-0 text-amber-500" />
+      <div className="min-w-0">
+        <p className="font-black">Registrado en la blockchain de Bitcoin</p>
+        <p className="mt-0.5 text-sm font-semibold text-navy-medium">Bloque {bitcoin.bloque.toLocaleString('es-AR')}{bitcoin.fecha ? ` · ${fecha(bitcoin.fecha)}` : ''}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Es una constancia pública de que este certificado existía con estos datos en esa fecha y de que no se modificó después.
+          Se puede comprobar sin depender del estudio: bajá los dos archivos y cargalos en{' '}
+          <a href="https://opentimestamps.org" target="_blank" rel="noopener noreferrer" className="enlace">opentimestamps.org</a>.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a href={`${base}/datos`} className="btn-secundario btn-chico"><FileDown className="h-3.5 w-3.5" /> Datos del certificado (.txt)</a>
+          <a href={`${base}/ots`} className="btn-secundario btn-chico"><FileDown className="h-3.5 w-3.5" /> Comprobante (.ots)</a>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Dato({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
@@ -70,6 +106,7 @@ function Ficha({ codigo }: { codigo: string }) {
         <Dato rotulo="Código"><span className="font-mono">{datos.codigo}</span></Dato>
         <Dato rotulo="En convenio con"><img src="/aliados/irl1.png" alt="IRL1" className="h-9 w-auto brightness-0" /></Dato>
       </dl>
+      {datos.bitcoin && <RegistroBitcoin codigo={datos.codigo!} bitcoin={datos.bitcoin} />}
     </div>
   );
 }

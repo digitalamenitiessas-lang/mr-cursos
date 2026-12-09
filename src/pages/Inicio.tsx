@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, BadgeCheck, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus, Video, CalendarDays, Users } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, Bitcoin, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus, Video, CalendarDays, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
@@ -175,7 +175,7 @@ const PASOS = [
   { icono: UserPlus, titulo: 'Creá tu cuenta', texto: 'Es gratis y te lleva un minuto. Con tu cuenta seguís el avance de cada curso.' },
   { icono: MonitorPlay, titulo: 'Mirá las clases', texto: 'En video, a tu ritmo y sin vencimiento, con material y resumen de cada clase.' },
   { icono: Sparkles, titulo: 'Consultá al tutor', texto: 'Un asistente con inteligencia artificial responde tus dudas con el contenido del curso.' },
-  { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (y aprobar el examen, si lo tiene) se emite con código y QR.' },
+  { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (y aprobar el examen, si lo tiene) se emite con código y QR, y queda registrado en Bitcoin.' },
 ];
 
 /** Certificado de muestra dibujado en CSS: se inclina hacia el mouse. */
@@ -213,6 +213,9 @@ function CertificadoMuestra() {
             </div>
           </div>
         </div>
+        <span className="absolute right-[7%] top-[9%] flex items-center gap-1 rounded-full bg-amber-100 px-[2.2%] py-[0.8%] text-[clamp(5px,1.1vw,8px)] font-black uppercase tracking-wider text-amber-700">
+          <Bitcoin className="h-[clamp(7px,1.4vw,11px)] w-[clamp(7px,1.4vw,11px)]" /> Registrado en Bitcoin
+        </span>
       </div>
     </div>
   );
@@ -300,7 +303,7 @@ export default function Inicio() {
               <span className="texto-degrade">quienes la usan todos los días.</span>
             </h1>
             <p className="mt-6 max-w-xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/70 retardo-2 md:text-lg">
-              Clases en video, material de estudio, un tutor que responde tus dudas y un certificado que cualquiera puede verificar con un QR.
+              Clases en video, material de estudio, un tutor que responde tus dudas y un certificado verificable con QR y registrado en la blockchain de Bitcoin.
             </p>
             <div className="mt-9 flex w-full animate-fade-in-up flex-col gap-3 retardo-3 sm:w-auto sm:flex-row">
               <a href="#cursos" className="btn-acento btn-grande group">
@@ -311,7 +314,7 @@ export default function Inicio() {
             </div>
             <ul className="mt-9 flex animate-fade-in-up flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-white/60 retardo-4 lg:justify-start">
               <li className="flex items-center gap-2"><PlayCircle className="h-4 w-4 text-accent-claro" /> Acceso sin vencimiento</li>
-              <li className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-accent-claro" /> Certificado con QR</li>
+              <li className="flex items-center gap-2"><Bitcoin className="h-4 w-4 text-accent-claro" /> Certificado registrado en Bitcoin</li>
               <li className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent-claro" /> Tutor con IA</li>
             </ul>
           </div>
@@ -336,8 +339,8 @@ export default function Inicio() {
             </figure>
 
             <div className="absolute -left-6 top-10 hidden animate-float items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong sm:flex">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><BadgeCheck className="h-5 w-5" /></span>
-              <span className="text-xs font-black leading-tight">Certificado<br /><span className="font-semibold text-navy-medium">verificable con QR</span></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600"><Bitcoin className="h-5 w-5" /></span>
+              <span className="text-xs font-black leading-tight">Certificado<br /><span className="font-semibold text-navy-medium">registrado en Bitcoin</span></span>
             </div>
             <div className="absolute -bottom-6 -right-5 hidden animate-float-lento items-center gap-3 rounded-2xl bg-white p-3.5 pr-5 text-navy-deep shadow-strong [animation-delay:1.5s] sm:flex">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700"><Sparkles className="h-5 w-5" /></span>
@@ -411,9 +414,12 @@ export default function Inicio() {
               <p className="mt-6 max-w-lg text-base font-medium leading-relaxed text-white/70 md:text-lg">
                 Cada certificado lleva un código único y un QR. Quien lo recibe lo escanea y ve, en el sitio del estudio, a nombre de quién se emitió, por qué curso y en qué fecha.
               </p>
+              <p className="mt-4 max-w-lg text-base font-medium leading-relaxed text-white/70 md:text-lg">
+                Además, queda <strong className="text-white">registrado en la blockchain de Bitcoin</strong>: una constancia pública de que existe con esos datos desde esa fecha, que nadie puede alterar, ni siquiera el estudio, y que se comprueba sin depender de nosotros.
+              </p>
             </Aparecer>
             <ul className="mt-7 space-y-3">
-              {['Se emite solo, apenas cumplís los requisitos del curso', 'En PDF, listo para descargar o compartir', 'La verificación es pública: no hace falta tener cuenta'].map((t, i) => (
+              {['Se emite solo, apenas cumplís los requisitos del curso', 'En PDF, listo para descargar o compartir', 'La verificación es pública: no hace falta tener cuenta', 'A la blockchain va solo una huella digital: ningún dato tuyo'].map((t, i) => (
                 <Aparecer as="li" key={t} retardo={200 + i * 90} className="flex items-start gap-3 text-sm font-semibold text-white/80">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent-claro" /> {t}
                 </Aparecer>

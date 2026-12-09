@@ -62,7 +62,7 @@ export function Terminos() {
         <p>Las clases, los videos, el material y las grabaciones son del estudio o de sus autores. Son para tu uso personal: no se pueden copiar, revender, publicar ni compartir con terceros. El material de los cursos es formativo y no constituye asesoramiento jurídico para un caso concreto.</p>
       </Seccion>
       <Seccion titulo="7. Certificados">
-        <p>El certificado se emite cuando cumplís los requisitos del curso (asistencia o clases completas y, si corresponde, el examen). Lleva un código y un QR que cualquiera puede verificar en este sitio.</p>
+        <p>El certificado se emite cuando cumplís los requisitos del curso (asistencia o clases completas y, si corresponde, el examen). Lleva un código y un QR que cualquiera puede verificar en este sitio. Además, se registra en la blockchain de Bitcoin con OpenTimestamps: es una constancia pública de que el certificado existe con esos datos desde esa fecha, que se puede comprobar sin depender del estudio. Si el certificado se revoca, la verificación en este sitio lo indica.</p>
       </Seccion>
       <Seccion titulo="8. Tutor con inteligencia artificial">
         <p>Algunos cursos tienen un asistente que responde dudas con el contenido del curso. Puede equivocarse: verificá sus respuestas y no le cargues datos personales ni de clientes.</p>
@@ -89,6 +89,7 @@ export function Privacidad() {
       <Seccion titulo="Con quién se comparten">
         <p>Solo con los proveedores que hacen funcionar la plataforma: Mercado Pago (pagos), el servicio de envío de correos, Google (si entrás con Google) y el proveedor de inteligencia artificial del tutor, que recibe tu pregunta sin tu nombre ni tu email.</p>
         <p>Los certificados se pueden verificar públicamente con su código: la verificación muestra tu nombre, el curso y la fecha.</p>
+        <p>Para registrar el certificado en Bitcoin, a los servicios públicos de OpenTimestamps y a la blockchain va solo una huella digital: un número que no permite reconstruir tu nombre ni ningún otro dato. Esa huella no se puede borrar de la blockchain, pero por sí sola no dice nada de vos.</p>
       </Seccion>
       <Seccion titulo="Tus derechos">
         <p>Podés pedir acceso, rectificación o supresión de tus datos escribiendo a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a> (Ley 25.326). La Agencia de Acceso a la Información Pública, órgano de control de la ley, atiende las denuncias y reclamos por incumplimiento de las normas de protección de datos personales.</p>

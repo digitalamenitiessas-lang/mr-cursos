@@ -361,7 +361,7 @@ export default function CursoDetalle() {
                   { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto}` : ''}.` },
                   { icono: MessagesSquare, texto: 'Ejemplos reales mostrados en pantalla y tiempo para preguntas en cada encuentro.' },
                   { icono: Mail, texto: 'El enlace para entrar te llega por mail y queda guardado en el aula.' },
-                  { icono: Award, texto: 'Certificado con código y QR, verificable por cualquiera.' },
+                  { icono: Award, texto: 'Certificado con código y QR, registrado en la blockchain de Bitcoin.' },
                 ].map(({ icono: Icono, texto }) => (
                   <li key={texto} className="flex gap-3 rounded-2xl border bg-card p-4 text-sm font-medium leading-snug text-foreground/75 shadow-soft">
                     <Icono className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> {texto}
@@ -430,8 +430,8 @@ export default function CursoDetalle() {
                 <li className="flex gap-3">
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {c.requiere_examen
-                    ? `Certificado con QR al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
-                    : 'Certificado con QR al completar todas las clases'}
+                    ? `Certificado con QR y registro en Bitcoin al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
+                    : 'Certificado con QR y registro en Bitcoin al completar todas las clases'}
                 </li>
                 {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}</li>}
               </ul>

@@ -115,7 +115,9 @@ export function correoCertificado(para: string, nombre: string, tituloCurso: str
     para,
     enlace,
     asunto: `Tu certificado de «${tituloCurso}»`,
-    html: plantilla(`Felicitaciones, ${nombre}`, `Completaste <strong>${escapar(tituloCurso)}</strong>. Tu certificado ya está disponible en la plataforma y cualquiera puede comprobar su validez con el código <strong>${codigo}</strong> o el QR.`, { etiqueta: 'Ver mi certificado', enlace }),
+    html: plantilla(`Felicitaciones, ${nombre}`, `Completaste <strong>${escapar(tituloCurso)}</strong>. Tu certificado ya está disponible en la plataforma y cualquiera puede comprobar su validez con el código <strong>${codigo}</strong> o el QR.`
+      + (config.selloBitcoin ? '<br><br>Además, en las próximas horas queda registrado en la blockchain de Bitcoin: una constancia pública, que nadie puede borrar ni alterar, de que tu certificado existe con estos datos desde hoy.' : ''),
+      { etiqueta: 'Ver mi certificado', enlace }),
   });
 }
 
