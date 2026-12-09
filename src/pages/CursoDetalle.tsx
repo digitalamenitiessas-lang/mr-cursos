@@ -9,7 +9,7 @@ import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
 import { ars, cn, cuotasTexto, descuento, duracion, usd } from '@/lib/util';
-import { Portada, PuntoVivo, type CursoLista } from './Inicio';
+import { CertificadoMuestra, Portada, PuntoVivo, SelloCertificacion, type CursoLista } from './Inicio';
 
 interface Detalle extends CursoLista {
   descripcion: string;
@@ -376,6 +376,7 @@ export default function CursoDetalle() {
               <li key={texto} className="cristal flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white/90"><Icono className="h-4 w-4 text-accent-claro" /> {texto}</li>
             ))}
           </ul>
+          <SelloCertificacion className="mt-5 animate-fade-in-up retardo-3" />
         </div>
       </section>
 
@@ -399,7 +400,7 @@ export default function CursoDetalle() {
                   { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto}` : ''}.` },
                   { icono: MessagesSquare, texto: 'Ejemplos reales mostrados en pantalla y tiempo para preguntas en cada encuentro.' },
                   { icono: Mail, texto: 'El enlace para entrar te llega por mail y queda guardado en el aula.' },
-                  { icono: Award, texto: 'Certificado con código y QR, registrado en la blockchain de Bitcoin.' },
+                  { icono: Award, texto: 'Certificado de la Fundación iRL1, con código y QR, registrado en la blockchain de Bitcoin.' },
                 ].map(({ icono: Icono, texto }) => (
                   <li key={texto} className="flex gap-3 rounded-2xl border bg-card p-4 text-sm font-medium leading-snug text-foreground/75 shadow-soft">
                     <Icono className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> {texto}
@@ -408,6 +409,32 @@ export default function CursoDetalle() {
               </ul>
             </Bloque>
           )}
+          <section className="relative overflow-hidden rounded-4xl bg-navy-deep p-6 text-white shadow-strong md:p-10">
+            <FondoTecnico />
+            <div className="relative grid items-center gap-8 xl:grid-cols-[1fr_0.95fr]">
+              <div>
+                <TituloEscalonado texto="Tu certificado." resaltar={['certificado']} className="text-2xl font-black md:text-3xl" />
+                <Aparecer retardo={100}>
+                  <p className="mt-4 text-base font-medium leading-relaxed text-white/75">
+                    Al terminar recibís un certificado emitido junto con la <strong className="text-white">Fundación iRL1</strong>{c.horas > 0 ? `, que acredita ${c.horas} ${c.horas === 1 ? 'hora' : 'horas'}` : ''}.
+                  </p>
+                  <p className="mt-3 text-base font-medium leading-relaxed text-white/75">
+                    Queda <strong className="text-white">registrado en la blockchain de Bitcoin</strong>: una constancia pública que nadie puede alterar, ni siquiera el estudio, y que cualquiera comprueba sin depender de nosotros.
+                  </p>
+                  <ul className="mt-5 space-y-2.5">
+                    {['Código único y QR para verificarlo en línea', 'En PDF, listo para descargar o sumar a tu CV y LinkedIn', 'A la blockchain va solo una huella digital: ningún dato tuyo'].map((t) => (
+                      <li key={t} className="flex items-start gap-2.5 text-sm font-semibold text-white/85"><Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-claro" /> {t}</li>
+                    ))}
+                  </ul>
+                  <div className="mt-6 flex flex-wrap items-center gap-4">
+                    <img src="/aliados/irl1.png" alt="Fundación iRL1" width={577} height={274} loading="lazy" className="h-10 w-auto" />
+                    <Link to="/verificar" className="text-sm font-bold text-white/70 underline underline-offset-4 hover:text-white">Cómo se verifica</Link>
+                  </div>
+                </Aparecer>
+              </div>
+              <Aparecer retardo={200}><CertificadoMuestra /></Aparecer>
+            </div>
+          </section>
           <section>
             <TituloEscalonado texto="Temario." resaltar={['Temario']} claro className="text-2xl font-black md:text-3xl" />
             <div className="mt-5 space-y-3">
@@ -447,6 +474,14 @@ export default function CursoDetalle() {
                 )}
               </div>
               )}
+              <Link to="/verificar" className="flex items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3 transition-colors hover:bg-foreground/[0.06]">
+                <img src="/aliados/irl1.png" alt="Fundación iRL1" className="h-8 w-auto shrink-0 brightness-0" />
+                <span className="h-8 w-px shrink-0 bg-foreground/15" aria-hidden />
+                <span className="leading-tight">
+                  <span className="block text-sm font-black">Certificado de la Fundación iRL1</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs font-bold text-muted-foreground"><Bitcoin className="h-3.5 w-3.5 shrink-0 text-[#F7931A]" strokeWidth={2.6} /> Registrado en la blockchain de Bitcoin</span>
+                </span>
+              </Link>
               {primeraMuestra && !c.inscripto && (
                 <button type="button" onClick={() => setMuestra(primeraMuestra)} className={cn(proximamente ? 'btn-primario btn-grande group' : 'btn-secundario', 'w-full')}>
                   {proximamente && <span className="con-brillo absolute inset-0" />}<Eye className="h-4 w-4" /> {proximamente ? 'Ver la presentación gratis' : 'Ver una clase gratis'}
@@ -468,8 +503,8 @@ export default function CursoDetalle() {
                 <li className="flex gap-3">
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {c.requiere_examen
-                    ? `Certificado con QR y registro en Bitcoin al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
-                    : 'Certificado con QR y registro en Bitcoin al completar todas las clases'}
+                    ? `Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
+                    : vivo ? 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al asistir a los encuentros' : 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al completar todas las clases'}
                 </li>
                 {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}</li>}
               </ul>
@@ -483,19 +518,6 @@ export default function CursoDetalle() {
                   </ul>
                 </div>
               )}
-              <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-950">
-                <Bitcoin className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-                <div>
-                  <p className="text-sm font-black">Certificado registrado en Bitcoin</p>
-                  <p className="mt-1 text-xs font-medium leading-snug">
-                    Queda una constancia pública en la blockchain de Bitcoin: nadie puede alterarlo, ni siquiera el estudio, y cualquiera lo comprueba sin depender de nosotros.{' '}
-                    <Link to="/verificar" className="font-bold underline underline-offset-2">Cómo se verifica</Link>
-                  </p>
-                </div>
-              </div>
-              <p className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground">
-                Certificación en convenio con <img src="/aliados/irl1.png" alt="IRL1" className="h-7 w-auto brightness-0" />
-              </p>
             </div>
           </div>
         </aside>

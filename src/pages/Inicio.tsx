@@ -178,8 +178,22 @@ const PASOS = [
   { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (y aprobar el examen, si lo tiene) se emite con código y QR, y queda registrado en Bitcoin.' },
 ];
 
+/** La certificación (Fundación iRL1 y registro en Bitcoin), a la vista en las portadas de los cursos. */
+export function SelloCertificacion({ className }: { className?: string }) {
+  return (
+    <Link to="/verificar" className={cn('group inline-flex max-w-full items-center gap-3 rounded-2xl bg-white py-2 pl-3 pr-4 text-left text-navy-deep shadow-strong transition-transform duration-300 hover:-translate-y-0.5', className)}>
+      <img src="/aliados/irl1.png" alt="Fundación iRL1" width={577} height={274} className="h-9 w-auto shrink-0" />
+      <span className="h-8 w-px shrink-0 bg-navy-deep/15" aria-hidden />
+      <span className="leading-tight">
+        <span className="block text-sm font-black">Certificado de la Fundación iRL1</span>
+        <span className="mt-0.5 flex items-center gap-1 text-xs font-bold text-navy-medium"><Bitcoin className="h-3.5 w-3.5 shrink-0 text-[#F7931A]" strokeWidth={2.6} /> Registrado en la blockchain de Bitcoin</span>
+      </span>
+    </Link>
+  );
+}
+
 /** Certificado de muestra dibujado en CSS: se inclina hacia el mouse. */
-function CertificadoMuestra() {
+export function CertificadoMuestra() {
   const { estilo, ...eventos } = useInclinacion();
   return (
     <div className="perspectiva mx-auto w-full max-w-lg">
@@ -251,6 +265,7 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
               <li key={texto} className="cristal flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white/90"><Icono className="h-4 w-4 text-accent-claro" /> {texto}</li>
             ))}
           </ul>
+          <SelloCertificacion className="mt-5 animate-fade-in-up retardo-2" />
           <div className="mt-9 flex w-full animate-fade-in-up flex-col items-center gap-4 retardo-3 sm:w-auto sm:items-start">
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link to={enlace} className="btn-acento btn-grande group w-full whitespace-nowrap sm:w-auto">
@@ -414,7 +429,7 @@ export default function Inicio() {
             <TituloEscalonado texto="Un certificado que se puede comprobar." resaltar={['comprobar']} className="mt-5 text-3xl font-black leading-tight md:text-5xl" />
             <Aparecer retardo={150}>
               <p className="mt-6 max-w-lg text-base font-medium leading-relaxed text-white/70 md:text-lg">
-                Cada certificado lleva un código único y un QR. Quien lo recibe lo escanea y ve, en el sitio del estudio, a nombre de quién se emitió, por qué curso y en qué fecha.
+                La certificación la emite el estudio junto con la <strong className="text-white">Fundación iRL1</strong>. Cada certificado lleva un código único y un QR. Quien lo recibe lo escanea y ve, en el sitio del estudio, a nombre de quién se emitió, por qué curso y en qué fecha.
               </p>
               <p className="mt-4 max-w-lg text-base font-medium leading-relaxed text-white/70 md:text-lg">
                 Además, queda <strong className="text-white">registrado en la blockchain de Bitcoin</strong>: una constancia pública de que existe con esos datos desde esa fecha, que nadie puede alterar, ni siquiera el estudio, y que se comprueba sin depender de nosotros.
@@ -429,9 +444,9 @@ export default function Inicio() {
             </ul>
             <Aparecer retardo={450}>
               <div className="cristal mt-8 inline-flex items-center gap-5 rounded-2xl px-5 py-4">
-                <span className="text-[11px] font-black uppercase leading-snug tracking-widest text-white/60">Certificación<br />en convenio con</span>
+                <span className="text-[11px] font-black uppercase leading-snug tracking-widest text-white/60">Certificación de<br />la Fundación</span>
                 <span className="h-9 w-px bg-white/15" aria-hidden />
-                <img src="/aliados/irl1.png" alt="IRL1" width={577} height={274} loading="lazy" className="h-11 w-auto" />
+                <img src="/aliados/irl1.png" alt="Fundación iRL1" width={577} height={274} loading="lazy" className="h-11 w-auto" />
               </div>
             </Aparecer>
             <Aparecer retardo={500}>
