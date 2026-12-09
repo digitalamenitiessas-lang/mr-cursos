@@ -40,6 +40,13 @@ export const config = {
   modeloEditor: env.OPENROUTER_MODEL_EDITOR || 'anthropic/claude-sonnet-4.5',
   tutorMaxDia: Number(env.IA_TUTOR_MAX_DIA) || 30,
 
+  /** Pago por transferencia: se paga al alias o CVU y el comprobante va por WhatsApp; la inscripción la hace el administrador. */
+  transferencia: {
+    alias: env.TRANSFERENCIA_ALIAS ?? 'dr.marcorossi',
+    cvu: env.TRANSFERENCIA_CVU ?? '0000170600027112124123',
+    whatsapp: env.TRANSFERENCIA_WHATSAPP ?? '5493813007791', // con código de país, para wa.me
+  },
+
   /** Sello en Bitcoin de los certificados (OpenTimestamps). Prendido en producción; en desarrollo y pruebas, solo con SELLO_BITCOIN=1. */
   selloBitcoin: env.SELLO_BITCOIN ? env.SELLO_BITCOIN === '1' : PRODUCCION,
 
@@ -58,5 +65,6 @@ export function capacidades() {
     demo: config.accesoDemo,
     google: Boolean(config.googleClientId && config.googleClientSecret),
     ia: Boolean(config.openrouterKey),
+    transferencia: config.transferencia.alias || config.transferencia.cvu ? config.transferencia : null,
   };
 }

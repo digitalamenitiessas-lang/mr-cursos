@@ -137,6 +137,43 @@ export function correoRecordatorioNivelacion(para: string, nombre: string, titul
   });
 }
 
+/** Pesos con separador argentino: «$ 80.000». */
+const pesos = (centavos: number) => `$ ${(centavos / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
+
+/** Enlace de WhatsApp para mandar el comprobante de una transferencia, con el mensaje ya escrito. */
+export function enlaceComprobante(tituloCurso: string, montoCentavos: number, email: string): string {
+  const texto = `Hola, te mando el comprobante de la transferencia de ${pesos(montoCentavos)} para inscribirme en «${tituloCurso}». El email de mi cuenta es ${email}.`;
+  return `https://wa.me/${config.transferencia.whatsapp}?text=${encodeURIComponent(texto)}`;
+}
+
+/** Número para mostrar: «381 300-7791». */
+export function whatsappVisible(): string {
+  const n = config.transferencia.whatsapp.replace(/^549/, '');
+  return n.length === 10 ? `${n.slice(0, 3)} ${n.slice(3, 6)}-${n.slice(6)}` : n;
+}
+
+/** Recordatorio diario a quien empezó a pagar un curso en vivo y no terminó: el pago por transferencia como opción. */
+export function correoRecordatorioPago(para: string, nombre: string, tituloCurso: string, slug: string, montoCentavos: number, fechas: string | null) {
+  const t = config.transferencia;
+  const enlace = enlaceComprobante(tituloCurso, montoCentavos, para);
+  const curso = `${config.appUrl}/cursos/${slug}`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `Tu lugar en «${tituloCurso}» todavía no está confirmado`,
+    html: plantilla(
+      `Hola, ${nombre}`,
+      `Empezaste la inscripción a <strong>${escapar(tituloCurso)}</strong>${fechas ? ` (${escapar(fechas)})` : ''}, pero el pago no se completó y tu lugar todavía no está reservado.`
+        + `<br><br>Si te resulta más cómodo, podés pagar <strong>${pesos(montoCentavos)}</strong> por transferencia:`
+        + `<br>Alias: <strong>${escapar(t.alias)}</strong><br>CVU: <strong>${escapar(t.cvu)}</strong>`
+        + `<br><br>Después mandá el comprobante por WhatsApp al <strong>${whatsappVisible()}</strong> para completar tu inscripción. `
+        + `También podés pagar con Mercado Pago desde <a href="${curso}">la página del curso</a>.`
+        + `<br><br><span style="font-size:12px;color:#6b7280">Si no querés recibir estos recordatorios, desactivalos en <a href="${config.appUrl}/cuenta">Tu cuenta</a>.</span>`,
+      { etiqueta: 'Mandar el comprobante por WhatsApp', enlace },
+    ),
+  });
+}
+
 /** Aviso a los inscriptos de un curso en vivo con las fechas y el enlace de Zoom. */
 export function correoEnlaceVivo(para: string, nombre: string, tituloCurso: string, slug: string, fechas: string, enlaceVivo: string) {
   const enlace = `${config.appUrl}/aprender/${slug}`;

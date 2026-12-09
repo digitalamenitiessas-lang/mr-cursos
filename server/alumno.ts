@@ -8,7 +8,7 @@ import { q, q1 } from './db';
 import { cursoParaCursar } from './cursos';
 import { claseCursable } from './campus';
 import { rutaSubtitulos } from './archivos';
-import { correoReenganche, correoRecordatorioNivelacion } from './correo';
+import { correoReenganche, correoRecordatorioNivelacion, correoRecordatorioPago } from './correo';
 import { PRODUCCION } from './config';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -261,16 +261,66 @@ export async function recordarNivelacion(forzar = false): Promise<number> {
   return filas.length;
 }
 
+// ---------------------------------------------------------------------------
+// Pago sin terminar: un mail por día, desde las 10, a quien empezó a pagar un curso en vivo y no quedó inscripto,
+// con el pago por transferencia como opción, hasta el día anterior al primer encuentro. No si el pago lo empezó hoy,
+// ni si es de hace más de 30 días, ni a quien desactivó los recordatorios.
+// ---------------------------------------------------------------------------
+
+export async function recordarPago(forzar = false): Promise<number> {
+  const hora = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Tucuman', hour: 'numeric', hour12: false }));
+  if (!forzar && (hora < HORA_NIVELACION || hora >= 21)) return 0;
+  const filas = await q(
+    `with hoy as (select (now() at time zone 'America/Argentina/Buenos_Aires')::date as dia),
+     pendientes as (
+       select p.usuario_id, p.curso_id, max(p.created_at) as ultimo
+         from pagos p
+        where p.estado <> 'aprobado' and p.created_at > now() - interval '30 days'
+        group by 1, 2)
+     select pe.usuario_id, pe.curso_id, u.email, u.nombre, cu.titulo, cu.slug, cu.precio_ars_centavos, cu.fechas_texto,
+            to_char(hoy.dia, 'YYYY-MM-DD') as hoy
+       from pendientes pe
+       join cursos cu on cu.id = pe.curso_id
+       join usuarios u on u.id = pe.usuario_id
+       cross join hoy
+      where cu.modalidad = 'en_vivo' and cu.estado = 'publicado' and cu.precio_ars_centavos > 0
+        and hoy.dia < (select (min(m.inicio) at time zone 'America/Argentina/Buenos_Aires')::date from modulos m
+                        where m.curso_id = cu.id and m.inicio is not null)
+        and (pe.ultimo at time zone 'America/Argentina/Buenos_Aires')::date < hoy.dia
+        and not exists (select 1 from inscripciones i where i.usuario_id = pe.usuario_id and i.curso_id = pe.curso_id and i.estado = 'activa')
+        and not exists (select 1 from recordatorios_pago r where r.usuario_id = pe.usuario_id and r.curso_id = pe.curso_id and r.ultimo_el >= hoy.dia)
+        and u.activo and not u.sin_recordatorios and u.rol = 'alumno'
+        and (u.email not like '%@cursos.demo' or $1)
+      limit ${MAX_POR_VUELTA}`,
+    [forzar],
+  );
+  for (const f of filas) {
+    await q(
+      `insert into recordatorios_pago (usuario_id, curso_id, ultimo_el) values ($1, $2, $3)
+       on conflict (usuario_id, curso_id) do update set ultimo_el = excluded.ultimo_el`,
+      [f.usuario_id, f.curso_id, f.hoy],
+    );
+    await correoRecordatorioPago(f.email, f.nombre, f.titulo, f.slug, f.precio_ars_centavos, f.fechas_texto)
+      .catch((e) => console.error('[pago]', e.message));
+  }
+  if (filas.length) console.log(`[pago] ${filas.length} recordatorios de pago enviados`);
+  return filas.length;
+}
+
 // Solo desarrollo: las pruebas automáticas disparan el recordatorio sin esperar la hora.
 if (!PRODUCCION) {
   ruta('POST', '/api/dev/recordar-nivelacion', {}, async () => ({ enviados: await recordarNivelacion(true) }));
+  ruta('POST', '/api/dev/recordar-pago', {}, async () => ({ enviados: await recordarPago(true) }));
 }
 
 export function iniciarRecordatorios() {
   const correr = () => void recordarRetomar().catch((e) => console.error('[recordatorio]', (e as Error).message));
   setTimeout(correr, 5 * 60_000).unref();
   setInterval(correr, 6 * 3600_000).unref();
-  const nivelacion = () => void recordarNivelacion().catch((e) => console.error('[nivelacion]', (e as Error).message));
+  const nivelacion = () => {
+    void recordarNivelacion().catch((e) => console.error('[nivelacion]', (e as Error).message));
+    void recordarPago().catch((e) => console.error('[pago]', (e as Error).message));
+  };
   setTimeout(nivelacion, 3 * 60_000).unref();
   setInterval(nivelacion, 3600_000).unref();
 }

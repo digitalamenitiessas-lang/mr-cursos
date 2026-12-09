@@ -330,6 +330,30 @@ if (process.env.PRUEBA_DATABASE_URL) {
                   select id, $2, '{}'::jsonb from usuarios where email = $1`, [correoOtra, vb.id]);
   await anonimo('POST', '/api/dev/recordar-nivelacion');
   ok((await recordatorios()).length === 1, 'no le escribe a quien ya respondió');
+
+  console.log('Recordatorio de pago con transferencia');
+  r = await anonimo('GET', '/api/auth/yo');
+  ok(r.datos.capacidades.transferencia?.alias === 'dr.marcorossi' && r.datos.capacidades.transferencia?.cvu.length === 22, 'la página del curso recibe el alias y el CVU');
+  const pagadora = cliente();
+  const correoPagadora = `pagadora-${sello}@prueba.test`;
+  await pagadora('POST', '/api/auth/registro', { email: correoPagadora, nombre: 'Paga', apellido: 'Dora', password: 'clave-segura-4' });
+  await db.query('update cursos set es_gratis = false, precio_ars_centavos = 8000000 where id = $1', [vb.id]);
+  await db.query(`insert into pagos (usuario_id, curso_id, proveedor, moneda, monto_centavos, created_at)
+                  select id, $2, 'mercadopago', 'ARS', 8000000, now() - interval '2 days' from usuarios where email = $1`, [correoPagadora, vb.id]);
+  const avisosPago = async () => (await anonimo('GET', '/api/dev/correos')).datos.correos
+    .filter((c) => c.para === correoPagadora && c.asunto.includes('todavía no está confirmado'));
+  await anonimo('POST', '/api/dev/recordar-pago');
+  const ap = await avisosPago();
+  ok(ap.length === 1 && ap[0].html.includes('dr.marcorossi') && ap[0].html.includes('0000170600027112124123')
+    && ap[0].html.includes('381 300-7791') && ap[0].enlace.startsWith('https://wa.me/5493813007791?text='),
+    'a quien no terminó de pagar le ofrece transferir y mandar el comprobante por WhatsApp');
+  await anonimo('POST', '/api/dev/recordar-pago');
+  ok((await avisosPago()).length === 1, 'no repite el recordatorio de pago el mismo día');
+  await db.query(`delete from recordatorios_pago where usuario_id = (select id from usuarios where email = $1)`, [correoPagadora]);
+  await db.query(`insert into inscripciones (usuario_id, curso_id, origen) select id, $2, 'admin' from usuarios where email = $1`, [correoPagadora, vb.id]);
+  await anonimo('POST', '/api/dev/recordar-pago');
+  ok((await avisosPago()).length === 1, 'no le escribe a quien ya quedó inscripto');
+  await db.query('update cursos set es_gratis = true, precio_ars_centavos = 0 where id = $1', [vb.id]);
   await db.end();
 }
 

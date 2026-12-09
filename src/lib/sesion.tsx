@@ -16,7 +16,8 @@ export interface Usuario {
   novedades?: boolean;
 }
 
-export interface Capacidades { stripe: boolean; mercadopago: boolean; simulado: boolean; ia: boolean; demo: boolean; google: boolean }
+export interface Capacidades { stripe: boolean; mercadopago: boolean; simulado: boolean; ia: boolean; demo: boolean; google: boolean; transferencia: Transferencia | null }
+export interface Transferencia { alias: string; cvu: string; whatsapp: string }
 
 /** Las dos cuentas compartidas del acceso de prueba. */
 export const esCuentaDemo = (u: Usuario | null) => Boolean(u?.email.endsWith('@cursos.demo'));
@@ -29,7 +30,7 @@ interface Sesion {
   salir: () => Promise<void>;
 }
 
-const SIN_CAPACIDADES: Capacidades = { stripe: false, mercadopago: false, simulado: false, ia: false, demo: false, google: false };
+const SIN_CAPACIDADES: Capacidades = { stripe: false, mercadopago: false, simulado: false, ia: false, demo: false, google: false, transferencia: null };
 const Contexto = createContext<Sesion>({ usuario: null, capacidades: SIN_CAPACIDADES, cargando: true, recargar: async () => {}, salir: async () => {} });
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {

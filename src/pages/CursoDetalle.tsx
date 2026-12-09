@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Award, BarChart3, Bitcoin, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, Bitcoin, CalendarDays, Users, Video, ChevronDown, Clock, CreditCard, Infinity as Infinito, Loader2, Lock, PlayCircle, User, ShieldCheck, MessagesSquare, Mail, Check, RotateCcw, Eye, Landmark, Copy, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
-import { useSesion } from '@/lib/sesion';
+import { useSesion, type Transferencia } from '@/lib/sesion';
 import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
 import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
@@ -152,8 +152,46 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
           Pago de prueba (solo en este entorno)
         </button>
       )}
-      {!conMp && !conStripe && !capacidades.simulado && <Aviso tipo="info">La compra de este curso todavía no está habilitada. Volvé a intentar en unos días.</Aviso>}
+      {capacidades.transferencia && curso.precio_ars_centavos > 0 && (
+        <PagoTransferencia curso={curso} datos={capacidades.transferencia} email={usuario.email} />
+      )}
+      {!conMp && !conStripe && !capacidades.simulado && !capacidades.transferencia && <Aviso tipo="info">La compra de este curso todavía no está habilitada. Volvé a intentar en unos días.</Aviso>}
       <p className="flex items-center justify-center gap-1.5 pt-1 text-xs font-medium text-muted-foreground"><Lock className="h-3.5 w-3.5" /> El pago se hace en el sitio del medio de pago</p>
+    </div>
+  );
+}
+
+/** Transferencia al alias o CVU; el comprobante va por WhatsApp y la inscripción la completa el estudio. */
+function PagoTransferencia({ curso, datos, email }: { curso: Detalle; datos: Transferencia; email: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const monto = ars(curso.precio_ars_centavos);
+  const numero = datos.whatsapp.replace(/^549/, '');
+  const visible = numero.length === 10 ? `${numero.slice(0, 3)} ${numero.slice(3, 6)}-${numero.slice(6)}` : numero;
+  const mensaje = `Hola, te mando el comprobante de la transferencia de ${monto} para inscribirme en «${curso.titulo}». El email de mi cuenta es ${email}.`;
+  const copiar = (texto: string, que: string) => {
+    void navigator.clipboard?.writeText(texto).then(() => toast.success(`${que} copiado`), () => toast.error('No se pudo copiar'));
+  };
+  if (!abierto) {
+    return (
+      <button onClick={() => setAbierto(true)} className="btn-secundario w-full flex-col !gap-0.5 !py-3.5">
+        <span className="flex items-center gap-2"><Landmark className="h-4 w-4" /> Pagar {monto} por transferencia</span>
+        <span className="text-xs font-medium opacity-70">Alias o CVU, y el comprobante por WhatsApp</span>
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-3 rounded-2xl border border-foreground/10 bg-card p-4 text-sm">
+      <p className="font-bold">Transferí {monto} a esta cuenta:</p>
+      {[['Alias', datos.alias], ['CVU', datos.cvu]].filter(([, v]) => v).map(([etiqueta, valor]) => (
+        <div key={etiqueta} className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2">
+          <span className="min-w-0"><span className="block text-xs font-semibold text-muted-foreground">{etiqueta}</span><span className="block break-all font-mono font-bold">{valor}</span></span>
+          <button type="button" onClick={() => copiar(valor!, etiqueta!)} className="shrink-0 rounded-lg p-2 hover:bg-foreground/5" aria-label={`Copiar ${etiqueta}`}><Copy className="h-4 w-4" /></button>
+        </div>
+      ))}
+      <p className="font-medium text-muted-foreground">Después mandá el comprobante por WhatsApp al <strong className="text-foreground">{visible}</strong> para completar tu inscripción. Te avisamos por mail cuando quede confirmada.</p>
+      <a href={`https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className="btn-primario w-full">
+        <MessageCircle className="h-4 w-4" /> Mandar el comprobante por WhatsApp
+      </a>
     </div>
   );
 }
