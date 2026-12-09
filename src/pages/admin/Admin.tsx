@@ -124,6 +124,11 @@ function Cursos() {
                       </div>
                     ))}
                   </dl>
+                  {c.modalidad === 'en_vivo' && c.total_materiales > 0 && (
+                    <p className="mt-3 text-center text-xs font-semibold text-muted-foreground">
+                      En vivo · {c.total_materiales} {c.total_materiales === 1 ? 'material complementario' : 'materiales complementarios'}
+                    </p>
+                  )}
                 </div>
               </Link>
             </Aparecer>

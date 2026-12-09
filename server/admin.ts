@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { ruta, ErrorHttp, type CtxUsuario } from './http';
 import { q, q1, transaccion } from './db';
-import { emitirSiCorresponde } from './certificados';
+import { emitirSiCorresponde, CUMPLIDO_SQL } from './certificados';
 import { correoEnlaceVivo, correoInscripcion } from './correo';
 import { esCuentaDemo } from './auth';
 import { archivoPublico, borrarArchivos } from './archivos';
@@ -49,7 +49,10 @@ ruta('GET', '/api/admin/resumen', admin, async () => {
 
 ruta('GET', '/api/admin/cursos', admin, async () => ({
   cursos: await q(
-    `select c.*, (select count(*)::int from clases where curso_id = c.id) as total_clases,
+    // En vivo, las clases son los encuentros; lo que se carga dentro de cada uno es material complementario.
+    `select c.*, case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos where curso_id = c.id)
+                      else (select count(*)::int from clases where curso_id = c.id) end as total_clases,
+            (select count(*)::int from clases where curso_id = c.id) as total_materiales,
             (select count(*)::int from inscripciones where curso_id = c.id and estado = 'activa') as inscriptos,
             (select count(*)::int from preguntas where curso_id = c.id and activa) as total_preguntas
        from cursos c order by c.created_at desc`,
@@ -391,8 +394,11 @@ async function listarInscripciones(cursoId: string | null) {
   return q(
     `select i.id as inscripcion_id, i.estado, i.origen, i.created_at, c.id as curso_id, c.titulo as curso,
             u.email, u.nombre, u.apellido, u.pais, u.whatsapp,
-            (select count(*)::int from clases where curso_id = c.id) as total_clases,
-            (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = c.id) as clases_vistas,
+            -- En vivo: encuentros cumplidos (asistencia o grabación vista), como el certificado.
+            case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos where curso_id = c.id)
+                 else (select count(*)::int from clases where curso_id = c.id) end as total_clases,
+            case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos m where m.curso_id = c.id and ${CUMPLIDO_SQL('m', 'u.id')})
+                 else (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = u.id and cl.curso_id = c.id) end as clases_vistas,
             (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = c.id) as mejor_nota,
             (select codigo from certificados where usuario_id = u.id and curso_id = c.id and revocado_at is null) as certificado,
             (select p.monto_centavos from pagos p where p.usuario_id = u.id and p.curso_id = c.id and p.estado = 'aprobado' order by p.aprobado_at desc nulls last limit 1) as pago_centavos,
