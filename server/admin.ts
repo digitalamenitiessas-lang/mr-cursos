@@ -69,7 +69,7 @@ ruta('POST', '/api/admin/cursos', admin, async (c: CtxUsuario) => {
 ruta('GET', '/api/admin/cursos/:id', admin, async (c: CtxUsuario) => {
   const curso = await q1('select * from cursos where id = $1', [id(c.params.id)]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
-  const modulos = await q('select id, titulo, orden, disponible_desde from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
+  const modulos = await q('select id, titulo, orden, disponible_desde, inicio, fin, temas, codigo_vivo, vivo_abierto from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q('select * from clases where curso_id = $1 order by orden, titulo', [curso.id]);
   const preguntas = await q('select id, enunciado, opciones, correcta, explicacion, activa from preguntas where curso_id = $1 order by created_at, id', [curso.id]);
   const archivos = (await q('select * from archivos where curso_id = $1 order by created_at', [curso.id])).map(archivoPublico);
@@ -180,9 +180,17 @@ ruta('PATCH', '/api/admin/modulos/:id', admin, async (c: CtxUsuario) => {
     titulo: z.string().trim().min(1).max(160).optional(),
     // Desde cuándo lo ven los alumnos (null: siempre). Fecha ISO.
     disponible_desde: z.string().datetime({ offset: true }).nullable().optional(),
+    // Cursos en vivo: cuándo es el encuentro y qué se va a ver (un tema por línea).
+    inicio: z.string().datetime({ offset: true }).nullable().optional(),
+    fin: z.string().datetime({ offset: true }).nullable().optional(),
+    temas: z.string().max(4000).optional(),
   }).parse(c.body);
+  if (d.inicio && d.fin && new Date(d.fin) <= new Date(d.inicio)) throw new ErrorHttp(400, 'La hora de fin tiene que ser después de la de inicio.');
   if (d.titulo !== undefined) await q('update modulos set titulo = $2 where id = $1', [id(c.params.id), d.titulo]);
   if (d.disponible_desde !== undefined) await q('update modulos set disponible_desde = $2 where id = $1', [id(c.params.id), d.disponible_desde]);
+  if (d.inicio !== undefined) await q('update modulos set inicio = $2 where id = $1', [id(c.params.id), d.inicio]);
+  if (d.fin !== undefined) await q('update modulos set fin = $2 where id = $1', [id(c.params.id), d.fin]);
+  if (d.temas !== undefined) await q('update modulos set temas = $2 where id = $1', [id(c.params.id), d.temas.trim()]);
 });
 
 ruta('DELETE', '/api/admin/modulos/:id', admin, async (c: CtxUsuario) => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CalendarClock, Megaphone, ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
+import { CalendarClock, Gauge, Radio, Megaphone, ArrowDown, ArrowLeft, ArrowUp, Award, BadgeDollarSign, ChevronDown, ChevronRight, ClipboardCheck, ExternalLink, FileText, Download, ImageUp, Send, Video, ListVideo, Loader2, MonitorPlay, Plus, Settings2, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -12,6 +12,7 @@ import { cn, fechaCorta, precioTexto } from '@/lib/util';
 import { Persona, Tabla } from './Admin';
 import { AdjuntosClase, ClasesDesdeVideos, EstadoVideo, PanelSubidas, VideoClase, type ClaseMedios } from './MediosClase';
 import { alTerminarSubida } from '@/lib/subidas';
+import { diaHasta } from '@/components/vivo';
 import { AvisosCurso } from './Campus';
 
 /** Bloque del formulario: ícono, título y contenido en una tarjeta amplia. */
@@ -31,7 +32,7 @@ function Seccion({ icono: Icono, titulo, bajada, children }: { icono: typeof Awa
 }
 
 interface Clase extends ClaseMedios { vista_previa: boolean; duracion_min: number; material: string; transcripcion: string; resumen: string; transcripcion_auto: boolean; capitulos: { segundo: number; titulo: string }[] }
-interface Modulo { id: string; titulo: string; clases: Clase[]; disponible_desde: string | null }
+interface Modulo { id: string; titulo: string; clases: Clase[]; disponible_desde: string | null; inicio: string | null; fin: string | null; temas: string; vivo_abierto: boolean }
 interface Pregunta { id?: string; enunciado: string; opciones: string[]; correcta: number; explicacion: string; activa?: boolean }
 interface Curso {
   id: string; slug: string; titulo: string; descripcion_corta: string; descripcion: string; portada_url: string | null; docente: string; nivel: string;
@@ -328,6 +329,59 @@ function EditorClase({ clase, alGuardar }: { clase: Clase; alGuardar: () => void
   );
 }
 
+const ZONA_AR = 'America/Argentina/Buenos_Aires';
+const fechaAR = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONA_AR }) : '');
+const horaAR = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { timeZone: ZONA_AR, hour: '2-digit', minute: '2-digit' }) : '');
+
+/** Curso en vivo: fecha, hora y temas del encuentro, y el acceso al modo clase. */
+function EditorEncuentro({ m, alGuardar }: { m: Modulo; alGuardar: () => void }) {
+  const [fecha, setFecha] = useState(fechaAR(m.inicio));
+  const [desde, setDesde] = useState(horaAR(m.inicio) || '15:00');
+  const [hasta, setHasta] = useState(horaAR(m.fin) || '17:30');
+  const [temas, setTemas] = useState(m.temas);
+  const [ocupado, setOcupado] = useState(false);
+  const cambiado = fecha !== fechaAR(m.inicio) || (fecha && (desde !== horaAR(m.inicio) || hasta !== horaAR(m.fin))) || temas !== m.temas;
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    try {
+      // La Argentina no tiene horario de verano: siempre -03:00.
+      const iso = (h: string) => new Date(`${fecha}T${h}:00-03:00`).toISOString();
+      await api(`/admin/modulos/${m.id}`, { metodo: 'PATCH', body: { inicio: fecha ? iso(desde) : null, fin: fecha ? iso(hasta) : null, temas } });
+      toast.success('Encuentro guardado.');
+      alGuardar();
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className="grid gap-4 border-b bg-accent/[0.03] px-5 py-5 md:grid-cols-[15rem_1fr]">
+      <div className="space-y-3">
+        <Campo rotulo="Día"><input type="date" className="campo" value={fecha} onChange={(e) => setFecha(e.target.value)} /></Campo>
+        <div className="grid grid-cols-2 gap-2">
+          <Campo rotulo="Desde"><input type="time" className="campo" value={desde} onChange={(e) => setDesde(e.target.value)} /></Campo>
+          <Campo rotulo="Hasta"><input type="time" className="campo" value={hasta} onChange={(e) => setHasta(e.target.value)} /></Campo>
+        </div>
+        <p className="text-xs text-muted-foreground">Hora de la Argentina. El botón de Zoom del aula se habilita 15 minutos antes.</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Campo rotulo="Qué se va a ver" ayuda="Un tema por línea. Si lo dejás vacío, el aula muestra los títulos de las clases sin video de este módulo.">
+          <textarea className="campo min-h-32" value={temas} maxLength={4000} onChange={(e) => setTemas(e.target.value)} placeholder={m.clases.filter((c) => !c.video).map((c) => c.titulo).join('\n')} />
+        </Campo>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn-primario btn-chico" disabled={ocupado || !cambiado}>{ocupado && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Guardar encuentro</button>
+          <Link to={`/admin/vivo/${m.id}`} className="btn-acento btn-chico"><Radio className="h-3.5 w-3.5" /> Modo clase{m.vivo_abierto ? ' · abierto' : ''}</Link>
+          <span className="text-xs text-muted-foreground">QR de asistencia y consignas durante el Zoom.</span>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
   const [abierta, setAbierta] = useState<string | null>(null);
 
@@ -410,6 +464,7 @@ function Temario({ curso, recargar }: { curso: Curso; recargar: () => void }) {
             <button className="btn-fantasma btn-chico" disabled={m.clases.length > 0} title={m.clases.length ? 'Primero mové o borrá sus clases' : 'Borrar módulo'}
               onClick={() => { if (window.confirm(`¿Borrar el módulo «${m.titulo}»?`)) void accion(() => api(`/admin/modulos/${m.id}`, { metodo: 'DELETE' })); }} aria-label="Borrar módulo"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
+          {curso.modalidad === 'en_vivo' && <EditorEncuentro key={`${m.id}${m.inicio}${m.fin}${m.temas}`} m={m} alGuardar={recargar} />}
 
           {m.clases.map((cl, ci) => (
             <div key={cl.id} className={cn('border-b transition-colors duration-300', abierta === cl.id ? 'bg-accent/[0.04]' : 'hover:bg-foreground/[0.02]')}>
@@ -597,6 +652,184 @@ function ExamenAdmin({ curso, recargar }: { curso: Curso; recargar: () => void }
 }
 
 // ---------------------------------------------------------------------------
+// Test de nivelación
+// ---------------------------------------------------------------------------
+
+interface PreguntaPerfil { id?: string; enunciado: string; opciones: string[]; multiple: boolean; con_otro: boolean; activa: boolean }
+interface RespuestaPerfil { opciones: number[]; otro: string | null }
+interface DatosNivelacion {
+  preguntas: PreguntaPerfil[];
+  respuestas: { nombre: string; apellido: string; email: string; respuestas: Record<string, RespuestaPerfil>; updated_at: string }[];
+  inscriptos: number;
+  hasta: string | null;
+}
+
+const PERFIL_VACIA: PreguntaPerfil = { enunciado: '', opciones: [], multiple: false, con_otro: false, activa: true };
+
+function EditorPerfil({ inicial, alGuardar, alCancelar }: { inicial: PreguntaPerfil; alGuardar: (p: PreguntaPerfil) => Promise<void>; alCancelar: () => void }) {
+  const [p, setP] = useState(inicial);
+  const [texto, setTexto] = useState(inicial.opciones.join('\n'));
+  const [guardando, setGuardando] = useState(false);
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    await alGuardar({ ...p, opciones: texto.split('\n').map((o) => o.trim()).filter(Boolean) });
+    setGuardando(false);
+  }
+  return (
+    <form onSubmit={enviar} className="space-y-4 border-t bg-foreground/[.02] px-5 py-5">
+      <Campo rotulo="Pregunta">
+        <input className="campo" maxLength={500} value={p.enunciado} onChange={(e) => setP({ ...p, enunciado: e.target.value })} placeholder="Ej.: ¿A qué te dedicás?" />
+      </Campo>
+      <Campo rotulo="Opciones" ayuda="Una por línea, hasta 12.">
+        <textarea className="campo min-h-32" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </Campo>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={p.multiple} onChange={(e) => setP({ ...p, multiple: e.target.checked })} /> Se pueden marcar varias</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={p.con_otro} onChange={(e) => setP({ ...p, con_otro: e.target.checked })} /> Sumar «Otro» con texto libre</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={p.activa} onChange={(e) => setP({ ...p, activa: e.target.checked })} /> Activa</label>
+      </div>
+      <div className="flex gap-2">
+        <button className="btn-primario btn-chico" disabled={guardando}>{guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Guardar</button>
+        <button type="button" className="btn-fantasma btn-chico" onClick={alCancelar}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
+/** Para cada pregunta, cuántos eligieron cada opción y qué escribieron en «Otro». */
+function ResumenPerfil({ datos }: { datos: DatosNivelacion }) {
+  const total = datos.respuestas.length;
+  return (
+    <div className="space-y-4">
+      {datos.preguntas.filter((p) => p.activa).map((p, i) => {
+        const conteo = p.opciones.map((_, j) => datos.respuestas.filter((r) => r.respuestas[p.id!]?.opciones.includes(j)).length);
+        const otros = datos.respuestas.map((r) => r.respuestas[p.id!]?.otro).filter((o): o is string => Boolean(o));
+        const filas = p.opciones.map((o, j) => ({ o, n: conteo[j]! }));
+        if (p.con_otro) filas.push({ o: 'Otro', n: otros.length });
+        const orden = [...filas].sort((a, b) => b.n - a.n);
+        return (
+          <div key={p.id} className="rounded-3xl border border-foreground/10 bg-card p-5 shadow-soft">
+            <p className="font-black leading-snug">{i + 1}. {p.enunciado}</p>
+            {p.multiple && <p className="text-xs text-muted-foreground">Varias respuestas por persona: los porcentajes no suman 100.</p>}
+            <div className="mt-3 space-y-2">
+              {orden.map(({ o, n }) => {
+                const pct = total ? Math.round((n / total) * 100) : 0;
+                return (
+                  <div key={o} className="text-sm">
+                    <div className="flex justify-between gap-3"><span className="font-medium">{o}</span><span className="tabular-nums text-muted-foreground">{n} · {pct} %</span></div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-foreground/5"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
+                  </div>
+                );
+              })}
+            </div>
+            {otros.length > 0 && (
+              <div className="mt-4 rounded-2xl bg-foreground/[.03] p-3 text-sm">
+                <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">En «Otro» escribieron</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">{otros.map((o, k) => <li key={k}>{o}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function NivelacionAdmin({ curso }: { curso: Curso }) {
+  const { datos, error, recargar } = useDatos(() => api<DatosNivelacion>(`/admin/cursos/${curso.id}/nivelacion`), [curso.id]);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [ver, setVer] = useState<'resumen' | 'preguntas' | 'personas'>('resumen');
+
+  if (error) return <Aviso>{error}</Aviso>;
+  if (!datos) return <Cargando />;
+  const activas = datos.preguntas.filter((p) => p.activa);
+  const textoDe = (p: PreguntaPerfil, r: RespuestaPerfil | undefined) =>
+    r ? [...r.opciones.map((j) => p.opciones[j]), ...(r.otro ? [`Otro: ${r.otro}`] : [])].join(', ') : '—';
+
+  async function guardar(p: PreguntaPerfil, id?: string) {
+    try {
+      const cuerpo = { enunciado: p.enunciado, opciones: p.opciones, multiple: p.multiple, con_otro: p.con_otro, activa: p.activa };
+      if (id) await api(`/admin/nivelacion/${id}`, { metodo: 'PATCH', body: cuerpo });
+      else await api(`/admin/cursos/${curso.id}/nivelacion`, { body: { preguntas: [cuerpo] } });
+      setEditando(null);
+      recargar();
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Aviso tipo="info">
+        Preguntas de perfil, sin respuestas correctas: a qué se dedica cada uno, qué IA usa y para qué. Aparece en el aula cuando hay al menos una pregunta activa,
+        y el mail de inscripción invita a hacerlo{datos.hasta ? ` hasta el ${diaHasta(datos.hasta)}` : ''}. No cuenta para el certificado.
+      </Aviso>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-3xl border border-foreground/10 bg-card p-5 shadow-soft"><p className="text-3xl font-black">{datos.respuestas.length}</p><p className="text-sm font-bold">Respondieron</p></div>
+        <div className="rounded-3xl border border-foreground/10 bg-card p-5 shadow-soft"><p className="text-3xl font-black">{Math.max(0, datos.inscriptos - datos.respuestas.length)}</p><p className="text-sm font-bold">Inscriptos sin responder</p></div>
+        <div className="rounded-3xl border border-foreground/10 bg-card p-5 shadow-soft"><p className="text-3xl font-black">{activas.length}</p><p className="text-sm font-bold">Preguntas activas</p></div>
+      </div>
+
+      <Pestanas
+        activa={ver}
+        alCambiar={setVer}
+        opciones={[{ id: 'resumen', texto: 'Resumen' }, { id: 'personas', texto: 'Por persona', cuenta: datos.respuestas.length }, { id: 'preguntas', texto: 'Preguntas', cuenta: activas.length }] as const}
+      />
+
+      {ver === 'resumen' && (datos.respuestas.length === 0
+        ? <Vacio titulo="Todavía no respondió nadie">Cuando los inscriptos respondan, acá vas a ver cómo se compone el grupo.</Vacio>
+        : <ResumenPerfil datos={datos} />)}
+
+      {ver === 'personas' && (datos.respuestas.length === 0
+        ? <Vacio titulo="Todavía no respondió nadie">Acá vas a ver las respuestas de cada uno.</Vacio>
+        : (
+          <Tabla>
+            <thead><tr><th>Alumno</th>{activas.map((p, i) => <th key={p.id} title={p.enunciado}>{i + 1}. {p.enunciado.length > 28 ? `${p.enunciado.slice(0, 28)}…` : p.enunciado}</th>)}<th>Fecha</th></tr></thead>
+            <tbody>
+              {datos.respuestas.map((r, i) => (
+                <tr key={i}>
+                  <td><span className="font-bold">{r.nombre} {r.apellido}</span><br /><span className="text-xs text-muted-foreground">{r.email}</span></td>
+                  {activas.map((p) => <td key={p.id} className="text-sm">{textoDe(p, r.respuestas[p.id!])}</td>)}
+                  <td>{fechaCorta(r.updated_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        ))}
+
+      {ver === 'preguntas' && (
+        <>
+          <div className="overflow-hidden rounded-3xl border border-foreground/10 bg-card shadow-soft">
+            {datos.preguntas.length === 0 && editando !== 'nueva' && <p className="p-10 text-center text-sm font-medium text-muted-foreground">Todavía no hay preguntas.</p>}
+            {datos.preguntas.map((p, i) => (
+              <div key={p.id} className="border-b last:border-b-0">
+                <div className="flex items-start gap-3 px-5 py-4">
+                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black', p.activa ? 'bg-accent/10 text-accent' : 'bg-foreground/5 text-muted-foreground')}>{i + 1}</span>
+                  <div className={cn('min-w-0 flex-1 text-sm', !p.activa && 'opacity-50')}>
+                    <p className="font-bold leading-snug">{p.enunciado}</p>
+                    <p className="mt-1 text-muted-foreground">{p.opciones.join(' · ')}{p.con_otro ? ' · Otro' : ''}</p>
+                    <p className="mt-1 text-xs font-semibold text-muted-foreground">{p.multiple ? 'Varias respuestas' : 'Una respuesta'}{p.activa ? '' : ' · Desactivada'}</p>
+                  </div>
+                  <button className="btn-fantasma btn-chico" onClick={() => void guardar({ ...p, activa: !p.activa }, p.id)}>{p.activa ? 'Desactivar' : 'Activar'}</button>
+                  <button className="btn-fantasma btn-chico" onClick={() => setEditando(editando === p.id ? null : p.id!)}>Editar</button>
+                  <button className="btn-fantasma btn-chico" aria-label="Borrar pregunta"
+                    onClick={async () => { if (!window.confirm('¿Borrar esta pregunta?')) return; try { await api(`/admin/nivelacion/${p.id}`, { metodo: 'DELETE' }); recargar(); } catch (e) { toast.error(mensajeDe(e)); } }}><Trash2 className="h-3.5 w-3.5" /></button>
+                </div>
+                {editando === p.id && <EditorPerfil inicial={p} alGuardar={(q) => guardar(q, p.id)} alCancelar={() => setEditando(null)} />}
+              </div>
+            ))}
+            {editando === 'nueva' && <EditorPerfil inicial={PERFIL_VACIA} alGuardar={(q) => guardar(q)} alCancelar={() => setEditando(null)} />}
+          </div>
+          {editando !== 'nueva' && <button className="btn-secundario" onClick={() => setEditando('nueva')}><Plus className="h-4 w-4" /> Agregar pregunta</button>}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Alumnos del curso
 // ---------------------------------------------------------------------------
 
@@ -727,7 +960,7 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
 
 // ---------------------------------------------------------------------------
 
-const PESTANAS = [{ id: 'datos', texto: 'Datos' }, { id: 'temario', texto: 'Temario' }, { id: 'examen', texto: 'Examen' }, { id: 'alumnos', texto: 'Alumnos' }, { id: 'avisos', texto: 'Avisos' }] as const;
+const PESTANAS = [{ id: 'datos', texto: 'Datos' }, { id: 'temario', texto: 'Temario' }, { id: 'examen', texto: 'Examen' }, { id: 'nivelacion', texto: 'Nivelación' }, { id: 'alumnos', texto: 'Alumnos' }, { id: 'avisos', texto: 'Avisos' }] as const;
 
 export default function AdminCurso() {
   const { id } = useParams();
@@ -782,6 +1015,7 @@ export default function AdminCurso() {
             { id: 'datos', texto: 'Datos', icono: Settings2 },
             { id: 'temario', texto: 'Temario', icono: ListVideo, cuenta: totalClases },
             { id: 'examen', texto: 'Examen', icono: ClipboardCheck, cuenta: curso.preguntas.length },
+            { id: 'nivelacion', texto: 'Nivelación', icono: Gauge },
             { id: 'alumnos', texto: 'Alumnos', icono: Users },
             { id: 'avisos', texto: 'Avisos', icono: Megaphone },
           ]}
@@ -792,6 +1026,7 @@ export default function AdminCurso() {
           {pestana === 'datos' && <Datos key={JSON.stringify([curso.estado, curso.preguntas.length])} curso={curso} alGuardar={recargar} />}
           {pestana === 'temario' && <Temario curso={curso} recargar={recargar} />}
           {pestana === 'examen' && <ExamenAdmin curso={curso} recargar={recargar} />}
+          {pestana === 'nivelacion' && <NivelacionAdmin curso={curso} />}
           {pestana === 'alumnos' && <AlumnosCurso curso={curso} />}
           {pestana === 'avisos' && <AvisosCurso cursoId={curso.id} />}
         </div>

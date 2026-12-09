@@ -13,6 +13,7 @@ export interface Usuario {
   whatsapp?: string | null;
   email_verificado: boolean;
   recordatorios?: boolean;
+  novedades?: boolean;
 }
 
 export interface Capacidades { stripe: boolean; mercadopago: boolean; simulado: boolean; ia: boolean; demo: boolean; google: boolean }

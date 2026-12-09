@@ -21,6 +21,8 @@ export interface Usuario {
   pais: string | null;
   whatsapp: string | null;
   email_verificado: boolean;
+  recordatorios?: boolean;
+  novedades?: boolean;
 }
 
 export interface Ctx {
@@ -105,7 +107,8 @@ async function cargarSesion(req: IncomingMessage): Promise<{ usuario: Usuario; s
   if (!token || token.length < 20) return null;
   const fila = await q1(
     `select s.id as sesion_id, s.ultimo_uso_at, u.id, u.email, u.nombre, u.apellido, u.rol, u.pais,
-            u.whatsapp, (u.email_verificado_at is not null) as email_verificado
+            u.whatsapp, (u.email_verificado_at is not null) as email_verificado,
+            not u.sin_recordatorios as recordatorios, not u.sin_novedades as novedades
        from sesiones s join usuarios u on u.id = s.usuario_id
       where s.token_hash = $1 and s.expira_at > now() and u.activo`,
     [sha256(token)],

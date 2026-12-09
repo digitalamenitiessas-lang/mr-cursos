@@ -16,6 +16,8 @@ import './legales';
 import { iniciarArchivos } from './archivos';
 import { iniciarTranscripciones } from './transcripcion';
 import './campus';
+import './vivo';
+import './mailing';
 import { iniciarCostos } from './costos';
 import { iniciarRecordatorios } from './alumno';
 import { sembrarDemo } from './semilla';

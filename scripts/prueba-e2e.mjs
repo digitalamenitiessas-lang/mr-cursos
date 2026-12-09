@@ -179,6 +179,123 @@ r = await anonimo('GET', `/api/verificar/${codigo}`);
 ok(r.datos.estado === 'revocado', 'un certificado revocado deja de validar');
 await admin('PATCH', `/api/admin/certificados/${cert.id}`, { revocado: false });
 
+console.log('Curso en vivo');
+r = await admin('POST', '/api/admin/cursos', { titulo: `En vivo ${sello}` });
+const vivoId = r.datos.id;
+r = await admin('GET', `/api/admin/cursos/${vivoId}`);
+const vb = r.datos.curso;
+const encA = vb.modulos[0].id;
+r = await admin('POST', `/api/admin/cursos/${vivoId}/modulos`, { titulo: 'Encuentro 2' });
+const encB = r.datos.id;
+await admin('POST', `/api/admin/modulos/${encA}/clases`, { titulo: 'Tema 1' });
+r = await admin('PATCH', `/api/admin/modulos/${encA}`, { inicio: '2030-01-10T18:00:00.000Z', fin: '2030-01-10T17:00:00.000Z' });
+ok(r.status === 400, 'el fin del encuentro tiene que ser después del inicio');
+r = await admin('PATCH', `/api/admin/modulos/${encA}`, { inicio: '2030-01-10T18:00:00.000Z', fin: '2030-01-10T20:30:00.000Z', temas: 'Tema uno\nTema dos' });
+ok(r.status === 200, 'guarda fecha, hora y temas del encuentro');
+r = await admin('PATCH', `/api/admin/cursos/${vivoId}`, {
+  titulo: vb.titulo, slug: vb.slug, descripcion_corta: '', descripcion: '', portada_url: null, docente: vb.docente, nivel: vb.nivel, horas: 5,
+  estado: 'publicado', es_gratis: true, precio_usd_centavos: 0, precio_ars_centavos: 0, requiere_examen: false, nota_minima: 70, preguntas_por_examen: 10,
+  modalidad: 'en_vivo', fechas_texto: '10 y 11 de enero',
+});
+ok(r.status === 200, 'publica el curso en vivo');
+r = await alumna('POST', `/api/cursos/${vb.slug}/inscribirme`);
+ok(r.status === 200, 'inscripción al curso en vivo');
+r = await alumna('GET', `/api/aprender/${vb.slug}`);
+ok(r.datos.curso.modulos[0].temas === 'Tema uno\nTema dos' && r.datos.asistencias.length === 0, 'el aula trae los temas del encuentro y la asistencia');
+r = await admin('POST', `/api/admin/modulos/${encA}/vivo`, { abierto: false });
+const codigoVivo = r.datos.codigo;
+ok(/^[A-Z2-9]{6}$/.test(codigoVivo ?? ''), 'genera el código del encuentro');
+r = await alumna('POST', `/api/vivo/${codigoVivo.toLowerCase()}`);
+ok(r.status === 200 && r.datos.presente === false, 'con la asistencia cerrada, el código no da el presente');
+r = await otra('POST', `/api/vivo/${codigoVivo}`);
+ok(r.status === 403, 'quien no está inscripto no da el presente');
+r = await alumna('POST', '/api/vivo/ZZZZZZ');
+ok(r.status === 404, 'un código inexistente da error');
+r = await admin('POST', `/api/admin/modulos/${encA}/vivo`, { abierto: true });
+r = await admin('POST', `/api/admin/modulos/${encA}/consignas`, { tipo: 'opcion', enunciado: '¿Usás IA hoy?', opciones: ['Sí', 'No'] });
+const consignaId = r.datos.id;
+r = await alumna('POST', `/api/vivo/${codigoVivo}`);
+ok(r.datos.presente === true && r.datos.consigna?.id === consignaId, 'al escanear da el presente y ve la consigna abierta');
+r = await alumna('POST', `/api/vivo/consignas/${consignaId}/responder`, { opcion: 7 });
+ok(r.status === 400, 'rechaza una opción que no existe');
+r = await alumna('POST', `/api/vivo/consignas/${consignaId}/responder`, { opcion: 0 });
+ok(r.status === 200 && r.datos.certificado === null, 'responde la consigna; con un encuentro de dos, todavía sin certificado');
+r = await alumna('GET', `/api/aprender/${vb.slug}/aportes`);
+ok(r.datos.aportes.length === 1 && r.datos.aportes[0].opcion === 0, 'la respuesta queda en Mis aportes');
+r = await admin('GET', `/api/admin/modulos/${encA}/vivo`);
+ok(r.datos.alumnos.filter((a) => a.presente_desde).length === 1 && r.datos.consignas[0].respuestas.length === 1, 'el modo clase ve presentes y respuestas');
+r = await admin('GET', `/api/admin/modulos/${encA}/qr.svg`);
+ok(r.status === 200 && r.tipo.includes('svg'), 'dibuja el QR del encuentro');
+r = await alumna('GET', `/api/admin/modulos/${encA}/qr.svg`);
+ok(r.status === 403, 'el QR del panel es solo para administración');
+r = await admin('PATCH', `/api/admin/consignas/${consignaId}`, { abierta: false });
+r = await alumna('POST', `/api/vivo/consignas/${consignaId}/responder`, { opcion: 1 });
+ok(r.status === 409, 'una consigna cerrada no acepta respuestas');
+r = await admin('GET', '/api/admin/usuarios');
+const alumnaId = r.datos.usuarios.find((u) => u.email === email).id;
+r = await admin('POST', `/api/admin/modulos/${encB}/asistencia`, { usuario_id: alumnaId, presente: true });
+ok(Boolean(r.datos.certificado), 'con los dos encuentros cumplidos sale el certificado');
+r = await alumna('GET', '/api/mis-cursos');
+const miVivo = r.datos.cursos.find((c) => c.slug === vb.slug);
+ok(miVivo?.encuentros === 2 && miVivo?.encuentros_cumplidos === 2, 'Mis cursos cuenta los encuentros');
+r = await admin('POST', `/api/admin/modulos/${encB}/asistencia`, { usuario_id: alumnaId, presente: false });
+ok(r.status === 409, 'no saca la asistencia con el certificado emitido');
+
+console.log('Nivelación');
+r = await alumna('GET', `/api/aprender/${vb.slug}/nivelacion`);
+ok(r.status === 200 && r.datos.preguntas.length === 0 && r.datos.hasta === '2030-01-09', 'sin preguntas no hay test; se pide hasta el día anterior al primer encuentro');
+r = await admin('POST', `/api/admin/cursos/${vivoId}/nivelacion`, { preguntas: [
+  { enunciado: '¿A qué te dedicás?', opciones: ['Abogado independiente', 'Tribunales'], con_otro: true },
+  { enunciado: '¿Qué IA usás?', opciones: ['ChatGPT', 'Claude', 'Gemini'], multiple: true },
+] });
+ok(r.status === 200, 'carga preguntas de perfil');
+r = await alumna('GET', `/api/aprender/${vb.slug}/nivelacion`);
+const [n1, n2] = r.datos.preguntas;
+ok(r.datos.preguntas.length === 2 && n2.multiple === true && n1.con_otro === true && r.datos.respuestas === null, 'el alumno ve las preguntas');
+r = await alumna('POST', `/api/aprender/${vb.slug}/nivelacion`, { respuestas: { [n1.id]: { opciones: [0] } } });
+ok(r.status === 400, 'pide responder todas');
+r = await alumna('POST', `/api/aprender/${vb.slug}/nivelacion`, { respuestas: { [n1.id]: { opciones: [0, 1] }, [n2.id]: { opciones: [1] } } });
+ok(r.status === 400, 'una pregunta de una sola respuesta no acepta dos');
+r = await alumna('POST', `/api/aprender/${vb.slug}/nivelacion`, { respuestas: { [n1.id]: { opciones: [], otro: '' }, [n2.id]: { opciones: [1] } } });
+ok(r.status === 400, '«Otro» pide escribir cuál');
+r = await alumna('POST', `/api/aprender/${vb.slug}/nivelacion`, { respuestas: { [n1.id]: { opciones: [], otro: 'Docente' }, [n2.id]: { opciones: [0, 1, 9] } } });
+ok(r.status === 200, 'guarda las respuestas');
+r = await alumna('GET', `/api/aprender/${vb.slug}`);
+ok(r.datos.nivelacion?.respondido === true, 'el aula sabe que ya respondió');
+r = await admin('GET', `/api/admin/cursos/${vivoId}/nivelacion`);
+const resp = r.datos.respuestas[0]?.respuestas;
+ok(r.datos.respuestas.length === 1 && resp[n1.id].otro === 'Docente' && JSON.stringify(resp[n2.id].opciones) === '[0,1]', 'el panel ve las respuestas, sin opciones inventadas');
+ok(r.datos.inscriptos === 1, 'el panel cuenta los inscriptos');
+
+console.log('Mailing');
+r = await admin('GET', `/api/admin/mailing/destinatarios?publico=curso&curso_id=${vivoId}`);
+ok(r.datos.total === 1, 'cuenta los inscriptos del curso');
+r = await admin('GET', '/api/admin/mailing/destinatarios?publico=curso');
+ok(r.status === 400, 'los inscriptos de un curso piden elegir el curso');
+r = await alumna('POST', '/api/admin/mailing', { publico: 'registrados', asunto: 'Hola', texto: 'Un mensaje de prueba', prueba: false });
+ok(r.status === 403, 'una alumna no manda mailings');
+r = await admin('POST', '/api/admin/mailing', { publico: 'curso', curso_id: vivoId, asunto: `Mailing ${sello}`, texto: 'Mañana arrancamos el curso.', prueba: false });
+ok(r.status === 200 && r.datos.total === 1, 'manda el mailing a los inscriptos');
+await new Promise((res) => setTimeout(res, 800));
+r = await anonimo('GET', '/api/dev/correos');
+ok(r.datos.correos.some((c) => c.para === email && c.asunto === `Mailing ${sello}`), 'el correo le llega a la inscripta');
+r = await admin('GET', '/api/admin/mailing/destinatarios?publico=registrados');
+const antesBaja = r.datos.total;
+await alumna('PATCH', '/api/auth/perfil', { nombre: 'Ana', apellido: 'Pérez Ñandú', novedades: false });
+r = await admin('GET', '/api/admin/mailing/destinatarios?publico=registrados');
+ok(r.datos.total === antesBaja - 1, 'quien pidió no recibir novedades queda afuera');
+r = await admin('GET', `/api/admin/mailing/destinatarios?publico=curso&curso_id=${vivoId}`);
+ok(r.datos.total === 1, 'los avisos del curso le siguen llegando');
+r = await anonimo('POST', '/api/novedades/baja/00000000-0000-0000-0000-000000000000', {});
+ok(r.status === 404, 'un enlace de baja inventado no sirve');
+
+console.log('Mail de inscripción en vivo');
+await otra('POST', `/api/cursos/${vb.slug}/inscribirme`);
+r = await anonimo('GET', '/api/dev/correos');
+const conf = r.datos.correos.find((c) => c.para === `otra-${sello}@prueba.test` && c.asunto.startsWith('Inscripción confirmada'));
+ok(Boolean(conf) && conf.html.includes('enlace de Zoom') && conf.html.includes('test de nivelación') && conf.html.includes('miércoles 9 de enero') && conf.enlace.endsWith('/nivelacion'),
+  'confirma la inscripción, avisa del Zoom e invita al test con la fecha');
+
 console.log('Videos y archivos propios');
 // Una tercera cuenta, sin ninguna inscripción, para probar que no ve lo ajeno.
 const ajena = cliente();

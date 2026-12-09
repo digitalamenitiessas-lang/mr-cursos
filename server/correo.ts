@@ -2,6 +2,7 @@
 
 import { config, PRODUCCION } from './config';
 import { q, q1 } from './db';
+import { diaLargo, hastaNivelacion } from './nivelacion';
 
 interface Correo { para: string; asunto: string; html: string; enlace?: string }
 
@@ -10,7 +11,7 @@ export const correosDev: Array<Correo & { fecha: string }> = [];
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-function plantilla(titulo: string, texto: string, boton?: { etiqueta: string; enlace: string }): string {
+function plantilla(titulo: string, texto: string, boton?: { etiqueta: string; enlace: string }, pie = ''): string {
   return `<!doctype html><html><body style="margin:0;background:#f3f7fa;font-family:Arial,Helvetica,sans-serif;color:#01101E">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden">
@@ -21,7 +22,7 @@ function plantilla(titulo: string, texto: string, boton?: { etiqueta: string; en
 ${boton ? `<a href="${boton.enlace}" style="display:inline-block;background:#01101E;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-size:15px">${escapar(boton.etiqueta)}</a>
 <p style="font-size:12px;color:#577C8E;margin:20px 0 0;word-break:break-all">Si el botón no funciona, copiá este enlace: ${boton.enlace}</p>` : ''}
 </td></tr></table>
-<p style="font-size:12px;color:#577C8E;margin:16px 0 0">Estudio Jurídico Marco Rossi · Tucumán, Argentina</p>
+<p style="font-size:12px;color:#577C8E;margin:16px 0 0">Estudio Jurídico Marco Rossi · Tucumán, Argentina</p>${pie}
 </td></tr></table></body></html>`;
 }
 
@@ -82,19 +83,37 @@ function textoEnVivo(fechas: string, enlaceVivo: string | null): string {
 
 export async function correoInscripcion(para: string, nombre: string, tituloCurso: string, slug: string) {
   const enlace = `${config.appUrl}/aprender/${slug}`;
-  const curso = await q1('select modalidad, fechas_texto, enlace_vivo from cursos where slug = $1', [slug]).catch(() => null);
-  const vivo = curso?.modalidad === 'en_vivo';
+  const curso = await q1(
+    `select id, modalidad, fechas_texto, (select count(*)::int from nivelacion_preguntas p where p.curso_id = cursos.id and p.activa) as preguntas
+       from cursos where slug = $1`,
+    [slug],
+  ).catch(() => null);
+  if (curso?.modalidad !== 'en_vivo') {
+    return enviar({
+      para,
+      enlace,
+      asunto: `Ya tenés acceso a «${tituloCurso}»`,
+      html: plantilla(`Hola, ${nombre}`, `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está activa. Podés empezar cuando quieras.`, { etiqueta: 'Ir al curso', enlace }),
+    });
+  }
+  // En vivo: confirmación, el Zoom llega antes de la clase y, si hay test, la invitación a hacerlo.
+  const cuando = curso.fechas_texto ? ` Es en vivo por Zoom: <strong>${escapar(curso.fechas_texto)}</strong>.` : ' Es en vivo por Zoom.';
+  const zoom = ' Antes de la clase te mandamos por mail el enlace de Zoom. También vas a poder entrar desde el aula.';
+  let test = '';
+  if (curso.preguntas > 0) {
+    const hasta = await hastaNivelacion(curso.id).catch(() => null);
+    test = `<br><br>Mientras tanto, te pedimos que completes el <strong>test de nivelación</strong>${hasta ? ` hasta ${diaLargo(hasta)}` : ''}: `
+      + `son ${curso.preguntas} preguntas cortas sobre a qué te dedicás y cómo usás hoy la inteligencia artificial. Lleva unos 3 minutos `
+      + 'y con tus respuestas preparamos la clase para el grupo.';
+  }
+  const boton = curso.preguntas > 0
+    ? { etiqueta: 'Hacer el test de nivelación', enlace: `${enlace}/nivelacion` }
+    : { etiqueta: 'Ir al aula', enlace };
   return enviar({
     para,
-    enlace,
-    asunto: vivo ? `Tu lugar en «${tituloCurso}» está reservado` : `Ya tenés acceso a «${tituloCurso}»`,
-    html: plantilla(
-      `Hola, ${nombre}`,
-      vivo
-        ? `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está confirmada.${textoEnVivo(curso.fechas_texto, curso.enlace_vivo)}`
-        : `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está activa. Podés empezar cuando quieras.`,
-      { etiqueta: vivo ? 'Ir al aula' : 'Ir al curso', enlace },
-    ),
+    enlace: boton.enlace,
+    asunto: `Inscripción confirmada: «${tituloCurso}»`,
+    html: plantilla(`Hola, ${nombre}`, `Tu inscripción a <strong>${escapar(tituloCurso)}</strong> está confirmada.${cuando}${zoom}${test}`, boton),
   });
 }
 
@@ -201,5 +220,18 @@ export function correoCostos(para: string, titulo: string, lineas: string[]) {
     enlace,
     asunto: titulo,
     html: plantilla(titulo, lineas.map(escapar).join('<br>'), { etiqueta: 'Ver costos en el panel', enlace }),
+  });
+}
+
+/** Mailing del panel: un texto libre a un público elegido. Lo promocional lleva el enlace para darse de baja. */
+export function correoMailing(para: string, nombre: string, asunto: string, texto: string, boton: { etiqueta: string; enlace: string } | null, tokenBaja: string | null) {
+  const pie = tokenBaja
+    ? `<p style="font-size:12px;color:#577C8E;margin:8px 0 0">¿No querés recibir más novedades? <a href="${config.appUrl}/novedades/baja/${tokenBaja}" style="color:#577C8E">Darte de baja</a>.</p>`
+    : '';
+  return enviar({
+    para,
+    enlace: boton?.enlace,
+    asunto,
+    html: plantilla(asunto, `Hola, ${escapar(nombre)}.<br><br>${escapar(texto).replace(/\n/g, '<br>')}`, boton ?? undefined, pie),
   });
 }

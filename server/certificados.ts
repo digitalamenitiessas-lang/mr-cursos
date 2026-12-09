@@ -9,6 +9,13 @@ import { q, q1 } from './db';
 import { config } from './config';
 import { correoCertificado } from './correo';
 
+/** Un encuentro en vivo cuenta si el alumno asistió o vio entera su grabación (no la presentación de muestra). */
+export const CUMPLIDO_SQL = (modulo: string, usuario: string) => `(
+  exists (select 1 from asistencias a where a.modulo_id = ${modulo}.id and a.usuario_id = ${usuario})
+  or exists (select 1 from progreso p join clases cl on cl.id = p.clase_id
+              where cl.modulo_id = ${modulo}.id and p.usuario_id = ${usuario} and not cl.vista_previa
+                and (cl.video_id is not null or cl.youtube_id is not null)))`;
+
 // Sin 0/O ni 1/I/L: el código se puede dictar o tipear sin confusiones.
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -29,9 +36,12 @@ export async function emitirSiCorresponde(usuarioId: string, cursoId: string): P
 
   const d = await q1(
     `select c.titulo, c.docente, c.horas, c.requiere_examen, u.nombre, u.apellido, u.email,
-            (select count(*)::int from clases where curso_id = c.id) as total,
-            (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
-              where p.usuario_id = u.id and cl.curso_id = c.id) as vistas,
+            -- Grabado: todas las clases vistas. En vivo: todos los encuentros, por asistencia o viendo la grabación.
+            case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos m where m.curso_id = c.id)
+                 else (select count(*)::int from clases where curso_id = c.id) end as total,
+            case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos m where m.curso_id = c.id and ${CUMPLIDO_SQL('m', 'u.id')})
+                 else (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
+                        where p.usuario_id = u.id and cl.curso_id = c.id) end as vistas,
             (select max(nota) from intentos_examen where usuario_id = u.id and curso_id = c.id and aprobado) as nota
        from cursos c, usuarios u
       where c.id = $2 and u.id = $1

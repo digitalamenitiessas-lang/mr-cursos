@@ -7,7 +7,7 @@ import { Campo } from '@/components/ui';
 
 export default function Cuenta() {
   const { usuario, recargar } = useSesion();
-  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '', whatsapp: usuario!.whatsapp ? `+${usuario!.whatsapp}` : '', recordatorios: usuario!.recordatorios ?? true });
+  const [perfil, setPerfil] = useState({ nombre: usuario!.nombre, apellido: usuario!.apellido, pais: usuario!.pais ?? '', whatsapp: usuario!.whatsapp ? `+${usuario!.whatsapp}` : '', recordatorios: usuario!.recordatorios ?? true, novedades: usuario!.novedades ?? true });
   const [claves, setClaves] = useState({ actual: '', nueva: '' });
   const [ocupado, setOcupado] = useState<string | null>(null);
 
@@ -58,6 +58,10 @@ export default function Cuenta() {
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5" checked={perfil.recordatorios} onChange={(e) => setPerfil({ ...perfil, recordatorios: e.target.checked })} />
           <span>Avisarme por mail si dejo un curso sin terminar, con la clase donde quedé.</span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={perfil.novedades} onChange={(e) => setPerfil({ ...perfil, novedades: e.target.checked })} />
+          <span>Recibir por mail las novedades: cursos nuevos, fechas y descuentos.</span>
         </label>
         <button className="btn-primario" disabled={ocupado === 'perfil'}>{ocupado === 'perfil' && <Loader2 className="h-4 w-4 animate-spin" />} Guardar</button>
       </form>

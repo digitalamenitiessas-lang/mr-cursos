@@ -3,9 +3,10 @@
 import { z } from 'zod';
 import { ruta, ErrorHttp, type Ctx, type CtxUsuario } from './http';
 import { q, q1 } from './db';
-import { emitirSiCorresponde } from './certificados';
+import { emitirSiCorresponde, CUMPLIDO_SQL } from './certificados';
 import { correoInscripcion } from './correo';
 import { config } from './config';
+import { hastaNivelacion } from './nivelacion';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
   c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.precio_lista_ars_centavos, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
@@ -87,6 +88,8 @@ ruta('GET', '/api/mis-cursos', { acceso: 'usuario' }, async (c: CtxUsuario) => (
             (select count(*)::int from progreso p join clases cl on cl.id = p.clase_id
               where p.usuario_id = i.usuario_id and cl.curso_id = c.id) as clases_vistas,
             (select codigo from certificados ce where ce.usuario_id = i.usuario_id and ce.curso_id = c.id and ce.revocado_at is null) as certificado,
+            (select count(*)::int from modulos m where m.curso_id = c.id) as encuentros,
+            (select count(*)::int from modulos m where m.curso_id = c.id and ${CUMPLIDO_SQL('m', 'i.usuario_id')}) as encuentros_cumplidos,
             (select json_build_object('clase_id', cl.id, 'titulo', cl.titulo, 'segundos', po.segundos, 'duracion', po.duracion)
                from posiciones po join clases cl on cl.id = po.clase_id
               where po.usuario_id = i.usuario_id and cl.curso_id = c.id order by po.updated_at desc limit 1) as seguir
@@ -124,9 +127,9 @@ async function estadoExamen(usuarioId: string, curso: any) {
 // El aula: acá recién se entregan los videos, el material y los resúmenes.
 ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const curso = await cursoParaCursar(c, c.params.slug);
-  const modulos = await q('select id, titulo, disponible_desde from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
+  const modulos = await q('select id, titulo, disponible_desde, inicio, fin, temas from modulos where curso_id = $1 order by orden, titulo', [curso.id]);
   const clases = await q(
-    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.video_id, cl.duracion_min, cl.material, cl.resumen, cl.capitulos,
+    `select cl.id, cl.modulo_id, cl.titulo, cl.youtube_id, cl.video_id, cl.duracion_min, cl.material, cl.resumen, cl.capitulos, cl.vista_previa,
             (p.clase_id is not null) as completada,
             coalesce(v.subtitulos, false) as subtitulos, coalesce(v.liviano, false) as liviano,
             po.segundos as posicion, po.duracion as posicion_duracion,
@@ -162,8 +165,22 @@ ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) 
     },
     examen: await estadoExamen(c.usuario.id, curso),
     certificado: certificado?.codigo ?? null,
+    // En vivo: a qué encuentros asistió (o vio su grabación) y cómo le fue en la nivelación.
+    asistencias: curso.modalidad === 'en_vivo'
+      ? (await q('select modulo_id from asistencias where usuario_id = $1 and curso_id = $2', [c.usuario.id, curso.id])).map((a) => a.modulo_id)
+      : [],
+    nivelacion: await estadoNivelacion(c.usuario.id, curso.id),
   };
 });
+
+async function estadoNivelacion(usuarioId: string, cursoId: string) {
+  const r = await q1(
+    `select (select count(*)::int from nivelacion_preguntas where curso_id = $2 and activa) as preguntas,
+            exists (select 1 from nivelaciones where usuario_id = $1 and curso_id = $2) as respondido`,
+    [usuarioId, cursoId],
+  );
+  return r && r.preguntas > 0 ? { preguntas: r.preguntas as number, respondido: r.respondido as boolean, hasta: await hastaNivelacion(cursoId) } : null;
+}
 
 ruta('POST', '/api/clases/:id/completar', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const { completada } = z.object({ completada: z.boolean() }).parse(c.body);

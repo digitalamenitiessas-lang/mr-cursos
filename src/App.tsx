@@ -14,11 +14,15 @@ import Verificar from './pages/Verificar';
 import { PagoResultado, PagoSimulado } from './pages/Pago';
 import Cuenta from './pages/Cuenta';
 import NoEncontrada from './pages/NoEncontrada';
+import Vivo from './pages/Vivo';
+import Nivelacion from './pages/Nivelacion';
+import BajaNovedades from './pages/BajaNovedades';
 import { Arrepentimiento, Privacidad, Terminos } from './pages/Legales';
 
 // El panel se carga aparte: los alumnos no lo descargan.
 const Admin = lazy(() => import('./pages/admin/Admin'));
 const AdminCurso = lazy(() => import('./pages/admin/AdminCurso'));
+const ModoClase = lazy(() => import('./pages/admin/ModoClase'));
 
 export default function App() {
   return (
@@ -43,11 +47,15 @@ export default function App() {
         <Route path="/aprender/:slug" element={<Privado><Aula /></Privado>} />
         <Route path="/aprender/:slug/clase/:claseId" element={<Privado><Aula /></Privado>} />
         <Route path="/aprender/:slug/examen" element={<Privado><Examen /></Privado>} />
+        <Route path="/aprender/:slug/nivelacion" element={<Privado><Nivelacion /></Privado>} />
+        <Route path="/vivo/:codigo" element={<Privado><Vivo /></Privado>} />
+        <Route path="/novedades/baja/:token" element={<BajaNovedades />} />
         <Route path="/pago/resultado" element={<Privado><PagoResultado /></Privado>} />
         <Route path="/pago/simulado" element={<Privado><PagoSimulado /></Privado>} />
 
         <Route path="/admin" element={<Privado admin><Suspense fallback={<Cargando />}><Admin /></Suspense></Privado>} />
         <Route path="/admin/cursos/:id" element={<Privado admin><Suspense fallback={<Cargando />}><AdminCurso /></Suspense></Privado>} />
+        <Route path="/admin/vivo/:id" element={<Privado admin><Suspense fallback={<Cargando />}><ModoClase /></Suspense></Privado>} />
 
         <Route path="*" element={<NoEncontrada />} />
       </Route>

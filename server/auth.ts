@@ -59,7 +59,7 @@ async function crearTokenEmail(usuarioId: string, tipo: 'verificar' | 'recuperar
 
 async function usuarioPublico(id: string) {
   return q1(
-    `select id, email, nombre, apellido, rol, pais, whatsapp, (email_verificado_at is not null) as email_verificado, not sin_recordatorios as recordatorios
+    `select id, email, nombre, apellido, rol, pais, whatsapp, (email_verificado_at is not null) as email_verificado, not sin_recordatorios as recordatorios, not sin_novedades as novedades
        from usuarios where id = $1`,
     [id],
   );
@@ -183,10 +183,11 @@ ruta('POST', '/api/auth/restablecer', { limite: { max: 10, ventanaSeg: 900 } }, 
 
 ruta('PATCH', '/api/auth/perfil', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   if (esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'Las cuentas de prueba son compartidas: no se pueden modificar.');
-  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish(), recordatorios: z.boolean().optional(), whatsapp: z.union([z.literal(''), whatsapp]).optional() }).parse(c.body);
+  const d = z.object({ nombre, apellido: nombre, pais: z.string().trim().max(80).nullish(), recordatorios: z.boolean().optional(), novedades: z.boolean().optional(), whatsapp: z.union([z.literal(''), whatsapp]).optional() }).parse(c.body);
   await q('update usuarios set nombre = $2, apellido = $3, pais = $4, sin_recordatorios = coalesce(not $5::boolean, sin_recordatorios) where id = $1',
     [c.usuario.id, d.nombre, d.apellido, d.pais || null, d.recordatorios ?? null]);
   if (d.whatsapp !== undefined) await q('update usuarios set whatsapp = $2 where id = $1', [c.usuario.id, d.whatsapp || null]);
+  if (d.novedades !== undefined) await q('update usuarios set sin_novedades = $2 where id = $1', [c.usuario.id, !d.novedades]);
   return { usuario: await usuarioPublico(c.usuario.id) };
 });
 

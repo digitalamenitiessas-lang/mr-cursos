@@ -8,7 +8,7 @@ import { Portada, type CursoLista } from './Inicio';
 import { InstalarApp } from '@/components/alumno';
 
 interface MiCurso extends CursoLista {
-  clases_vistas: number; certificado: string | null;
+  clases_vistas: number; certificado: string | null; encuentros: number; encuentros_cumplidos: number;
   seguir: { clase_id: string; titulo: string; segundos: number; duracion: number } | null;
 }
 
@@ -45,7 +45,8 @@ export default function MisCursos() {
         {datos && datos.cursos.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {datos.cursos.map((c, i) => {
-              const pct = c.total_clases ? (c.clases_vistas / c.total_clases) * 100 : 0;
+              const vivo = c.modalidad === 'en_vivo';
+              const pct = vivo ? (c.encuentros ? (c.encuentros_cumplidos / c.encuentros) * 100 : 0) : c.total_clases ? (c.clases_vistas / c.total_clases) * 100 : 0;
               return (
                 <Aparecer key={c.id} retardo={i * 90}>
                   <div onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
@@ -56,15 +57,15 @@ export default function MisCursos() {
                         <Aro valor={pct} tam={54} />
                       </div>
                       <p className="mt-2 text-xs font-bold text-foreground/55">
-                        {c.clases_vistas} de {c.total_clases} clases vistas{c.total_clases > c.clases_vistas ? ` · ${c.total_clases - c.clases_vistas === 1 ? 'te falta 1' : `te faltan ${c.total_clases - c.clases_vistas}`}` : ''}
+                        {vivo ? `Curso en vivo${c.fechas_texto ? ` · ${c.fechas_texto}` : ''} · asististe a ${c.encuentros_cumplidos} de ${c.encuentros} encuentros` : <>{c.clases_vistas} de {c.total_clases} clases vistas{c.total_clases > c.clases_vistas ? ` · ${c.total_clases - c.clases_vistas === 1 ? 'te falta 1' : `te faltan ${c.total_clases - c.clases_vistas}`}` : ''}</>}
                       </p>
-                      {c.seguir && pct < 100 && c.seguir.segundos < c.seguir.duracion - 10 && (
+                      {!vivo && c.seguir && pct < 100 && c.seguir.segundos < c.seguir.duracion - 10 && (
                         <p className="mt-2 text-xs font-semibold text-accent">Quedaste en «{c.seguir.titulo}», minuto {reloj(c.seguir.segundos)}</p>
                       )}
                       <div className="mt-6 flex flex-1 items-end gap-2">
-                        <Link to={c.seguir && pct < 100 ? `/aprender/${c.slug}/clase/${c.seguir.clase_id}` : `/aprender/${c.slug}`} className="btn-primario flex-1">
+                        <Link to={!vivo && c.seguir && pct < 100 ? `/aprender/${c.slug}/clase/${c.seguir.clase_id}` : `/aprender/${c.slug}`} className="btn-primario flex-1">
                           <span className="con-brillo absolute inset-0" />
-                          {c.clases_vistas === 0 ? 'Empezar' : pct >= 100 ? 'Repasar' : 'Continuar'} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                          {vivo ? 'Ir al aula' : c.clases_vistas === 0 ? 'Empezar' : pct >= 100 ? 'Repasar' : 'Continuar'} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </Link>
                         {c.certificado && (
                           <a href={`/api/certificados/${c.certificado}/pdf`} target="_blank" rel="noopener noreferrer" className="btn-secundario" title="Ver mi certificado" aria-label="Ver mi certificado">
