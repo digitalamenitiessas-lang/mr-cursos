@@ -55,7 +55,7 @@ export function Pestanas<T extends string>({ opciones, activa, alCambiar, classN
     <div className={cn('max-w-full overflow-x-auto', className)}>
       <div className="inline-flex gap-1 rounded-2xl bg-foreground/[0.06] p-1.5" role="tablist">
         {opciones.map(({ id, texto, icono: Icono, cuenta }) => (
-          <button key={id} role="tab" aria-selected={id === activa} onClick={() => alCambiar(id)}
+          <button key={id} type="button" role="tab" aria-selected={id === activa} onClick={() => alCambiar(id)}
             className={cn('flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-300',
               id === activa ? 'bg-card text-foreground shadow-medium' : 'text-muted-foreground hover:text-foreground')}>
             {Icono && <Icono className={cn('h-4 w-4 transition-colors', id === activa && 'text-accent')} />}

@@ -337,7 +337,7 @@ ruta('GET', '/api/admin/usuarios', admin, async (c: CtxUsuario) => {
   const busca = (c.url.searchParams.get('q') || '').trim().slice(0, 100);
   return {
     usuarios: await q(
-      `select u.id, u.email, u.nombre, u.apellido, u.rol, u.pais, u.whatsapp, u.activo, u.created_at, (u.email_verificado_at is not null) as email_verificado,
+      `select u.id, u.email, u.nombre, u.apellido, u.rol, u.pais, u.whatsapp, u.activo, u.sin_novedades, u.created_at, (u.email_verificado_at is not null) as email_verificado,
               (select count(*)::int from inscripciones where usuario_id = u.id and estado = 'activa') as cursos
          from usuarios u
         where $1 = '' or u.email ilike '%' || $1 || '%' or (u.nombre || ' ' || u.apellido) ilike '%' || $1 || '%'
