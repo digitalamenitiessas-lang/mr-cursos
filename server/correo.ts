@@ -117,6 +117,26 @@ export async function correoInscripcion(para: string, nombre: string, tituloCurs
   });
 }
 
+/** Recordatorio diario a quien todavía no hizo el test de nivelación de un curso en vivo. */
+export function correoRecordatorioNivelacion(para: string, nombre: string, tituloCurso: string, slug: string, hasta: string, hoy: string, preguntas: number) {
+  const enlace = `${config.appUrl}/aprender/${slug}/nivelacion`;
+  const ultimo = hasta === hoy;
+  return enviar({
+    para,
+    enlace,
+    asunto: ultimo ? `Hoy es el último día para el test de «${tituloCurso}»` : `Te falta el test de nivelación de «${tituloCurso}»`,
+    html: plantilla(
+      `Hola, ${nombre}`,
+      `Todavía no completaste el <strong>test de nivelación</strong> de <strong>${escapar(tituloCurso)}</strong>. `
+        + (ultimo ? '<strong>Hoy es el último día</strong> para responderlo. ' : `Tenés tiempo hasta ${diaLargo(hasta)}. `)
+        + `Son ${preguntas} preguntas cortas sobre a qué te dedicás y cómo usás hoy la inteligencia artificial: lleva unos 3 minutos `
+        + 'y con tus respuestas preparamos la clase para el grupo.'
+        + `<br><br><span style="font-size:12px;color:#6b7280">Si no querés recibir estos recordatorios, desactivalos en <a href="${config.appUrl}/cuenta">Tu cuenta</a>.</span>`,
+      { etiqueta: 'Hacer el test de nivelación', enlace },
+    ),
+  });
+}
+
 /** Aviso a los inscriptos de un curso en vivo con las fechas y el enlace de Zoom. */
 export function correoEnlaceVivo(para: string, nombre: string, tituloCurso: string, slug: string, fechas: string, enlaceVivo: string) {
   const enlace = `${config.appUrl}/aprender/${slug}`;

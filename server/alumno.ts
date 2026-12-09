@@ -8,7 +8,8 @@ import { q, q1 } from './db';
 import { cursoParaCursar } from './cursos';
 import { claseCursable } from './campus';
 import { rutaSubtitulos } from './archivos';
-import { correoReenganche } from './correo';
+import { correoReenganche, correoRecordatorioNivelacion } from './correo';
+import { PRODUCCION } from './config';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id = (v: string) => { if (!UUID.test(v)) throw new ErrorHttp(404, 'No existe.'); return v; };
@@ -215,8 +216,61 @@ export async function recordarRetomar() {
   if (filas.length) console.log(`[recordatorio] ${filas.length} alumnos invitados a retomar`);
 }
 
+// ---------------------------------------------------------------------------
+// Test de nivelación: un mail por día, desde las 10 (hora argentina), a cada inscripto de un curso en vivo
+// que todavía no lo respondió, hasta el día anterior al primer encuentro. No a quien se inscribió hoy
+// (ya recibió la invitación con la confirmación), ni a quien desactivó los recordatorios, ni a cuentas de prueba.
+// ---------------------------------------------------------------------------
+
+const HORA_NIVELACION = 10;
+
+export async function recordarNivelacion(forzar = false): Promise<number> {
+  const hora = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Tucuman', hour: 'numeric', hour12: false }));
+  if (!forzar && (hora < HORA_NIVELACION || hora >= 21)) return 0;
+  const filas = await q(
+    `with cursos_test as (
+       select cu.id, cu.titulo, cu.slug,
+              (select count(*)::int from nivelacion_preguntas p where p.curso_id = cu.id and p.activa) as preguntas,
+              (select (min(m.inicio) at time zone 'America/Argentina/Buenos_Aires')::date - 1 from modulos m
+                where m.curso_id = cu.id and m.inicio is not null) as hasta
+         from cursos cu
+        where cu.modalidad = 'en_vivo' and cu.estado = 'publicado'),
+     hoy as (select (now() at time zone 'America/Argentina/Buenos_Aires')::date as dia)
+     select i.id, u.email, u.nombre, c.titulo, c.slug, c.preguntas,
+            to_char(c.hasta, 'YYYY-MM-DD') as hasta, to_char(hoy.dia, 'YYYY-MM-DD') as hoy
+       from inscripciones i
+       join cursos_test c on c.id = i.curso_id
+       join usuarios u on u.id = i.usuario_id
+       cross join hoy
+      where i.estado = 'activa' and c.preguntas > 0 and c.hasta is not null and hoy.dia <= c.hasta
+        and (i.created_at at time zone 'America/Argentina/Buenos_Aires')::date < hoy.dia
+        and (i.nivelacion_recordado_el is null or i.nivelacion_recordado_el < hoy.dia)
+        and not exists (select 1 from nivelaciones n where n.usuario_id = i.usuario_id and n.curso_id = i.curso_id)
+        and u.activo and not u.sin_recordatorios and u.rol = 'alumno'
+        and (u.email not like '%@cursos.demo' or $1)
+      limit ${MAX_POR_VUELTA}`,
+    [forzar],
+  );
+  for (const f of filas) {
+    // Se marca antes de mandar: si el correo falla no se reintenta en el día.
+    await q('update inscripciones set nivelacion_recordado_el = $2 where id = $1', [f.id, f.hoy]);
+    await correoRecordatorioNivelacion(f.email, f.nombre, f.titulo, f.slug, f.hasta, f.hoy, f.preguntas)
+      .catch((e) => console.error('[nivelacion]', e.message));
+  }
+  if (filas.length) console.log(`[nivelacion] ${filas.length} recordatorios del test enviados`);
+  return filas.length;
+}
+
+// Solo desarrollo: las pruebas automáticas disparan el recordatorio sin esperar la hora.
+if (!PRODUCCION) {
+  ruta('POST', '/api/dev/recordar-nivelacion', {}, async () => ({ enviados: await recordarNivelacion(true) }));
+}
+
 export function iniciarRecordatorios() {
   const correr = () => void recordarRetomar().catch((e) => console.error('[recordatorio]', (e as Error).message));
   setTimeout(correr, 5 * 60_000).unref();
   setInterval(correr, 6 * 3600_000).unref();
+  const nivelacion = () => void recordarNivelacion().catch((e) => console.error('[nivelacion]', (e as Error).message));
+  setTimeout(nivelacion, 3 * 60_000).unref();
+  setInterval(nivelacion, 3600_000).unref();
 }

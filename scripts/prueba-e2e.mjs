@@ -306,6 +306,33 @@ const conf = r.datos.correos.find((c) => c.para === `otra-${sello}@prueba.test` 
 ok(Boolean(conf) && conf.html.includes('enlace de Zoom') && conf.html.includes('test de nivelación') && conf.html.includes('miércoles 9 de enero') && conf.enlace.endsWith('/nivelacion'),
   'confirma la inscripción, avisa del Zoom e invita al test con la fecha');
 
+if (process.env.PRUEBA_DATABASE_URL) {
+  console.log('Recordatorio diario del test');
+  const { default: pg } = await import('pg');
+  const db = new pg.Client({ connectionString: process.env.PRUEBA_DATABASE_URL });
+  await db.connect();
+  const correoOtra = `otra-${sello}@prueba.test`;
+  const recordatorios = async () => (await anonimo('GET', '/api/dev/correos')).datos.correos
+    .filter((c) => c.para === correoOtra && c.asunto.includes('test de nivelación'));
+  await anonimo('POST', '/api/dev/recordar-nivelacion');
+  ok((await recordatorios()).length === 0, 'no le recuerda el test a quien se inscribió hoy');
+  await db.query(`update inscripciones set created_at = now() - interval '2 days'
+                   where usuario_id = (select id from usuarios where email = $1) and curso_id = $2`, [correoOtra, vb.id]);
+  await anonimo('POST', '/api/dev/recordar-nivelacion');
+  const rec = await recordatorios();
+  ok(rec.length === 1 && rec[0].enlace.endsWith('/nivelacion') && rec[0].html.includes('miércoles 9 de enero'),
+    'al día siguiente le recuerda el test, con la fecha límite');
+  await anonimo('POST', '/api/dev/recordar-nivelacion');
+  ok((await recordatorios()).length === 1, 'no repite el recordatorio el mismo día');
+  await db.query(`update inscripciones set nivelacion_recordado_el = null
+                   where usuario_id = (select id from usuarios where email = $1) and curso_id = $2`, [correoOtra, vb.id]);
+  await db.query(`insert into nivelaciones (usuario_id, curso_id, respuestas)
+                  select id, $2, '{}'::jsonb from usuarios where email = $1`, [correoOtra, vb.id]);
+  await anonimo('POST', '/api/dev/recordar-nivelacion');
+  ok((await recordatorios()).length === 1, 'no le escribe a quien ya respondió');
+  await db.end();
+}
+
 console.log('Videos y archivos propios');
 // Una tercera cuenta, sin ninguna inscripción, para probar que no ve lo ajeno.
 const ajena = cliente();
