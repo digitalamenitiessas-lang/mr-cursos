@@ -25,6 +25,7 @@ export interface CursoLista {
   cuotas_sin_interes?: number;
   requiere_examen: boolean;
   total_clases: number;
+  total_materiales?: number;
   minutos: number;
   inscripto?: boolean;
   modalidad: 'grabado' | 'en_vivo';
@@ -152,7 +153,7 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
         <div className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4">
           <span className="flex items-center gap-4 text-xs font-bold text-foreground/60">
             {curso.modalidad === 'en_vivo'
-              ? <span className="flex items-center gap-1.5"><Video className="h-4 w-4 text-accent" /> En vivo por Zoom</span>
+              ? <span className="flex items-center gap-1.5"><Video className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'} en vivo</span>
               : <span className="flex items-center gap-1.5"><PlayCircle className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>}
             {curso.minutos > 0 && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {duracion(curso.minutos)}</span>}
           </span>

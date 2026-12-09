@@ -278,7 +278,7 @@ function Opiniones({ slug }: { slug: string }) {
   );
 }
 
-function Modulo({ modulo, numero, abiertoInicial, alVer }: { modulo: Detalle['modulos'][number]; numero: number; abiertoInicial: boolean; alVer: (c: ClaseTemario) => void }) {
+function Modulo({ modulo, numero, abiertoInicial, alVer, vivo }: { modulo: Detalle['modulos'][number]; numero: number; abiertoInicial: boolean; alVer: (c: ClaseTemario) => void; vivo: boolean }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
   const minutos = modulo.clases.reduce((n, c) => n + c.duracion_min, 0);
   return (
@@ -287,7 +287,7 @@ function Modulo({ modulo, numero, abiertoInicial, alVer }: { modulo: Detalle['mo
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black transition-colors duration-500', abierto ? 'bg-accent text-white' : 'bg-accent/10 text-accent')}>{String(numero).padStart(2, '0')}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-black leading-tight">{modulo.titulo}</span>
-          <span className="text-xs font-semibold text-muted-foreground">{modulo.clases.length} {modulo.clases.length === 1 ? 'clase' : 'clases'}{minutos ? ` · ${duracion(minutos)}` : ''}</span>
+          <span className="text-xs font-semibold text-muted-foreground">{modulo.clases.length} {vivo ? (modulo.clases.length === 1 ? 'tema y material' : 'temas y material') : (modulo.clases.length === 1 ? 'clase' : 'clases')}{minutos ? ` · ${duracion(minutos)}` : ''}</span>
         </span>
         <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-500', abierto && 'rotate-180')} />
       </button>
@@ -397,7 +397,8 @@ export default function CursoDetalle() {
   const datosCurso = vivo
     ? [
         ...(c.fechas_texto ? [{ icono: CalendarDays, texto: c.fechas_texto }] : []),
-        { icono: Video, texto: 'En vivo por Zoom' },
+        { icono: Video, texto: `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'} en vivo por Zoom` },
+        ...(c.total_materiales ? [{ icono: PlayCircle, texto: `${c.total_materiales} ${c.total_materiales === 1 ? 'material complementario' : 'materiales complementarios'}` }] : []),
         { icono: User, texto: c.docente },
         ...(c.cupo ? [{ icono: Users, texto: c.cupo_completo ? 'Cupo completo' : `Cupo de ${c.cupo} participantes` }] : []),
       ]
@@ -409,7 +410,7 @@ export default function CursoDetalle() {
       ];
 
   const resumen = [
-    vivo ? `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo` : `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'}`,
+    vivo ? `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'} en vivo` : `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'}`,
     ...(c.horas > 0 ? [`${c.horas} ${c.horas === 1 ? 'hora' : 'horas'}`] : []),
     `Nivel ${c.nivel.toLowerCase()}`,
   ];
@@ -504,7 +505,7 @@ export default function CursoDetalle() {
           <section>
             <TituloEscalonado texto="Temario." resaltar={['Temario']} claro className="text-2xl font-black md:text-3xl" />
             <div className="mt-5 space-y-3">
-              {modulos.map((m, i) => <Aparecer key={m.id} retardo={i * 80}><Modulo modulo={m} numero={i + 1} abiertoInicial={i === 0 || m.clases.some((cl) => cl.vista_previa && cl.video_id)} alVer={setMuestra} /></Aparecer>)}
+              {modulos.map((m, i) => <Aparecer key={m.id} retardo={i * 80}><Modulo modulo={m} numero={i + 1} abiertoInicial={i === 0 || m.clases.some((cl) => cl.vista_previa && cl.video_id)} alVer={setMuestra} vivo={vivo} /></Aparecer>)}
             </div>
           </section>
           <Opiniones slug={c.slug} />

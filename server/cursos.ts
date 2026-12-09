@@ -23,7 +23,10 @@ export async function controlarCupo(cursoId: string) {
   if (r?.cupo && r.ocupados >= r.cupo) throw new ErrorHttp(409, 'Se completó el cupo de este curso. Escribinos para quedar en lista de espera.', 'cupo_completo');
 }
 
-const RESUMEN_CLASES = `(select count(*)::int from clases where curso_id = c.id) as total_clases,
+// En vivo, las clases son los encuentros; lo que se carga dentro de cada uno es material complementario.
+const RESUMEN_CLASES = `(case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos where curso_id = c.id)
+        else (select count(*)::int from clases where curso_id = c.id) end) as total_clases,
+  (select count(*)::int from clases where curso_id = c.id) as total_materiales,
   (select coalesce(sum(duracion_min), 0)::int from clases where curso_id = c.id) as minutos,
   exists (select 1 from clases cl join archivos v on v.id = cl.video_id and v.estado = 'listo'
            where cl.curso_id = c.id and cl.vista_previa) as tiene_muestra`;
