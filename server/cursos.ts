@@ -7,9 +7,11 @@ import { emitirSiCorresponde, CUMPLIDO_SQL } from './certificados';
 import { correoInscripcion } from './correo';
 import { config } from './config';
 import { hastaNivelacion } from './nivelacion';
+import { PRECIO_ARS, PRECIO_LISTA, DESCUENTO_HASTA } from './precios';
 
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
-  c.es_gratis, c.precio_usd_centavos, c.precio_ars_centavos, c.precio_lista_ars_centavos, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
+  c.es_gratis, c.precio_usd_centavos, ${PRECIO_ARS('c')} as precio_ars_centavos, ${PRECIO_LISTA('c')} as precio_lista_ars_centavos,
+  ${DESCUENTO_HASTA('c')} as descuento_hasta, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
   c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado, c.para_quien, c.estado = 'proximamente' as proximamente,
   (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo,
   (case when c.cupo is null then null else greatest(c.cupo - (select count(*)::int from inscripciones il where il.curso_id = c.id and il.estado = 'activa'), 0) end) as lugares_libres`;
@@ -59,6 +61,8 @@ ruta('GET', '/api/cursos/:slug', {}, async (c: Ctx) => {
   const esAdmin = c.usuario?.rol === 'admin';
   const curso = await q1(
     `select ${CAMPOS_PUBLICOS}, c.descripcion, c.estado, ${RESUMEN_CLASES},
+            (select coalesce(round(sum(extract(epoch from (m.fin - m.inicio))) / 3600.0, 1), 0)::float from modulos m
+              where m.curso_id = c.id and m.inicio is not null and m.fin > m.inicio) as horas_vivo,
             exists (select 1 from inscripciones i where i.curso_id = c.id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
        from cursos c where c.slug = $1`,
     [c.params.slug, c.usuario?.id ?? null],

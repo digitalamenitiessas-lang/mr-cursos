@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
 import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion } from '@/components/efectos';
-import { ars, cn, cuotasTexto, descuento, duracion, precioTexto } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import logoNavy from '@/assets/logo-navy.svg';
 import EscritorioIA from '@/components/EscritorioIA';
@@ -130,7 +130,7 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
           <span className="flex flex-col items-end gap-1">
             {descuento(curso) && (
               <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow-lg">
-                {descuento(curso)!.porcentaje}% off · <s className="opacity-80">{ars(descuento(curso)!.antes)}</s>
+                {descuento(curso)!.porcentaje}% off{hastaDescuento(curso, true) ? ` hasta el ${hastaDescuento(curso, true)}` : ''} · <s className="opacity-80">{ars(descuento(curso)!.antes)}</s>
               </span>
             )}
             <span className={cn('rounded-full px-3.5 py-1.5 text-sm font-black shadow-lg', curso.es_gratis ? 'bg-emerald-400 text-emerald-950' : 'bg-white text-navy-deep')}>
@@ -293,7 +293,7 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
               <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-lg font-black">
                 {descuento(curso) && <s className="text-base font-bold text-white/50">{ars(descuento(curso)!.antes)}</s>}
                 {precioTexto(curso).split(' · ')[0]}
-                {descuento(curso) && <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">{descuento(curso)!.porcentaje}% off</span>}
+                {descuento(curso) && <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">{descuento(curso)!.porcentaje}% off{hastaDescuento(curso) ? ` hasta el ${hastaDescuento(curso)}` : ''}</span>}
                 <span className="text-sm font-semibold text-white/60">· {cuotasTexto(curso) ?? 'pago con Mercado Pago'}</span>
               </span>
             )}

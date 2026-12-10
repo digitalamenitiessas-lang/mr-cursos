@@ -10,6 +10,7 @@ import { claseCursable } from './campus';
 import { rutaSubtitulos } from './archivos';
 import { correoReenganche, correoRecordatorioNivelacion, correoRecordatorioPago } from './correo';
 import { PRODUCCION } from './config';
+import { PRECIO_ARS } from './precios';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id = (v: string) => { if (!UUID.test(v)) throw new ErrorHttp(404, 'No existe.'); return v; };
@@ -277,7 +278,7 @@ export async function recordarPago(forzar = false): Promise<number> {
          from pagos p
         where p.estado <> 'aprobado' and p.created_at > now() - interval '30 days'
         group by 1, 2)
-     select pe.usuario_id, pe.curso_id, u.email, u.nombre, cu.titulo, cu.slug, cu.precio_ars_centavos, cu.fechas_texto,
+     select pe.usuario_id, pe.curso_id, u.email, u.nombre, cu.titulo, cu.slug, ${PRECIO_ARS('cu')} as precio_ars_centavos, cu.fechas_texto,
             to_char(hoy.dia, 'YYYY-MM-DD') as hoy
        from pendientes pe
        join cursos cu on cu.id = pe.curso_id

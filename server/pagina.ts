@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { ruta, type Ctx } from './http';
 import { q1 } from './db';
 import { config } from './config';
+import { PRECIO_ARS, PRECIO_LISTA, DESCUENTO_HASTA } from './precios';
 
 const CANDIDATOS = [
   // Publicado: /var/www/mr-cursos/server/server.mjs → /var/www/mr-cursos/static/index.html
@@ -60,16 +61,21 @@ ruta('GET', '/api/pagina/cursos/:slug', {}, async (c: Ctx) => {
   let salida = html;
   try {
     const cu = await q1(
-      `select slug, titulo, descripcion_corta, portada_url, fechas_texto, modalidad from cursos
-        where slug = $1 and estado in ('publicado', 'proximamente')`,
+      `select slug, titulo, descripcion_corta, portada_url, fechas_texto, modalidad, es_gratis,
+              ${PRECIO_ARS('cursos')} as precio, ${PRECIO_LISTA('cursos')} as lista, ${DESCUENTO_HASTA('cursos')} as hasta
+         from cursos where slug = $1 and estado in ('publicado', 'proximamente')`,
       [c.params.slug],
     );
     if (cu) {
-      const cuando = cu.modalidad === 'en_vivo' && cu.fechas_texto ? `En vivo por Zoom: ${cu.fechas_texto}. ` : '';
+      const cuando = cu.modalidad === 'en_vivo' && cu.fechas_texto ? `En vivo por Zoom: ${cu.fechas_texto}. Cada encuentro queda grabado. ` : '';
+      // El descuento solo mientras está vigente (el HTML se arma en cada pedido).
+      const oferta = !cu.es_gratis && cu.hasta && cu.lista > cu.precio
+        ? ` ${Math.round((1 - cu.precio / cu.lista) * 100)}% off hasta el ${new Date(new Date(cu.hasta).getTime() - 1).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })}.`
+        : '';
       salida = conMetadatos(html, {
         url: `${config.appUrl}/cursos/${cu.slug}`,
         titulo: cu.titulo,
-        descripcion: `${cuando}${cu.descripcion_corta}`.trim(),
+        descripcion: `${cuando}${cu.descripcion_corta}${oferta}`.trim(),
         imagen: cu.portada_url ? absoluta(cu.portada_url) : null,
       });
     }

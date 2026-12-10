@@ -8,7 +8,7 @@ import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
 import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
-import { ars, cn, cuotasTexto, descuento, duracion, usd } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, usd } from '@/lib/util';
 import { canalDeLaVisita, canalGuardado, enNavegadorDeApp } from '@/lib/canal';
 import { CertificadoMuestra, Portada, PuntoVivo, SelloCertificacion, type CursoLista } from './Inicio';
 
@@ -17,6 +17,7 @@ interface Detalle extends CursoLista {
   para_quien?: string;
   estado: string;
   nota_minima: number;
+  horas_vivo?: number;
   modulos: Array<{ id: string; titulo: string; clases: ClaseTemario[] }>;
 }
 interface ClaseTemario { id: string; titulo: string; duracion_min: number; vista_previa: boolean; video_id: string | null; subtitulos: boolean }
@@ -326,7 +327,7 @@ function PrecioEnPortada({ curso, rebaja }: { curso: Detalle; rebaja: ReturnType
       <p className="leading-tight">
         {rebaja && <s className="mr-2 text-base font-bold text-white/60">{ars(rebaja.antes)}</s>}
         <span className="text-2xl font-black">{curso.precio_ars_centavos > 0 ? ars(curso.precio_ars_centavos) : usd(curso.precio_usd_centavos)}</span>
-        {rebaja && <span className="ml-2 rounded-full bg-rose-600 px-2.5 py-0.5 align-middle text-xs font-black uppercase tracking-wider text-white">{rebaja.porcentaje}% off</span>}
+        {rebaja && <span className="mt-1.5 inline-block whitespace-nowrap rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white sm:ml-2 sm:mt-0 sm:align-middle">{rebaja.porcentaje}% off{hastaDescuento(curso) ? ` hasta el ${hastaDescuento(curso)}` : ''}</span>}
       </p>
       <button type="button" onClick={irACompra} className="btn-acento group w-full sm:w-auto">
         <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : 'Comprar el curso'} <ArrowDown className="h-4 w-4" />
@@ -342,9 +343,11 @@ function Preguntas({ curso, conMuestra, alVerMuestra }: { curso: Detalle; conMue
   const lista: { p: string; r: ReactNode }[] = [
     ...(curso.fechas_texto ? [{ p: '¿Cuándo y a qué hora es?', r: `${curso.fechas_texto}, hora de Argentina. Son ${encuentros} ${encuentros === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom.` }] : []),
     { p: '¿Cómo entro a la clase?', r: 'Con el enlace de Zoom que te llega por mail. También queda guardado en el aula, dentro de tu cuenta.' },
+    { p: '¿Qué pasa si no puedo asistir?', r: 'Cada encuentro queda grabado en el aula. Si faltás a uno, verlo entero te cuenta para el certificado, igual que haber estado en vivo.' },
+    ...(descuento(curso) && hastaDescuento(curso) ? [{ p: '¿Hasta cuándo dura el descuento?', r: `El ${descuento(curso)!.porcentaje}% off vale hasta el ${hastaDescuento(curso)} inclusive (hora de Argentina). Desde el día siguiente el curso cuesta ${ars(descuento(curso)!.antes)}.` }] : []),
     { p: '¿Cómo puedo pagar?', r: <>Con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta (las cuotas las muestra Mercado Pago según tu tarjeta).{capacidades.transferencia ? ' También por transferencia: pagás al alias y mandás el comprobante por WhatsApp.' : ''}{curso.precio_usd_centavos > 0 && capacidades.stripe ? ' Desde el exterior, con tarjeta en dólares.' : ''}</> },
     { p: '¿Necesito saber de tecnología?', r: 'No. Es para abogados y abogadas que ya probaron algún chat de IA. No hace falta saber programar ni tener conocimientos técnicos.' },
-    { p: '¿Qué certificado recibo?', r: `Un certificado emitido junto con la Fundación iRL1${curso.horas > 0 ? `, que acredita ${curso.horas} horas` : ''}, con código, QR y registro en la blockchain de Bitcoin. Sale al asistir a los encuentros.` },
+    { p: '¿Qué certificado recibo?', r: `Un certificado emitido junto con la Fundación iRL1${curso.horas > 0 ? `, que acredita ${curso.horas} horas${horasTexto(curso) ? ` (${horasTexto(curso)})` : ''}` : ''}, con código, QR y registro en la blockchain de Bitcoin. Sale al asistir a los encuentros o ver sus grabaciones.` },
     ...(!curso.es_gratis ? [{ p: '¿Y si me arrepiento?', r: <>Tenés 10 días para arrepentirte, con devolución total y sin explicaciones (art. 34, Ley 24.240). <Link to="/arrepentimiento" className="enlace">Botón de arrepentimiento</Link>.</> }] : []),
     ...(conMuestra ? [{ p: '¿Puedo ver algo antes de inscribirme?', r: <>Sí: la presentación del curso es gratis. <button type="button" onClick={alVerMuestra} className="enlace">Mirarla ahora</button>.</> }] : []),
   ];
@@ -363,6 +366,13 @@ function Preguntas({ curso, conMuestra, alVerMuestra }: { curso: Detalle; conMue
       </div>
     </section>
   );
+}
+
+/** «5 en vivo y 5 de lectura complementaria, que se suma en el aula», si las horas del certificado superan las del vivo. */
+function horasTexto(c: Detalle): string | null {
+  const vivo = Math.round(c.horas_vivo ?? 0);
+  if (c.modalidad !== 'en_vivo' || !vivo || c.horas <= vivo) return null;
+  return `${vivo} en vivo y ${c.horas - vivo} de lectura complementaria, que se suma en el aula`;
 }
 
 function irACompra() {
@@ -523,6 +533,7 @@ export default function CursoDetalle() {
                 {[
                   { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto} (hora de Argentina)` : ''}.` },
                   { icono: MessagesSquare, texto: 'Ejemplos reales mostrados en pantalla y tiempo para preguntas en cada encuentro.' },
+                  { icono: PlayCircle, texto: 'Cada encuentro queda grabado en el aula: si no podés asistir, verlo entero te cuenta para el certificado.' },
                   { icono: Mail, texto: 'El enlace para entrar te llega por mail y queda guardado en el aula.' },
                   { icono: Award, texto: 'Certificado de la Fundación iRL1, con código y QR, registrado en la blockchain de Bitcoin.' },
                 ].map(({ icono: Icono, texto }) => (
@@ -540,7 +551,7 @@ export default function CursoDetalle() {
                 <TituloEscalonado texto="Tu certificado." resaltar={['certificado']} className="text-2xl font-black md:text-3xl" />
                 <Aparecer retardo={100}>
                   <p className="mt-4 text-base font-medium leading-relaxed text-white/75">
-                    Al terminar recibís un certificado emitido junto con la <strong className="text-white">Fundación iRL1</strong>{c.horas > 0 ? `, que acredita ${c.horas} ${c.horas === 1 ? 'hora' : 'horas'}` : ''}.
+                    Al terminar recibís un certificado emitido junto con la <strong className="text-white">Fundación iRL1</strong>{c.horas > 0 ? `, que acredita ${c.horas} ${c.horas === 1 ? 'hora' : 'horas'}${horasTexto(c) ? ` (${horasTexto(c)})` : ''}` : ''}.
                   </p>
                   <p className="mt-3 text-base font-medium leading-relaxed text-white/75">
                     Queda <strong className="text-white">registrado en la blockchain de Bitcoin</strong>: una constancia pública que nadie puede alterar, ni siquiera el estudio, y que cualquiera comprueba sin depender de nosotros.
@@ -587,7 +598,7 @@ export default function CursoDetalle() {
                   <div>
                     {rebaja && (
                       <div className="mb-2 flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-md">{rebaja.porcentaje}% de descuento</span>
+                        <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-md">{rebaja.porcentaje}% off{hastaDescuento(c) ? ` hasta el ${hastaDescuento(c)}` : ''}</span>
                         <s className="text-lg font-bold text-muted-foreground">{ars(rebaja.antes)}</s>
                       </div>
                     )}
@@ -621,6 +632,7 @@ export default function CursoDetalle() {
                   <>
                     <li className="flex gap-3"><Video className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> En vivo por Zoom{c.fechas_texto ? `: ${c.fechas_texto}` : ''}</li>
                     <li className="flex gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El enlace para entrar te llega por mail y queda en el aula</li>
+                    <li className="flex gap-3"><PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> Cada encuentro queda grabado en el aula</li>
                   </>
                 ) : (
                   <li className="flex gap-3"><Infinito className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> Acceso a todas las clases, sin vencimiento</li>
@@ -629,9 +641,9 @@ export default function CursoDetalle() {
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {c.requiere_examen
                     ? `Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al completar las clases y aprobar el examen final (mínimo ${c.nota_minima}/100)`
-                    : vivo ? 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al asistir a los encuentros' : 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al completar todas las clases'}
+                    : vivo ? 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al asistir a los encuentros o ver sus grabaciones' : 'Certificado de la Fundación iRL1, con QR y registro en Bitcoin, al completar todas las clases'}
                 </li>
-                {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}</li>}
+                {c.horas > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> El certificado acredita {c.horas} {c.horas === 1 ? 'hora' : 'horas'}{horasTexto(c) ? `: ${horasTexto(c)}` : ''}</li>}
               </ul>
               {!proximamente && !c.es_gratis && (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950">

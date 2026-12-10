@@ -14,6 +14,7 @@ import { q, q1, transaccion } from './db';
 import { config } from './config';
 import { correoInscripcion } from './correo';
 import { controlarCupo } from './cursos';
+import { PRECIO_ARS, DESCUENTO_HASTA } from './precios';
 import { whatsapp } from './auth';
 
 let stripeCliente: Stripe | null = null;
@@ -134,7 +135,8 @@ async function verificarMercadoPago(paymentId: string): Promise<string | null> {
 
 ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
   const d = z.object({ slug: z.string().max(120), proveedor: z.enum(['stripe', 'mercadopago', 'simulado']), whatsapp: whatsapp.optional() }).parse(c.body);
-  const curso = await q1(`select * from cursos where slug = $1 and estado = 'publicado'`, [d.slug]);
+  // El monto sale del precio vigente en el servidor (con el vencimiento del descuento), nunca del navegador.
+  const curso = await q1(`select *, ${PRECIO_ARS('cursos')} as precio_vigente_ars, ${DESCUENTO_HASTA('cursos')} as descuento_vigente_hasta from cursos where slug = $1 and estado = 'publicado'`, [d.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
   if (d.whatsapp) await q('update usuarios set whatsapp = $2 where id = $1', [c.usuario.id, d.whatsapp]);
   // En vivo, el WhatsApp es para mandar el enlace de Zoom y los recordatorios.
@@ -148,7 +150,7 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   await controlarCupo(curso.id);
 
   const moneda = d.proveedor === 'mercadopago' || (d.proveedor === 'simulado' && !curso.precio_usd_centavos) ? 'ARS' : 'USD';
-  const monto: number = moneda === 'ARS' ? curso.precio_ars_centavos : curso.precio_usd_centavos;
+  const monto: number = moneda === 'ARS' ? curso.precio_vigente_ars : curso.precio_usd_centavos;
   if (!monto) throw new ErrorHttp(400, 'Este curso no se puede pagar por ese medio.');
   if (d.proveedor === 'simulado' && !config.pagosSimulados) throw new ErrorHttp(404, 'No existe.');
 
@@ -187,6 +189,8 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
         // Mercado Pago solo acepta la vuelta automática y los avisos hacia direcciones https.
         ...(https ? { auto_return: 'approved', notification_url: `${config.appUrl}/api/webhooks/mercadopago` } : {}),
         statement_descriptor: 'MARCO ROSSI CURSOS',
+        // Con descuento, el link de pago vence con el descuento: después se cobra el precio de lista.
+        ...(moneda === 'ARS' && curso.descuento_vigente_hasta ? { expires: true, expiration_date_to: horaArgentina(new Date(curso.descuento_vigente_hasta)) } : {}),
       }),
     });
     // Con token de prueba (TEST-...) corresponde el checkout de pruebas.
@@ -199,6 +203,12 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   await q('update pagos set ref_externa = $2 where id = $1', [pago.id, ref]);
   return { url };
 });
+
+/** «2026-12-16T00:00:00.000-03:00»: el formato que pide Mercado Pago para los vencimientos. */
+function horaArgentina(d: Date): string {
+  const ar = new Date(d.getTime() - 3 * 3600_000);
+  return `${ar.toISOString().slice(0, 23)}-03:00`;
+}
 
 // La vuelta del alumno: consulta al proveedor y responde cómo quedó.
 ruta('POST', '/api/pagos/confirmar', { acceso: 'usuario', limite: { max: 60, ventanaSeg: 600 } }, async (c: CtxUsuario) => {

@@ -17,7 +17,14 @@ export function dinero(centavos: number, moneda: string): string {
   return moneda === 'USD' ? usd(centavos) : ars(centavos);
 }
 
-export interface Precio { es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number; precio_lista_ars_centavos?: number; cuotas_sin_interes?: number }
+export interface Precio { es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number; precio_lista_ars_centavos?: number; cuotas_sin_interes?: number; descuento_hasta?: string | null }
+
+/** «15 de diciembre»: último día del descuento (vence a las 00:00 del día siguiente, hora de Argentina). */
+export function hastaDescuento(c: Precio, corto = false): string | null {
+  if (!c.descuento_hasta) return null;
+  const ultimo = new Date(new Date(c.descuento_hasta).getTime() - 1);
+  return ultimo.toLocaleDateString('es-AR', corto ? { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' } : { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' });
+}
 
 /** Descuento en pesos para mostrar: el precio de antes (tachado) y el porcentaje. Null si no hay. */
 export function descuento(c: Precio): { antes: number; porcentaje: number; ahorro: number } | null {
