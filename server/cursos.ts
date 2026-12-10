@@ -12,9 +12,9 @@ import { PRECIO_ARS, PRECIO_LISTA, DESCUENTO_HASTA } from './precios';
 const CAMPOS_PUBLICOS = `c.id, c.slug, c.titulo, c.descripcion_corta, c.portada_url, c.docente, c.nivel, c.horas,
   c.es_gratis, c.precio_usd_centavos, ${PRECIO_ARS('c')} as precio_ars_centavos, ${PRECIO_LISTA('c')} as precio_lista_ars_centavos,
   ${DESCUENTO_HASTA('c')} as descuento_hasta, c.cuotas_sin_interes, c.requiere_examen, c.nota_minima,
-  c.modalidad, c.fechas_texto, c.fecha_inicio, c.cupo, c.destacado, c.para_quien, c.estado = 'proximamente' as proximamente,
-  (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo,
-  (case when c.cupo is null then null else greatest(c.cupo - (select count(*)::int from inscripciones il where il.curso_id = c.id and il.estado = 'activa'), 0) end) as lugares_libres`;
+  c.modalidad, c.fechas_texto, c.fecha_inicio, c.destacado, c.para_quien, c.estado = 'proximamente' as proximamente,
+  (c.cupo is not null and (select count(*) from inscripciones ic where ic.curso_id = c.id and ic.estado = 'activa') >= c.cupo) as cupo_completo`;
+// El cupo y los lugares libres no salen de la API pública: solo si se completó (Marco, 10/12/2026).
 
 /** El cupo es real: con los lugares ocupados no se aceptan más inscripciones ni pagos. */
 export async function controlarCupo(cursoId: string) {

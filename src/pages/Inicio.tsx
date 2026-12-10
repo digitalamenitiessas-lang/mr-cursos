@@ -31,10 +31,8 @@ export interface CursoLista {
   modalidad: 'grabado' | 'en_vivo';
   fechas_texto: string;
   fecha_inicio: string | null;
-  cupo: number | null;
   destacado: boolean;
   cupo_completo: boolean;
-  lugares_libres: number | null;
   proximamente?: boolean;
   tiene_muestra?: boolean;
 }
@@ -153,7 +151,7 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
         <h3 className="text-xl font-black leading-tight transition-colors duration-300 group-hover:text-accent">{curso.titulo}</h3>
         <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/65">{curso.descripcion_corta}</p>
         {lugaresTexto(curso) && !curso.inscripto && (
-          <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-rose-600"><Users className="h-4 w-4" /> {lugaresTexto(curso)}{curso.cupo_completo ? '' : ` de ${curso.cupo}`}</p>
+          <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-rose-600"><Users className="h-4 w-4" /> {lugaresTexto(curso)}</p>
         )}
         <div className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4">
           <span className="flex items-center gap-4 text-xs font-bold text-foreground/60">
@@ -257,7 +255,7 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
   const datos = [
     { icono: CalendarDays, texto: curso.fechas_texto || 'Fechas a confirmar' },
     { icono: Video, texto: 'En vivo por Zoom' },
-    ...(curso.cupo ? [{ icono: Users, texto: lugaresTexto(curso) ?? `Cupo de ${curso.cupo} participantes` }] : []),
+    ...(lugaresTexto(curso) ? [{ icono: Users, texto: lugaresTexto(curso)! }] : []),
   ];
   return (
     <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">
