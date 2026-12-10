@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Award, BadgeCheck, Bitcoin, BookOpenCheck, CheckCircle2, ChevronDown, Clock, MonitorPlay, Newspaper, PlayCircle, QrCode, Scale, Sparkles, UserPlus, Video, CalendarDays, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
@@ -118,7 +118,9 @@ function TarjetaProximamente({ curso }: { curso: CursoLista }) {
 }
 
 export function TarjetaCurso({ curso }: { curso: CursoLista }) {
+  const navegar = useNavigate();
   if (curso.proximamente) return <TarjetaProximamente curso={curso} />;
+  const vivo = curso.modalidad === 'en_vivo';
   return (
     <Link to={curso.inscripto ? `/aprender/${curso.slug}` : `/cursos/${curso.slug}`} onMouseMove={seguirMouse} className="tarjeta-tec group flex h-full flex-col">
       <div className="relative">
@@ -155,7 +157,14 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
             {curso.modalidad === 'en_vivo'
               ? <span className="flex items-center gap-1.5"><Video className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'} en vivo</span>
               : <span className="flex items-center gap-1.5"><PlayCircle className="h-4 w-4 text-accent" /> {curso.total_clases} {curso.total_clases === 1 ? 'clase' : 'clases'}</span>}
-            {curso.minutos > 0 && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {duracion(curso.minutos)}</span>}
+            {/* En vivo, los minutos son solo los del video de muestra: en lugar de eso, el acceso a la intro. */}
+            {!vivo && curso.minutos > 0 && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-accent" /> {duracion(curso.minutos)}</span>}
+            {vivo && curso.tiene_muestra && !curso.inscripto && (
+              <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navegar(`/cursos/${curso.slug}?muestra=1`); }}
+                className="flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-accent transition-colors hover:bg-accent hover:text-white">
+                <PlayCircle className="h-4 w-4" /> Mirar intro gratis
+              </button>
+            )}
           </span>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent transition-all duration-500 group-hover:bg-accent group-hover:text-white">
             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />

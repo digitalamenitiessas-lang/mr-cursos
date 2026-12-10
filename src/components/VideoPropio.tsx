@@ -33,6 +33,8 @@ interface Props {
   alCompletar?: () => void;
   /** Al terminar el video (para pasar a la próxima clase). */
   alTerminar?: () => void;
+  /** Arranca solo al abrirse (la intro gratis). Si el navegador no lo deja, queda en pausa. */
+  arrancar?: boolean;
 }
 
 function conexionLenta(): boolean {
@@ -41,7 +43,7 @@ function conexionLenta(): boolean {
 }
 
 const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
-  { videoId, claseId, titulo, subtitulos, liviano, marca, posicionInicial, desde, muestra, alAvanzar, alCompletar, alTerminar }, ref,
+  { videoId, claseId, titulo, subtitulos, liviano, marca, posicionInicial, desde, muestra, alAvanzar, alCompletar, alTerminar, arrancar }, ref,
 ) {
   const caja = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -56,6 +58,10 @@ const VideoPropio = forwardRef<ControlVideo, Props>(function VideoPropio(
   aviso.current = { alAvanzar, alCompletar, alTerminar };
   /** Al cambiar de calidad se retoma en el mismo segundo. */
   const retomar = useRef<{ segundo: number; seguir: boolean } | null>(null);
+
+  useEffect(() => {
+    if (arrancar) void video.current?.play().catch(() => {});
+  }, [arrancar]);
 
   useImperativeHandle(ref, () => ({
     ir: (s: number) => { const v = video.current; if (!v) return; v.currentTime = s; void v.play().catch(() => {}); },

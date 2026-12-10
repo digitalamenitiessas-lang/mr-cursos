@@ -287,7 +287,7 @@ function Modulo({ modulo, numero, abiertoInicial, alVer, vivo }: { modulo: Detal
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black transition-colors duration-500', abierto ? 'bg-accent text-white' : 'bg-accent/10 text-accent')}>{String(numero).padStart(2, '0')}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-black leading-tight">{modulo.titulo}</span>
-          <span className="text-xs font-semibold text-muted-foreground">{modulo.clases.length} {vivo ? (modulo.clases.length === 1 ? 'tema y material' : 'temas y material') : (modulo.clases.length === 1 ? 'clase' : 'clases')}{minutos ? ` · ${duracion(minutos)}` : ''}</span>
+          <span className="text-xs font-semibold text-muted-foreground">{modulo.clases.length} {vivo ? (modulo.clases.length === 1 ? 'tema y material' : 'temas y material') : (modulo.clases.length === 1 ? 'clase' : 'clases')}{minutos && !vivo ? ` · ${duracion(minutos)}` : ''}</span>
         </span>
         <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-500', abierto && 'rotate-180')} />
       </button>
@@ -595,7 +595,7 @@ export default function CursoDetalle() {
       <Ventana abierta={!!muestra} alCerrar={() => setMuestra(null)} titulo={muestra ? `Clase gratis: ${muestra.titulo}` : ''} ancha>
         {muestra?.video_id && (
           <>
-            <VideoPropio key={muestra.id} videoId={muestra.video_id} claseId={muestra.id} titulo={muestra.titulo} subtitulos={muestra.subtitulos} liviano={false} marca="" muestra />
+            <VideoPropio key={muestra.id} videoId={muestra.video_id} claseId={muestra.id} titulo={muestra.titulo} subtitulos={muestra.subtitulos} liviano={false} marca="" muestra arrancar />
             {!c.inscripto && !proximamente && (
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm font-medium text-muted-foreground">{vivo ? `¿Te sirvió? Son ${modulos.length} encuentros en vivo por Zoom${c.fechas_texto ? ` (${c.fechas_texto})` : ''}, con certificado.` : `¿Te sirvió? El curso completo tiene ${c.total_clases} clases y certificado.`}</p>
