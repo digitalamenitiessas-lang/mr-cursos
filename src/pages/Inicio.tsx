@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { Aviso, Cargando, Vacio, useDatos } from '@/components/ui';
 import { Aparecer, FondoTecnico, TituloEscalonado, seguirMouse, useInclinacion } from '@/components/efectos';
-import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, precioTexto } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, lugaresTexto, precioTexto } from '@/lib/util';
 import monograma from '@/assets/monograma-blanco.svg';
 import logoNavy from '@/assets/logo-navy.svg';
 import EscritorioIA from '@/components/EscritorioIA';
@@ -152,6 +152,9 @@ export function TarjetaCurso({ curso }: { curso: CursoLista }) {
       <div className="flex flex-1 flex-col p-6">
         <h3 className="text-xl font-black leading-tight transition-colors duration-300 group-hover:text-accent">{curso.titulo}</h3>
         <p className="mt-2.5 line-clamp-3 flex-1 text-sm font-medium leading-relaxed text-foreground/65">{curso.descripcion_corta}</p>
+        {lugaresTexto(curso) && !curso.inscripto && (
+          <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-rose-600"><Users className="h-4 w-4" /> {lugaresTexto(curso)}{curso.cupo_completo ? '' : ` de ${curso.cupo}`}</p>
+        )}
         <div className="mt-5 flex items-center justify-between border-t border-foreground/10 pt-4">
           <span className="flex items-center gap-4 text-xs font-bold text-foreground/60">
             {curso.modalidad === 'en_vivo'
@@ -254,7 +257,7 @@ function HeroEnVivo({ curso }: { curso: CursoLista }) {
   const datos = [
     { icono: CalendarDays, texto: curso.fechas_texto || 'Fechas a confirmar' },
     { icono: Video, texto: 'En vivo por Zoom' },
-    ...(curso.cupo ? [{ icono: Users, texto: curso.cupo_completo ? 'Cupo completo' : `Cupo de ${curso.cupo} participantes` }] : []),
+    ...(curso.cupo ? [{ icono: Users, texto: lugaresTexto(curso) ?? `Cupo de ${curso.cupo} participantes` }] : []),
   ];
   return (
     <section className="relative -mt-24 overflow-hidden bg-navy-deep pt-24 text-white">

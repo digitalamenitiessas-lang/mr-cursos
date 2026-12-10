@@ -8,7 +8,7 @@ import { Aviso, Campo, Cargando, Texto, useDatos } from '@/components/ui';
 import { Estrellas, MOTIVO_WHATSAPP, Ventana } from '@/components/alumno';
 import VideoPropio from '@/components/VideoPropio';
 import { Aparecer, FondoTecnico, TituloEscalonado } from '@/components/efectos';
-import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, usd } from '@/lib/util';
+import { ars, cn, cuotasTexto, descuento, duracion, hastaDescuento, lugaresTexto, usd } from '@/lib/util';
 import { canalDeLaVisita, canalGuardado, enNavegadorDeApp } from '@/lib/canal';
 import { CertificadoMuestra, Portada, PuntoVivo, SelloCertificacion, type CursoLista } from './Inicio';
 
@@ -332,6 +332,7 @@ function PrecioEnPortada({ curso, rebaja }: { curso: Detalle; rebaja: ReturnType
       <button type="button" onClick={irACompra} className="btn-acento group w-full sm:w-auto">
         <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : 'Comprar el curso'} <ArrowDown className="h-4 w-4" />
       </button>
+      {lugaresTexto(curso) && <p className="flex w-full items-center gap-1.5 text-sm font-black text-rose-300"><Users className="h-4 w-4" /> {lugaresTexto(curso)}{curso.cupo_completo ? '' : ` de ${curso.cupo}`}</p>}
     </div>
   );
 }
@@ -391,13 +392,12 @@ function AvisoInstagram({ curso }: { curso: Detalle }) {
       </div>
     );
   }
-  const pocos = curso.lugares_libres !== null && curso.lugares_libres <= 10;
   return (
     <div className="mb-6 animate-fade-in-up rounded-3xl bg-white p-5 text-navy-deep shadow-strong md:p-6">
       <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Desde Instagram</p>
       <p className="mt-2 text-xl font-black leading-tight md:text-2xl">Votaste que te guarde un lugar: acá está.</p>
       <p className="mt-2 text-sm font-medium leading-relaxed text-navy-deep/70">
-        Lo confirmás en dos pasos: creás tu cuenta y elegís cómo pagar.{curso.lugares_libres !== null ? (pocos ? ` Quedan ${curso.lugares_libres} ${curso.lugares_libres === 1 ? 'lugar' : 'lugares'}.` : ` El cupo es de ${curso.cupo} participantes.`) : ''}
+        Lo confirmás en dos pasos: creás tu cuenta y elegís cómo pagar.{lugaresTexto(curso) ? ` ${lugaresTexto(curso)} de ${curso.cupo}.` : ''}
       </p>
       <button type="button" onClick={irACompra} className="btn-primario group mt-4 w-full sm:w-auto">
         <span className="con-brillo absolute inset-0" />Confirmar mi lugar <ArrowDown className="h-4 w-4" />
@@ -466,7 +466,7 @@ export default function CursoDetalle() {
         { icono: Video, texto: `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'} en vivo por Zoom` },
         ...(temas ? [{ icono: PlayCircle, texto: `${temas} ${temas === 1 ? 'tema' : 'temas'} en el temario` }] : []),
         { icono: User, texto: c.docente },
-        ...(c.cupo ? [{ icono: Users, texto: c.cupo_completo ? 'Cupo completo' : `Cupo de ${c.cupo} participantes` }] : []),
+        ...(c.cupo ? [{ icono: Users, texto: lugaresTexto(c) ? (c.cupo_completo ? 'Cupo completo' : `${lugaresTexto(c)} de ${c.cupo}`) : `Cupo de ${c.cupo} participantes` }] : []),
       ]
     : [
         { icono: User, texto: c.docente },
@@ -604,6 +604,7 @@ export default function CursoDetalle() {
                     )}
                     {c.precio_ars_centavos > 0 && <p className="text-4xl font-black leading-none">{ars(c.precio_ars_centavos)} <span className="text-sm font-bold text-muted-foreground">pesos</span></p>}
                     {rebaja && <p className="mt-1.5 text-sm font-bold text-rose-600">Ahorrás {ars(rebaja.ahorro)}</p>}
+                    {lugaresTexto(c) && !c.inscripto && <p className="mt-2 flex items-center gap-1.5 text-sm font-black text-rose-600"><Users className="h-4 w-4" /> {lugaresTexto(c)}{c.cupo_completo ? '' : ` de ${c.cupo}`}</p>}
                     {cuotasTexto(c) && <p className="mt-2 inline-flex rounded-lg bg-exito/10 px-2.5 py-1 text-sm font-black text-exito">{cuotasTexto(c)}</p>}
                     {c.precio_usd_centavos > 0 && <p className={c.precio_ars_centavos ? 'mt-1.5 text-sm font-semibold text-muted-foreground' : 'text-4xl font-black leading-none'}>{c.precio_ars_centavos ? 'o ' : ''}{usd(c.precio_usd_centavos)} desde el exterior</p>}
                   </div>

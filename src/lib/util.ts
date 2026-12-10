@@ -19,6 +19,13 @@ export function dinero(centavos: number, moneda: string): string {
 
 export interface Precio { es_gratis: boolean; precio_usd_centavos: number; precio_ars_centavos: number; precio_lista_ars_centavos?: number; cuotas_sin_interes?: number; descuento_hasta?: string | null }
 
+/** «Quedan 26 lugares» o «Cupo completo»: cupo menos inscripciones activas, calculado en el servidor. Solo en vivo y con cupo. */
+export function lugaresTexto(c: { modalidad?: string; cupo?: number | null; cupo_completo?: boolean; lugares_libres?: number | null; proximamente?: boolean }): string | null {
+  if (c.modalidad !== 'en_vivo' || !c.cupo || c.proximamente || c.lugares_libres == null) return null;
+  if (c.cupo_completo || c.lugares_libres <= 0) return 'Cupo completo';
+  return c.lugares_libres === 1 ? 'Queda 1 lugar' : `Quedan ${c.lugares_libres} lugares`;
+}
+
 /** «15 de diciembre»: último día del descuento (vence a las 00:00 del día siguiente, hora de Argentina). */
 export function hastaDescuento(c: Precio, corto = false): string | null {
   if (!c.descuento_hasta) return null;
