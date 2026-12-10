@@ -184,9 +184,9 @@ const RESPALDO = [
 
 const PASOS = [
   { icono: UserPlus, titulo: 'Creá tu cuenta', texto: 'Es gratis y te lleva un minuto. Con tu cuenta seguís el avance de cada curso.' },
-  { icono: MonitorPlay, titulo: 'Mirá las clases', texto: 'En video, a tu ritmo y sin vencimiento, con material y resumen de cada clase.' },
+  { icono: MonitorPlay, titulo: 'Tomá las clases', texto: 'En vivo por Zoom o en video a tu ritmo, según el curso. Todo queda en el aula de tu cuenta.' },
   { icono: Sparkles, titulo: 'Consultá al tutor', texto: 'Un asistente con inteligencia artificial responde tus dudas con el contenido del curso.' },
-  { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (y aprobar el examen, si lo tiene) se emite con código y QR, y queda registrado en Bitcoin.' },
+  { icono: BookOpenCheck, titulo: 'Obtené tu certificado', texto: 'Al completar el curso (asistiendo a los encuentros en vivo, o viendo las clases y aprobando el examen si lo tiene) se emite con código y QR, y queda registrado en Bitcoin.' },
 ];
 
 /** La certificación (Fundación iRL1 y registro en Bitcoin), a la vista en las portadas de los cursos. */

@@ -90,7 +90,9 @@
   .rotulo { @apply mb-1.5 block text-sm font-bold text-foreground; }
   .tarjeta { @apply rounded-2xl border bg-card shadow-soft; }
   .insignia { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold; }
-  .enlace { @apply font-semibold text-accent underline-offset-4 hover:underline; }
+  /* Un poco más oscuro que el acento: sobre blanco, el acento da 4,44:1 y el mínimo es 4,5:1. */
+  .enlace { @apply font-semibold text-[hsl(199_30%_38%)] underline-offset-4 hover:underline; }
+  .dark .enlace { @apply text-accent; }
   .tabla { @apply w-full text-left text-sm; }
   .tabla th { @apply whitespace-nowrap border-b px-4 py-3 text-[11px] font-black uppercase tracking-widest text-muted-foreground; }
   .tabla td { @apply border-b px-4 py-3 align-middle; }

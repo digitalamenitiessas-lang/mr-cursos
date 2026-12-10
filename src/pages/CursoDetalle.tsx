@@ -206,6 +206,11 @@ function CuentaRapida({ curso, volver }: { curso: Detalle; volver: string }) {
   const [enviando, setEnviando] = useState(false);
   const cambiar = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const accion = curso.modalidad === 'en_vivo' ? 'reservar tu lugar' : curso.es_gratis ? 'inscribirte' : 'comprar';
+  useEffect(() => {
+    const abrir = () => setAbierto(true);
+    window.addEventListener('abrir-compra', abrir);
+    return () => window.removeEventListener('abrir-compra', abrir);
+  }, []);
 
   async function crear(e: FormEvent) {
     e.preventDefault();
@@ -313,8 +318,57 @@ function Modulo({ modulo, numero, abiertoInicial, alVer, vivo }: { modulo: Detal
 }
 
 /** Lleva al bloque de compra (en el celular queda al final de la página). */
+/** En el celular la compra queda al final: el precio y el botón también van en la portada. */
+function PrecioEnPortada({ curso, rebaja }: { curso: Detalle; rebaja: ReturnType<typeof descuento> }) {
+  if (curso.es_gratis) return null;
+  return (
+    <div className="mt-7 flex animate-fade-in-up flex-wrap items-center gap-x-4 gap-y-3 retardo-3 lg:hidden">
+      <p className="leading-tight">
+        {rebaja && <s className="mr-2 text-base font-bold text-white/60">{ars(rebaja.antes)}</s>}
+        <span className="text-2xl font-black">{curso.precio_ars_centavos > 0 ? ars(curso.precio_ars_centavos) : usd(curso.precio_usd_centavos)}</span>
+        {rebaja && <span className="ml-2 rounded-full bg-rose-600 px-2.5 py-0.5 align-middle text-xs font-black uppercase tracking-wider text-white">{rebaja.porcentaje}% off</span>}
+      </p>
+      <button type="button" onClick={irACompra} className="btn-acento group w-full sm:w-auto">
+        <span className="con-brillo absolute inset-0" />{curso.modalidad === 'en_vivo' ? 'Reservar mi lugar' : 'Comprar el curso'} <ArrowDown className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+/** Preguntas frecuentes del curso en vivo, armadas solo con datos que ya están en el sistema. */
+function Preguntas({ curso, conMuestra, alVerMuestra }: { curso: Detalle; conMuestra: boolean; alVerMuestra: () => void }) {
+  const { capacidades } = useSesion();
+  const encuentros = curso.modulos.filter((m) => m.clases.length).length;
+  const lista: { p: string; r: ReactNode }[] = [
+    ...(curso.fechas_texto ? [{ p: '¿Cuándo y a qué hora es?', r: `${curso.fechas_texto}, hora de Argentina. Son ${encuentros} ${encuentros === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom.` }] : []),
+    { p: '¿Cómo entro a la clase?', r: 'Con el enlace de Zoom que te llega por mail. También queda guardado en el aula, dentro de tu cuenta.' },
+    { p: '¿Cómo puedo pagar?', r: <>Con Mercado Pago: tarjeta de crédito o débito, o dinero en cuenta (las cuotas las muestra Mercado Pago según tu tarjeta).{capacidades.transferencia ? ' También por transferencia: pagás al alias y mandás el comprobante por WhatsApp.' : ''}{curso.precio_usd_centavos > 0 && capacidades.stripe ? ' Desde el exterior, con tarjeta en dólares.' : ''}</> },
+    { p: '¿Necesito saber de tecnología?', r: 'No. Es para abogados y abogadas que ya probaron algún chat de IA. No hace falta saber programar ni tener conocimientos técnicos.' },
+    { p: '¿Qué certificado recibo?', r: `Un certificado emitido junto con la Fundación iRL1${curso.horas > 0 ? `, que acredita ${curso.horas} horas` : ''}, con código, QR y registro en la blockchain de Bitcoin. Sale al asistir a los encuentros.` },
+    ...(!curso.es_gratis ? [{ p: '¿Y si me arrepiento?', r: <>Tenés 10 días para arrepentirte, con devolución total y sin explicaciones (art. 34, Ley 24.240). <Link to="/arrepentimiento" className="enlace">Botón de arrepentimiento</Link>.</> }] : []),
+    ...(conMuestra ? [{ p: '¿Puedo ver algo antes de inscribirme?', r: <>Sí: la presentación del curso es gratis. <button type="button" onClick={alVerMuestra} className="enlace">Mirarla ahora</button>.</> }] : []),
+  ];
+  return (
+    <section aria-labelledby="preguntas-titulo">
+      <h2 id="preguntas-titulo" className="text-2xl font-black md:text-3xl">Preguntas <span className="text-accent">frecuentes.</span></h2>
+      <div className="mt-5 divide-y rounded-2xl border bg-card shadow-soft">
+        {lista.map(({ p, r }) => (
+          <details key={p} className="group px-5 py-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
+              {p}<ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="mt-2 text-sm font-medium leading-relaxed text-foreground/70">{r}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function irACompra() {
   document.getElementById('compra')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Sin cuenta, abre de una el formulario: ya tocó «Reservar», no hace falta otro toque.
+  window.dispatchEvent(new Event('abrir-compra'));
 }
 
 /** Quien entra por cursos.marcorossi.com.ar/ig viene de votar en la historia «¿Te guardo un lugar?». */
@@ -394,11 +448,13 @@ export default function CursoDetalle() {
   const modulos = c.modulos.filter((m) => m.clases.length);
 
   const vivo = c.modalidad === 'en_vivo';
+  // En vivo, cada renglón del temario es un tema del encuentro; la presentación de muestra no cuenta.
+  const temas = c.modulos.flatMap((m) => m.clases).filter((cl) => !cl.vista_previa).length;
   const datosCurso = vivo
     ? [
         ...(c.fechas_texto ? [{ icono: CalendarDays, texto: c.fechas_texto }] : []),
         { icono: Video, texto: `${c.total_clases} ${c.total_clases === 1 ? 'clase' : 'clases'} en vivo por Zoom` },
-        ...(c.total_materiales ? [{ icono: PlayCircle, texto: `${c.total_materiales} ${c.total_materiales === 1 ? 'material complementario' : 'materiales complementarios'}` }] : []),
+        ...(temas ? [{ icono: PlayCircle, texto: `${temas} ${temas === 1 ? 'tema' : 'temas'} en el temario` }] : []),
         { icono: User, texto: c.docente },
         ...(c.cupo ? [{ icono: Users, texto: c.cupo_completo ? 'Cupo completo' : `Cupo de ${c.cupo} participantes` }] : []),
       ]
@@ -438,6 +494,7 @@ export default function CursoDetalle() {
           <p className="mt-5 animate-fade-in-up text-xs font-black uppercase tracking-[0.18em] text-accent-claro retardo-1">{resumen.join(' · ')}</p>
           <h1 className="mt-3 animate-fade-in-up text-[clamp(2rem,4.6vw,3.4rem)] font-black leading-[1.08] retardo-1">{c.titulo}</h1>
           <p className="mt-5 max-w-2xl animate-fade-in-up text-base font-semibold leading-relaxed text-white/70 retardo-2 md:text-lg">{c.descripcion_corta}</p>
+          {conBarra && <PrecioEnPortada curso={c} rebaja={rebaja} />}
           <ul className="mt-8 flex animate-fade-in-up flex-wrap gap-2.5 retardo-3">
             {datosCurso.map(({ icono: Icono, texto }) => (
               <li key={texto} className="cristal flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white/90"><Icono className="h-4 w-4 text-accent-claro" /> {texto}</li>
@@ -464,7 +521,7 @@ export default function CursoDetalle() {
             <Bloque titulo="Cómo es." resaltar="Cómo">
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[
-                  { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto}` : ''}.` },
+                  { icono: Video, texto: `${modulos.length} ${modulos.length === 1 ? 'encuentro' : 'encuentros'} en vivo por Zoom${c.fechas_texto ? `: ${c.fechas_texto} (hora de Argentina)` : ''}.` },
                   { icono: MessagesSquare, texto: 'Ejemplos reales mostrados en pantalla y tiempo para preguntas en cada encuentro.' },
                   { icono: Mail, texto: 'El enlace para entrar te llega por mail y queda guardado en el aula.' },
                   { icono: Award, texto: 'Certificado de la Fundación iRL1, con código y QR, registrado en la blockchain de Bitcoin.' },
@@ -510,6 +567,7 @@ export default function CursoDetalle() {
           </section>
           <Opiniones slug={c.slug} />
           {conMarco && <QuienLoDicta />}
+          {vivo && !proximamente && <Preguntas curso={c} conMuestra={!!primeraMuestra} alVerMuestra={() => primeraMuestra && setMuestra(primeraMuestra)} />}
         </div>
 
         <aside className="lg:-mt-64">
