@@ -18,6 +18,7 @@ import { iniciarTranscripciones } from './transcripcion';
 import './campus';
 import './vivo';
 import './mailing';
+import './pagina';
 import { iniciarCostos } from './costos';
 import { iniciarRecordatorios } from './alumno';
 import { iniciarSellos } from './certificados';

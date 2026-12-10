@@ -35,6 +35,13 @@
 		reverse_proxy 127.0.0.1:3170
 	}
 
+	# La ficha de cada curso sale del servidor con sus metadatos (og:url, título, imagen) para
+	# WhatsApp, Instagram y LinkedIn, que no ejecutan JavaScript (server/pagina.ts).
+	handle /cursos/* {
+		rewrite * /api/pagina{path}?{query}
+		reverse_proxy 127.0.0.1:3170
+	}
+
 	handle /api/* {
 		# Los videos de las clases suben en partes de 8 MB (ver server/archivos.ts); el resto de la API, hasta 2 MB.
 		@parte path_regexp ^/api/admin/archivos/[0-9a-f-]+/parte$
