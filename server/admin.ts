@@ -315,17 +315,32 @@ ruta('GET', '/api/admin/cursos/:id/alumnos', admin, async (c: CtxUsuario) => ({
 }));
 
 // Alta manual: becas, alumnos que pagaron por transferencia, invitados.
+// Con el monto de la transferencia (en pesos) queda anotado el pago: cuenta en los ingresos y en la planilla.
 ruta('POST', '/api/admin/cursos/:id/inscribir', admin, async (c: CtxUsuario) => {
-  const { email } = z.object({ email: z.string().trim().toLowerCase().email('El email no es válido.') }).parse(c.body);
+  const { email, transferencia_ars } = z.object({
+    email: z.string().trim().toLowerCase().email('El email no es válido.'),
+    transferencia_ars: z.number().int('El monto va en pesos, sin centavos.').positive('El monto tiene que ser mayor que cero.').max(10_000_000).optional(),
+  }).parse(c.body);
+  if (transferencia_ars && esCuentaDemo(c.usuario.email)) throw new ErrorHttp(403, 'La cuenta de prueba no puede anotar pagos.');
   const curso = await q1('select id, titulo, slug from cursos where id = $1', [id(c.params.id)]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
   const u = await q1('select id, nombre, email from usuarios where email = $1', [email]);
   if (!u) throw new ErrorHttp(404, 'No hay ninguna cuenta con ese email. La persona tiene que registrarse primero.');
-  await q(
-    `insert into inscripciones (usuario_id, curso_id, origen) values ($1, $2, 'admin')
-     on conflict (usuario_id, curso_id) do update set estado = 'activa'`,
-    [u.id, curso.id],
-  );
+  await transaccion(async (cl) => {
+    await cl.query(
+      `insert into inscripciones (usuario_id, curso_id, origen) values ($1, $2, $3)
+       on conflict (usuario_id, curso_id) do update set estado = 'activa',
+         origen = case when excluded.origen = 'transferencia' then excluded.origen else inscripciones.origen end`,
+      [u.id, curso.id, transferencia_ars ? 'transferencia' : 'admin'],
+    );
+    if (transferencia_ars) {
+      await cl.query(
+        `insert into pagos (usuario_id, curso_id, proveedor, moneda, monto_centavos, estado, aprobado_at, detalle)
+         values ($1, $2, 'transferencia', 'ARS', $3, 'aprobado', now(), $4)`,
+        [u.id, curso.id, transferencia_ars * 100, JSON.stringify({ cargado_por: c.usuario.email })],
+      );
+    }
+  });
   correoInscripcion(u.email, u.nombre, curso.titulo, curso.slug).catch(() => {});
 });
 
@@ -415,7 +430,7 @@ ruta('GET', '/api/admin/inscripciones', admin, async (c: CtxUsuario) => {
   return { inscripciones: await listarInscripciones(curso ? id(curso) : null) };
 });
 
-const ORIGEN_TEXTO: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
+const ORIGEN_TEXTO: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual', transferencia: 'Transferencia' };
 
 /** Planilla para Excel o Google Sheets: separada por punto y coma y con BOM, para que respete los acentos. */
 ruta('GET', '/api/admin/inscripciones/planilla', admin, async (c: CtxUsuario) => {

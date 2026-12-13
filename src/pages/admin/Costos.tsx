@@ -59,7 +59,7 @@ export function CostosAdmin() {
         <Tarjeta
           titulo="Ingresos de este mes"
           valor={[ingresos.USD ? usd(ingresos.USD) : '', ingresos.ARS ? ars(ingresos.ARS) : ''].filter(Boolean).join(' + ') || 'Sin ventas'}
-          detalle={c.ingresos_mes.map((p) => `${p.cantidad} por ${p.proveedor === 'mercadopago' ? 'Mercado Pago' : 'Stripe'}`).join(' · ') || undefined}
+          detalle={c.ingresos_mes.map((p) => `${p.cantidad} por ${({ mercadopago: 'Mercado Pago', transferencia: 'transferencia' } as Record<string, string>)[p.proveedor] ?? 'Stripe'}`).join(' · ') || undefined}
         />
       </div>
 

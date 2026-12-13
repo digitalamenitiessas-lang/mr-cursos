@@ -207,9 +207,9 @@ const ESTADO_PAGO: Record<string, string> = {
   rechazado: 'bg-destructive/10 text-destructive',
   reembolsado: 'bg-foreground/5 text-muted-foreground',
 };
-const PROVEEDOR: Record<string, string> = { stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba' };
+const PROVEEDOR: Record<string, string> = { stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', transferencia: 'Transferencia' };
 
-const ORIGEN_INSCRIPCION: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
+const ORIGEN_INSCRIPCION: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual', transferencia: 'Transferencia' };
 
 function Inscriptos() {
   const [curso, setCurso] = useState('');

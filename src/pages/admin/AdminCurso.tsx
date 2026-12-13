@@ -883,21 +883,24 @@ function SubirPortada({ url, alCambiar }: { url: string; alCambiar: (url: string
   );
 }
 
-const ORIGEN: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual' };
+const ORIGEN: Record<string, string> = { gratis: 'Gratis', stripe: 'Stripe', mercadopago: 'Mercado Pago', simulado: 'Prueba', admin: 'Alta manual', transferencia: 'Transferencia' };
 
 function AlumnosCurso({ curso }: { curso: Curso }) {
   const { datos, error, cargando, recargar } = useDatos(() => api(`/admin/cursos/${curso.id}/alumnos`), [curso.id]);
   const [email, setEmail] = useState('');
+  const [monto, setMonto] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const totalClases = curso.modulos.reduce((n, m) => n + m.clases.length, 0);
 
   async function inscribir(e: FormEvent) {
     e.preventDefault();
+    const pesos = Number(monto.replace(/\D/g, ''));
     setOcupado(true);
     try {
-      await api(`/admin/cursos/${curso.id}/inscribir`, { body: { email } });
-      toast.success(`${email} ya tiene acceso al curso.`);
+      await api(`/admin/cursos/${curso.id}/inscribir`, { body: { email, ...(pesos > 0 ? { transferencia_ars: pesos } : {}) } });
+      toast.success(pesos > 0 ? `${email} ya tiene acceso al curso. Quedó anotada la transferencia de $${pesos.toLocaleString('es-AR')}.` : `${email} ya tiene acceso al curso.`);
       setEmail('');
+      setMonto('');
       recargar();
     } catch (err) {
       toast.error(mensajeDe(err));
@@ -923,6 +926,11 @@ function AlumnosCurso({ curso }: { curso: Curso }) {
         <div className="flex-1">
           <Campo rotulo="Dar acceso sin pasar por el pago" ayuda="Para becas, invitados o pagos por transferencia. La persona ya tiene que tener cuenta.">
             <input className="campo" type="email" required placeholder="email@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Campo>
+        </div>
+        <div className="sm:w-52">
+          <Campo rotulo="Pagó por transferencia" ayuda="Monto en pesos. Vacío si no pagó.">
+            <input className="campo" inputMode="numeric" placeholder="80000" value={monto} onChange={(e) => setMonto(e.target.value)} />
           </Campo>
         </div>
         <button className="btn-primario shrink-0 sm:mb-5" disabled={ocupado}>{ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Inscribir</button>
