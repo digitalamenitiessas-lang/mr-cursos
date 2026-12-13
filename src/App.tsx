@@ -17,7 +17,7 @@ import NoEncontrada from './pages/NoEncontrada';
 import Vivo from './pages/Vivo';
 import Nivelacion from './pages/Nivelacion';
 import BajaNovedades from './pages/BajaNovedades';
-import { Arrepentimiento, Privacidad, Terminos } from './pages/Legales';
+import { Arrepentimiento, Privacidad, Sorteo, Terminos } from './pages/Legales';
 
 // El panel se carga aparte: los alumnos no lo descargan.
 const Admin = lazy(() => import('./pages/admin/Admin'));
@@ -45,6 +45,7 @@ export default function App() {
         <Route path="/terminos" element={<Terminos />} />
         <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/arrepentimiento" element={<Arrepentimiento />} />
+        <Route path="/sorteo" element={<Sorteo />} />
 
         <Route path="/mis-cursos" element={<Privado><MisCursos /></Privado>} />
         <Route path="/certificados" element={<Privado><Certificados /></Privado>} />

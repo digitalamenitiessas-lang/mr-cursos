@@ -150,3 +150,70 @@ export function Arrepentimiento() {
     </Pagina>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Bases del sorteo de becas (Marco, 13/12/2026). Se llega por cursos.marcorossi.com.ar/sorteo,
+// que es el link corto del mensaje de ManyChat, y por un enlace discreto al pie del sitio.
+// Lo que exige Meta para promociones (no patrocinada por Instagram ni Facebook, liberación) va en la sección 10.
+// ---------------------------------------------------------------------------
+const SORTEO = {
+  instagram: '@marquitorossi',
+  instagramUrl: 'https://www.instagram.com/marquitorossi',
+  palabra: 'EMERGENCIA',
+  cierre: 'martes 15 de diciembre de 2026 a las 12:00',
+  sorteo: 'martes 15 de diciembre de 2026 a las 19:00',
+  fechasCurso: '17 y 18 de diciembre de 2026, de 15:00 a 17:30',
+  curso: 'Curso práctico de IA para abogados: del chat al agente legal',
+  cursoUrl: '/cursos/ia-para-abogados-en-vivo',
+};
+
+export function Sorteo() {
+  return (
+    <Pagina titulo="Bases del sorteo de becas" bajada={`10 becas para el ${SORTEO.curso}. Horarios en hora de Argentina.`}>
+      <Seccion titulo="1. Quién organiza">
+        <p>El sorteo lo organiza el Estudio Jurídico Marco Rossi, a cargo del abogado Marco Rossi, CUIT {CUIT}, con domicilio en {DOMICILIO}. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
+      </Seccion>
+      <Seccion titulo="2. Qué se sortea">
+        <p>10 becas para la edición en vivo del <Link to={SORTEO.cursoUrl}>{SORTEO.curso}</Link>, que se dicta por Zoom el {SORTEO.fechasCurso}:</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li><strong>5 becas completas:</strong> el curso sin costo.</li>
+          <li><strong>5 becas al 50 %:</strong> el curso a mitad del precio vigente el día del sorteo.</li>
+        </ul>
+        <p>Cada beca incluye lo mismo que la inscripción paga: los dos encuentros, sus grabaciones en el aula y el certificado. Es personal, no se transfiere, no se cambia por dinero ni por otro curso y vale solo para esta edición.</p>
+      </Seccion>
+      <Seccion titulo="3. Quién puede participar">
+        <p>Personas mayores de 18 años, de cualquier país, con una cuenta personal y real de Instagram o de Facebook. No participan quienes trabajan o colaboran con el estudio.</p>
+      </Seccion>
+      <Seccion titulo="4. Cómo se participa">
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>Seguir a <a href={SORTEO.instagramUrl} target="_blank" rel="noopener noreferrer">{SORTEO.instagram}</a> en Instagram, o la página de Marco Rossi en Facebook si participás desde ahí.</li>
+          <li>Comentar la palabra <strong>{SORTEO.palabra}</strong> en la publicación del sorteo, en Instagram o en Facebook.</li>
+        </ul>
+        <p>No hay que comprar ni pagar nada para participar. Etiquetar a otras personas no es un requisito y no suma chances. Cada cuenta participa una sola vez, aunque comente varias veces.</p>
+      </Seccion>
+      <Seccion titulo="5. Plazo">
+        <p>Se puede participar desde que se publica el sorteo hasta el {SORTEO.cierre}. Los comentarios posteriores no participan.</p>
+      </Seccion>
+      <Seccion titulo="6. Cómo se sortea">
+        <p>El {SORTEO.sorteo}, en vivo por Instagram. Se sortea entre todos los comentarios válidos de las dos publicaciones con una herramienta de sorteo al azar que emite un certificado con enlace público.</p>
+        <p>Primero salen las 5 becas completas, después las 5 becas al 50 % y después 5 suplentes, en ese orden. Si sale una cuenta que no cumple los requisitos, se pasa a la siguiente. Si una misma persona sale dos veces (por ejemplo, desde Instagram y desde Facebook), se queda con el mejor premio y el otro pasa al primer suplente.</p>
+      </Seccion>
+      <Seccion titulo="7. Ganadores">
+        <p>Se publican el mismo martes en las historias de {SORTEO.instagram} y en un comentario fijado de la publicación, junto con el enlace al certificado del sorteo.</p>
+        <p>Le escribimos a cada ganador por mensaje directo. Tiene 24 horas para responder; si no responde, la beca pasa al primer suplente. Para usar la beca hay que tener una cuenta en cursos.marcorossi.com.ar, y el estudio hace la inscripción. En la beca al 50 %, la otra mitad se paga antes del inicio del curso, solo dentro de cursos.marcorossi.com.ar.</p>
+      </Seccion>
+      <Seccion titulo="8. Cuidado con las cuentas falsas">
+        <p>Solo escribimos desde {SORTEO.instagram} y desde la página de Marco Rossi en Facebook. Nunca pedimos pagos, datos de tarjeta, contraseñas ni códigos para entregar una beca. Si te escribe otra cuenta, es falsa: no le respondas y denunciala.</p>
+      </Seccion>
+      <Seccion titulo="9. Datos personales">
+        <p>Usamos el nombre de usuario de quien participa solo para hacer el sorteo y avisar a los ganadores. Los nombres de usuario de los ganadores y suplentes se publican. Más información en la <Link to="/privacidad">política de privacidad</Link>.</p>
+      </Seccion>
+      <Seccion titulo="10. Instagram y Facebook">
+        <p>Esta promoción no está patrocinada, avalada ni administrada por Instagram, Facebook ni Meta, ni está asociada a ellas. Quien participa libera a Meta de toda responsabilidad. Los datos los recibe el estudio, no Meta.</p>
+      </Seccion>
+      <Seccion titulo="11. Cambios y aceptación">
+        <p>Si por un problema técnico o de fuerza mayor hay que cambiar la fecha o la hora del sorteo, lo avisamos en {SORTEO.instagram} y en esta página. Participar implica aceptar estas bases.</p>
+      </Seccion>
+    </Pagina>
+  );
+}

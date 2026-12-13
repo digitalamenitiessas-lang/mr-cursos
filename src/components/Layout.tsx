@@ -191,6 +191,7 @@ export default function Layout() {
             <Link to="/terminos" className="transition-colors hover:text-white">Términos y condiciones</Link>
             <Link to="/privacidad" className="transition-colors hover:text-white">Privacidad</Link>
             <Link to="/arrepentimiento" className="rounded-full border border-white/25 px-3 py-1 font-bold text-white/75 transition-colors hover:border-white hover:text-white">Botón de arrepentimiento</Link>
+            <Link to="/sorteo" className="text-white/30 transition-colors hover:text-white">Bases del sorteo</Link>
           </nav>
         </div>
       </footer>
