@@ -3,12 +3,13 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Award, CalendarPlus, CheckCircle2, ChevronRight, ClipboardCheck, Download, Gauge, Lock, MessageSquareText, Paperclip, PlayCircle, QrCode, Radio, Video } from 'lucide-react';
+import { Award, CalendarPlus, CheckCircle2, ChevronRight, ClipboardCheck, Download, Gauge, ListChecks, Lock, MessageSquareText, Paperclip, PlayCircle, QrCode, Radio, Video } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Texto } from '@/components/ui';
 import { Aro } from '@/components/efectos';
 import { cn } from '@/lib/util';
 import { tamano } from '@/lib/subidas';
+import { ListaPasos, type Paso } from '@/components/pasos';
 
 export interface ClaseVivo {
   id: string; titulo: string; video_id: string | null; youtube_id: string | null; completada: boolean; vista_previa: boolean;
@@ -157,7 +158,7 @@ function ProximoEncuentro({ datos }: { datos: DatosVivo }) {
   );
 }
 
-function Encuentro({ e, n, datos }: { e: EncuentroVivo; n: number; datos: DatosVivo }) {
+function Encuentro({ e, n, datos, pasos, actual }: { e: EncuentroVivo; n: number; datos: DatosVivo; pasos: Paso[]; actual: string | null }) {
   const ahora = useAhora();
   const estado = estadoDe(e, ahora);
   const hecho = cumplido(e, datos.asistencias);
@@ -236,8 +237,29 @@ function Encuentro({ e, n, datos }: { e: EncuentroVivo; n: number; datos: DatosV
           )}
         </div>}
       </div>
+
+      {pasos.length > 0 && (
+        <div className="border-t border-white/10 px-5 py-5 sm:px-6">
+          <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground"><ListChecks className="h-4 w-4 text-accent" /> Paso a paso</p>
+          <p className="mt-1 text-xs text-muted-foreground">Cada paso tiene un botón para abrirlo en tu IA y el pedido listo para copiar. Durante la clase, el que estamos haciendo aparece resaltado.</p>
+          <ListaPasos pasos={pasos} actual={actual} className="mt-3" />
+        </div>
+      )}
     </section>
   );
+}
+
+/** Los pasos de todos los encuentros. Mientras hay uno en vivo, se actualiza solo para resaltar el paso del docente. */
+function usePasos(slug: string, enClase: boolean) {
+  const [datos, setDatos] = useState<{ pasos: Paso[]; actuales: Record<string, string> }>({ pasos: [], actuales: {} });
+  useEffect(() => {
+    let vivo = true;
+    const cargar = () => api<{ pasos: Paso[]; actuales: Record<string, string> }>(`/aprender/${slug}/pasos`).then((d) => { if (vivo) setDatos(d); }).catch(() => {});
+    void cargar();
+    const t = enClase ? window.setInterval(() => { if (document.visibilityState === 'visible') void cargar(); }, 8000) : 0;
+    return () => { vivo = false; if (t) window.clearInterval(t); };
+  }, [slug, enClase]);
+  return datos;
 }
 
 interface Aporte { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; texto: string; opcion: number | null; modulo_id: string; encuentro: string }
@@ -347,6 +369,9 @@ export function AvanceVivo({ datos }: { datos: DatosVivo }) {
 export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabecera: ReactNode; opinar: ReactNode }) {
   const { curso } = datos;
   const hechos = curso.modulos.filter((m) => cumplido(m, datos.asistencias)).length;
+  const ahora = useAhora();
+  const enClase = curso.modulos.some((m) => ['por_empezar', 'en_vivo'].includes(estadoDe(m, ahora)));
+  const { pasos, actuales } = usePasos(curso.slug, enClase);
   return (
     <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_23rem]">
       <div className="min-w-0 space-y-5">
@@ -355,7 +380,7 @@ export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabece
           <ProximoEncuentro datos={datos} />
           {cabecera}
         </div>
-        {curso.modulos.map((m, i) => <Encuentro key={m.id} e={m} n={i + 1} datos={datos} />)}
+        {curso.modulos.map((m, i) => <Encuentro key={m.id} e={m} n={i + 1} datos={datos} pasos={pasos.filter((p) => p.modulo_id === m.id)} actual={actuales[m.id] ?? null} />)}
         <MisAportes slug={curso.slug} />
       </div>
       <aside className="space-y-4">

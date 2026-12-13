@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { encode } from 'uqr';
 import { ruta, ErrorHttp, type CtxUsuario } from './http';
-import { q, q1 } from './db';
+import { q, q1, transaccion } from './db';
 import { config } from './config';
 import { cursoParaCursar } from './cursos';
 import { emitirSiCorresponde } from './certificados';
@@ -26,7 +26,7 @@ const normalizar = (codigo: string) => codigo.toUpperCase().replace(/[^A-Z0-9]/g
 
 async function encuentroPorCodigo(c: CtxUsuario, codigo: string) {
   const m = await q1(
-    `select m.id, m.titulo, m.vivo_abierto, m.curso_id, cu.titulo as curso_titulo, cu.slug,
+    `select m.id, m.titulo, m.vivo_abierto, m.curso_id, m.paso_actual, cu.titulo as curso_titulo, cu.slug,
             exists (select 1 from inscripciones i where i.curso_id = m.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
        from modulos m join cursos cu on cu.id = m.curso_id where m.codigo_vivo = $1`,
     [normalizar(codigo), c.usuario.id],
@@ -66,6 +66,8 @@ ruta('POST', '/api/vivo/:codigo', { acceso: 'usuario', limite: { max: 300, venta
     presente,
     consigna,
     certificado,
+    pasos: await pasosDe(m.id),
+    paso_actual: m.vivo_abierto ? m.paso_actual : null,
   };
 });
 
@@ -95,6 +97,26 @@ ruta('POST', '/api/vivo/consignas/:id/responder', { acceso: 'usuario', limite: {
   return { ok: true, certificado };
 });
 
+// ---------------------------------------------------------------------------
+// Paso a paso: lo que se hace en cada encuentro, con botones a cada IA y el pedido para copiar
+// ---------------------------------------------------------------------------
+
+const CAMPOS_PASO = 'p.id, p.modulo_id, p.orden, p.titulo, p.texto, p.pedido, p.enlaces, p.guia_url';
+
+function pasosDe(moduloId: string) {
+  return q(`select ${CAMPOS_PASO} from pasos p where p.modulo_id = $1 order by p.orden, p.created_at`, [moduloId]);
+}
+
+// En el aula (la computadora, donde tienen abierta su IA): los pasos de cada encuentro y cuál se está haciendo.
+ruta('GET', '/api/aprender/:slug/pasos', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const curso = await cursoParaCursar(c, c.params.slug);
+  const [pasos, actuales] = await Promise.all([
+    q(`select ${CAMPOS_PASO} from pasos p join modulos m on m.id = p.modulo_id where p.curso_id = $1 order by m.orden, p.orden, p.created_at`, [curso.id]),
+    q(`select id, paso_actual from modulos where curso_id = $1 and paso_actual is not null and vivo_abierto`, [curso.id]),
+  ]);
+  return { pasos, actuales: Object.fromEntries(actuales.map((m) => [m.id, m.paso_actual])) };
+});
+
 // «Mis aportes»: lo que respondió en cada encuentro.
 ruta('GET', '/api/aprender/:slug/aportes', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const curso = await cursoParaCursar(c, c.params.slug);
@@ -114,7 +136,7 @@ ruta('GET', '/api/aprender/:slug/aportes', { acceso: 'usuario' }, async (c: CtxU
 
 async function moduloAdmin(moduloId: string) {
   const m = await q1(
-    `select m.id, m.titulo, m.inicio, m.fin, m.codigo_vivo, m.vivo_abierto, m.curso_id, cu.titulo as curso_titulo, cu.slug
+    `select m.id, m.titulo, m.inicio, m.fin, m.codigo_vivo, m.vivo_abierto, m.paso_actual, m.curso_id, cu.titulo as curso_titulo, cu.slug
        from modulos m join cursos cu on cu.id = m.curso_id where m.id = $1`,
     [id(moduloId)],
   );
@@ -138,7 +160,7 @@ ruta('GET', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {
        from consignas co where co.modulo_id = $1 order by co.created_at desc`,
     [m.id],
   );
-  return { encuentro: m, alumnos, consignas };
+  return { encuentro: m, alumnos, consignas, pasos: await pasosDe(m.id) };
 });
 
 ruta('POST', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {
@@ -198,6 +220,70 @@ ruta('PATCH', '/api/admin/consignas/:id', admin, async (c: CtxUsuario) => {
 
 ruta('DELETE', '/api/admin/consignas/:id', admin, async (c: CtxUsuario) => {
   await q('delete from consignas where id = $1', [id(c.params.id)]);
+});
+
+const https = (u: string) => /^https:\/\//i.test(u);
+const esquemaPaso = z.object({
+  titulo: z.string().trim().min(3, 'Poné un título al paso.').max(140),
+  texto: z.string().trim().max(2000).default(''),
+  pedido: z.string().trim().max(4000).default(''),
+  enlaces: z.array(z.object({
+    ia: z.enum(['claude', 'chatgpt', 'gemini', 'otro']),
+    texto: z.string().trim().min(1, 'Hay un botón sin texto.').max(80),
+    url: z.string().trim().max(500).refine(https, 'Los enlaces tienen que empezar con https://'),
+  })).max(8).default([]),
+  guia_url: z.string().trim().max(500).refine((u) => u === '' || https(u), 'La guía tiene que empezar con https://').default(''),
+});
+
+ruta('POST', '/api/admin/modulos/:id/pasos', admin, async (c: CtxUsuario) => {
+  const d = esquemaPaso.parse(c.body);
+  const m = await moduloAdmin(c.params.id);
+  const nuevo = await q1(
+    `insert into pasos (modulo_id, curso_id, orden, titulo, texto, pedido, enlaces, guia_url)
+     values ($1, $2, (select coalesce(max(orden), -1) + 1 from pasos where modulo_id = $1), $3, $4, $5, $6, nullif($7, ''))
+     returning id`,
+    [m.id, m.curso_id, d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url],
+  );
+  return { id: nuevo.id };
+});
+
+ruta('PATCH', '/api/admin/pasos/:id', admin, async (c: CtxUsuario) => {
+  const d = esquemaPaso.parse(c.body);
+  const p = await q1(
+    `update pasos set titulo = $2, texto = $3, pedido = $4, enlaces = $5, guia_url = nullif($6, ''), updated_at = now()
+      where id = $1 returning id`,
+    [id(c.params.id), d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url],
+  );
+  if (!p) throw new ErrorHttp(404, 'Ese paso no existe.');
+});
+
+// Sube o baja un lugar: intercambia el orden con el vecino.
+ruta('POST', '/api/admin/pasos/:id/mover', admin, async (c: CtxUsuario) => {
+  const { hacia } = z.object({ hacia: z.enum(['arriba', 'abajo']) }).parse(c.body);
+  const p = await q1('select id, modulo_id, orden from pasos where id = $1', [id(c.params.id)]);
+  if (!p) throw new ErrorHttp(404, 'Ese paso no existe.');
+  const todos = await q('select id from pasos where modulo_id = $1 order by orden, created_at', [p.modulo_id]);
+  const i = todos.findIndex((x) => x.id === p.id);
+  const j = hacia === 'arriba' ? i - 1 : i + 1;
+  if (j < 0 || j >= todos.length) return;
+  [todos[i], todos[j]] = [todos[j], todos[i]];
+  await transaccion(async (cl) => {
+    for (const [n, x] of todos.entries()) await cl.query('update pasos set orden = $2 where id = $1', [x.id, n]);
+  });
+});
+
+ruta('DELETE', '/api/admin/pasos/:id', admin, async (c: CtxUsuario) => {
+  await q('delete from pasos where id = $1', [id(c.params.id)]);
+});
+
+// El paso que se está haciendo: se les resalta a todos (null para no resaltar ninguno).
+ruta('POST', '/api/admin/modulos/:id/paso-actual', admin, async (c: CtxUsuario) => {
+  const { paso_id } = z.object({ paso_id: z.string().regex(UUID).nullable() }).parse(c.body);
+  const m = await moduloAdmin(c.params.id);
+  if (paso_id && !(await q1('select 1 from pasos where id = $1 and modulo_id = $2', [paso_id, m.id]))) {
+    throw new ErrorHttp(404, 'Ese paso no es de este encuentro.');
+  }
+  await q('update modulos set paso_actual = $2 where id = $1', [m.id, paso_id]);
 });
 
 // Asistencia a mano: quien no pudo escanear, o una corrección.

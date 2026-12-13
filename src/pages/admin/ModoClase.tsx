@@ -3,20 +3,125 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Expand, Loader2, Lock, LockOpen, Radio, Trash2, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Eye, EyeOff, Expand, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Radio, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
 import { cn } from '@/lib/util';
 import { horario } from '@/components/vivo';
+import { CuerpoPaso, NOMBRE_IA, type EnlacePaso, type IAEnlace, type Paso } from '@/components/pasos';
 
 interface Alumno { id: string; nombre: string; apellido: string; origen: 'qr' | 'manual' | null; presente_desde: string | null }
 interface Respuesta { nombre: string; texto: string; opcion: number | null }
 interface Consigna { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; abierta: boolean; created_at: string; respuestas: Respuesta[] }
 interface Datos {
-  encuentro: { id: string; titulo: string; inicio: string | null; fin: string | null; codigo_vivo: string | null; vivo_abierto: boolean; curso_id: string; curso_titulo: string; slug: string };
+  encuentro: { id: string; titulo: string; inicio: string | null; fin: string | null; codigo_vivo: string | null; vivo_abierto: boolean; paso_actual: string | null; curso_id: string; curso_titulo: string; slug: string };
   alumnos: Alumno[];
   consignas: Consigna[];
+  pasos: Paso[];
+}
+
+const IAS_FIJAS: Exclude<IAEnlace, 'otro'>[] = ['claude', 'chatgpt', 'gemini'];
+
+/** Alta o edición de un paso: título, qué hacer, un enlace por IA (vacío = sin botón), pedido y guía. */
+function EditorPaso({ moduloId, paso, alTerminar }: { moduloId: string; paso: Paso | null; alTerminar: () => void }) {
+  const urlDe = (ia: IAEnlace) => paso?.enlaces.find((e) => e.ia === ia)?.url ?? '';
+  const [titulo, setTitulo] = useState(paso?.titulo ?? '');
+  const [texto, setTexto] = useState(paso?.texto ?? '');
+  const [pedido, setPedido] = useState(paso?.pedido ?? '');
+  const [guia, setGuia] = useState(paso?.guia_url ?? '');
+  const [urls, setUrls] = useState<Record<string, string>>(Object.fromEntries(IAS_FIJAS.map((ia) => [ia, urlDe(ia)])));
+  const [ocupado, setOcupado] = useState(false);
+
+  async function guardar(ev: FormEvent) {
+    ev.preventDefault();
+    const enlaces: EnlacePaso[] = [
+      ...IAS_FIJAS.filter((ia) => urls[ia].trim()).map((ia) => ({ ia, texto: `Abrir en ${NOMBRE_IA[ia]}`, url: urls[ia].trim() })),
+      ...(paso?.enlaces.filter((e) => e.ia === 'otro') ?? []),
+    ];
+    setOcupado(true);
+    try {
+      const body = { titulo, texto, pedido, enlaces, guia_url: guia.trim() };
+      if (paso) await api(`/admin/pasos/${paso.id}`, { metodo: 'PATCH', body });
+      else await api(`/admin/modulos/${moduloId}/pasos`, { body });
+      toast.success(paso ? 'Paso guardado.' : 'Paso agregado.');
+      alTerminar();
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className="space-y-3 rounded-2xl border border-accent/40 bg-accent/5 p-4">
+      <input className="campo" required placeholder="Título del paso. Ej.: Crear el proyecto del estudio" value={titulo} maxLength={140} onChange={(e) => setTitulo(e.target.value)} />
+      <textarea className="campo min-h-20" placeholder="Qué hacer y para qué, en pocas líneas" value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)} />
+      <div className="grid gap-2 sm:grid-cols-3">
+        {IAS_FIJAS.map((ia) => (
+          <input key={ia} className="campo" placeholder={`Enlace en ${NOMBRE_IA[ia]} (https://…)`} value={urls[ia]} maxLength={500} onChange={(e) => setUrls({ ...urls, [ia]: e.target.value })} />
+        ))}
+      </div>
+      <textarea className="campo min-h-20 font-mono text-xs" placeholder="Pedido para copiar (opcional)" value={pedido} maxLength={4000} onChange={(e) => setPedido(e.target.value)} />
+      <input className="campo" placeholder="Guía del estudio (https://www.marcorossi.com.ar/guias/…)" value={guia} maxLength={500} onChange={(e) => setGuia(e.target.value)} />
+      <div className="flex gap-2">
+        <button className="btn-primario flex-1" disabled={ocupado || titulo.trim().length < 3}>{ocupado && <Loader2 className="h-4 w-4 animate-spin" />} {paso ? 'Guardar' : 'Agregar paso'}</button>
+        <button type="button" className="btn-secundario" onClick={alTerminar}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
+/** Los pasos del encuentro: se preparan antes y, en la clase, «Mostrar» lo resalta en el aula y en el celular de todos. */
+function PanelPasos({ moduloId, pasos, actual, alCambiar }: { moduloId: string; pasos: Paso[]; actual: string | null; alCambiar: () => void }) {
+  const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
+  async function accion(fn: () => Promise<unknown>) {
+    try { await fn(); alCambiar(); } catch (err) { toast.error(mensajeDe(err)); }
+  }
+  const mostrar = (pasoId: string | null) => accion(() => api(`/admin/modulos/${moduloId}/paso-actual`, { body: { paso_id: pasoId } }));
+  const i = pasos.findIndex((p) => p.id === actual);
+
+  return (
+    <div className="tarjeta space-y-3 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-black"><ListChecks className="h-4 w-4 text-accent" /> Paso a paso</h2>
+        {pasos.length > 0 && (
+          <div className="flex gap-2">
+            <button className="btn-fantasma btn-chico" disabled={i <= 0} onClick={() => void mostrar(pasos[i - 1]?.id ?? null)}><ArrowUp className="h-3.5 w-3.5" /> Anterior</button>
+            <button className="btn-acento btn-chico" disabled={i >= pasos.length - 1} onClick={() => void mostrar(pasos[i + 1].id)}>Siguiente <ArrowDown className="h-3.5 w-3.5" /></button>
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">Lo ven en el aula y en el celular. El que marques con «Mostrar» se les resalta mientras la asistencia esté abierta.</p>
+      <ol className="space-y-2">
+        {pasos.map((p, n) => (
+          <li key={p.id}>
+            {editando === p.id ? <EditorPaso moduloId={moduloId} paso={p} alTerminar={() => { setEditando(null); alCambiar(); }} /> : (
+              <div className={cn('rounded-2xl border p-3', p.id === actual ? 'border-accent ring-2 ring-accent/40' : 'border-foreground/10')}>
+                <div className="flex items-start gap-2">
+                  <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black', p.id === actual ? 'bg-accent text-white' : 'bg-muted')}>{n + 1}</span>
+                  <p className="min-w-0 flex-1 pt-0.5 font-bold leading-snug">{p.titulo}</p>
+                  {p.id === actual
+                    ? <button className="btn-fantasma btn-chico" onClick={() => void mostrar(null)}><EyeOff className="h-3.5 w-3.5" /> Mostrando</button>
+                    : <button className="btn-secundario btn-chico" onClick={() => void mostrar(p.id)}><Eye className="h-3.5 w-3.5" /> Mostrar</button>}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1 pl-9">
+                  <button className="btn-fantasma btn-chico" aria-label="Subir" disabled={n === 0} onClick={() => void accion(() => api(`/admin/pasos/${p.id}/mover`, { body: { hacia: 'arriba' } }))}><ArrowUp className="h-3.5 w-3.5" /></button>
+                  <button className="btn-fantasma btn-chico" aria-label="Bajar" disabled={n === pasos.length - 1} onClick={() => void accion(() => api(`/admin/pasos/${p.id}/mover`, { body: { hacia: 'abajo' } }))}><ArrowDown className="h-3.5 w-3.5" /></button>
+                  <button className="btn-fantasma btn-chico" onClick={() => setEditando(p.id)}><Pencil className="h-3.5 w-3.5" /> Editar</button>
+                  <button className="btn-fantasma btn-chico" aria-label="Borrar paso" onClick={() => { if (window.confirm(`¿Borrar el paso «${p.titulo}»?`)) void accion(() => api(`/admin/pasos/${p.id}`, { metodo: 'DELETE' })); }}><Trash2 className="h-3.5 w-3.5" /></button>
+                </div>
+                {p.id === actual && <div className="mt-3 pl-9"><CuerpoPaso paso={p} /></div>}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {editando === 'nuevo'
+        ? <EditorPaso moduloId={moduloId} paso={null} alTerminar={() => { setEditando(null); alCambiar(); }} />
+        : <button className="btn-secundario w-full" onClick={() => setEditando('nuevo')}><Plus className="h-4 w-4" /> Agregar paso</button>}
+    </div>
+  );
 }
 
 const RAPIDAS = [
@@ -151,7 +256,7 @@ export default function ModoClase() {
 
   if (error && !datos) return <div className="container py-12"><Aviso>{error}</Aviso></div>;
   if (!datos) return <Cargando />;
-  const { encuentro: e, alumnos, consignas } = datos;
+  const { encuentro: e, alumnos, consignas, pasos } = datos;
   const presentes = alumnos.filter((a) => a.presente_desde).length;
   const enlace = e.codigo_vivo ? `${window.location.host}/vivo/${e.codigo_vivo}` : '';
   const qr = e.codigo_vivo ? `/api/admin/modulos/${e.id}/qr.svg?c=${e.codigo_vivo}` : '';
@@ -216,6 +321,7 @@ export default function ModoClase() {
         </div>
 
         <div className="space-y-4">
+          <PanelPasos moduloId={e.id} pasos={pasos} actual={e.paso_actual} alCambiar={() => void cargar()} />
           {e.vivo_abierto ? <NuevaConsigna moduloId={e.id} alCrear={() => void cargar()} /> : <Aviso tipo="info">Para lanzar consignas, primero abrí la asistencia.</Aviso>}
           {consignas.map((c) => <TarjetaConsigna key={c.id} c={c} alCambiar={() => void cargar()} />)}
         </div>

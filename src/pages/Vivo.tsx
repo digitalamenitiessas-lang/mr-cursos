@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
 import { cn } from '@/lib/util';
+import { CuerpoPaso, ListaPasos, type Paso } from '@/components/pasos';
 
 interface Consigna { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; mi_texto: string | null; mi_opcion: number | null }
 interface Estado {
@@ -15,6 +16,8 @@ interface Estado {
   presente: boolean;
   consigna: Consigna | null;
   certificado: string | null;
+  pasos: Paso[];
+  paso_actual: string | null;
 }
 
 function Responder({ consigna, alResponder }: { consigna: Consigna; alResponder: () => void }) {
@@ -112,6 +115,18 @@ export default function Vivo() {
         ? <div className="mt-5 flex items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3.5 font-bold text-emerald-800"><CheckCircle2 className="h-6 w-6 shrink-0" /> Listo, diste el presente.</div>
         : !estado.encuentro.abierto && <div className="mt-5 rounded-2xl bg-muted px-4 py-3.5 text-sm font-semibold text-muted-foreground">La asistencia de este encuentro todavía no está abierta. Dejá esta página abierta: se actualiza sola.</div>}
 
+      {(() => {
+        const i = estado.pasos.findIndex((p) => p.id === estado.paso_actual);
+        if (i < 0) return null;
+        return (
+          <section className="tarjeta mt-5 p-5 ring-2 ring-accent">
+            <p className="text-xs font-black uppercase tracking-widest text-accent">Ahora · paso {i + 1} de {estado.pasos.length}</p>
+            <h2 className="mt-1.5 text-lg font-black leading-snug">{estado.pasos[i].titulo}</h2>
+            <div className="mt-3"><CuerpoPaso paso={estado.pasos[i]} /></div>
+          </section>
+        );
+      })()}
+
       <section className="tarjeta mt-5 p-5">
         {estado.consigna
           ? <>
@@ -121,6 +136,14 @@ export default function Vivo() {
             </>
           : <p className="text-sm text-muted-foreground">Cuando el docente abra una consigna, aparece acá sola. Lo que respondas queda guardado en tu aula, en «Mis aportes».</p>}
       </section>
+
+      {estado.pasos.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Paso a paso de este encuentro</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Conviene seguirlo en la computadora, donde tenés abierta tu IA: está en el aula del curso.</p>
+          <ListaPasos pasos={estado.pasos} actual={estado.paso_actual} abrirActual={false} className="mt-3" />
+        </section>
+      )}
 
       <Link to={`/aprender/${estado.curso.slug}`} className="btn-secundario mt-6 w-full">Ir al aula del curso</Link>
     </div>
