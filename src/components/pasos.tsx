@@ -80,8 +80,8 @@ export function ElegirIA({ className }: { className?: string }) {
 // Un paso
 // ---------------------------------------------------------------------------
 
-function avisarCopiado(ia: IAEnlace) {
-  toast.success(ia === 'otro' ? 'Pedido copiado. Pegalo con Ctrl+V (Cmd+V en Mac).' : `Pedido copiado. Pegalo en ${NOMBRE_IA[ia]} con Ctrl+V (Cmd+V en Mac).`);
+function avisarCopiado(ia: Exclude<IAEnlace, 'otro'>) {
+  toast.success(`Pedido copiado. Pegalo en ${NOMBRE_IA[ia]} con Ctrl+V (Cmd+V en Mac).`);
 }
 
 function CopiarPedido({ texto }: { texto: string }) {
@@ -100,10 +100,12 @@ function CopiarPedido({ texto }: { texto: string }) {
 }
 
 function BotonIA({ enlace, pedido, chico }: { enlace: EnlacePaso; pedido: string; chico?: boolean }) {
-  const conPedido = pedido.trim().length > 0;
   // Con pedido, un solo toque: copia el pedido y abre la IA; el alumno solo pega.
+  // Los enlaces que no son una IA (un buscador, una página oficial) solo abren.
+  const ia = enlace.ia === 'otro' ? null : enlace.ia;
+  const conPedido = !!ia && pedido.trim().length > 0;
   const alTocar = () => {
-    if (conPedido) void navigator.clipboard.writeText(pedido).then(() => avisarCopiado(enlace.ia)).catch(() => {});
+    if (conPedido && ia) void navigator.clipboard.writeText(pedido).then(() => avisarCopiado(ia)).catch(() => {});
   };
   const nombre = enlace.ia === 'otro' ? enlace.texto : NOMBRE_IA[enlace.ia];
   if (chico) {
