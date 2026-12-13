@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
 import { cn } from '@/lib/util';
-import { CuerpoPaso, ListaPasos, type Paso } from '@/components/pasos';
+import { ListaPasos, PasoAhora, type Paso } from '@/components/pasos';
 
 interface Consigna { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; mi_texto: string | null; mi_opcion: number | null }
 interface Estado {
@@ -18,6 +18,7 @@ interface Estado {
   certificado: string | null;
   pasos: Paso[];
   paso_actual: string | null;
+  hechos: string[];
 }
 
 function Responder({ consigna, alResponder }: { consigna: Consigna; alResponder: () => void }) {
@@ -95,6 +96,12 @@ export default function Vivo() {
     return () => window.clearInterval(t);
   }, [actualizar]);
 
+  const hechos = new Set(estado?.hechos ?? []);
+  async function marcar(pasoId: string, hecho: boolean) {
+    setEstado((e) => e && { ...e, hechos: hecho ? [...e.hechos, pasoId] : e.hechos.filter((x) => x !== pasoId) });
+    try { await api(`/pasos/${pasoId}/hecho`, { body: { hecho } }); } catch (e) { toast.error(mensajeDe(e)); void actualizar(); }
+  }
+
   if (error && !estado) {
     const sinInscripcion = error instanceof ErrorApi && error.codigo === 'sin_inscripcion';
     return (
@@ -115,33 +122,27 @@ export default function Vivo() {
         ? <div className="mt-5 flex items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3.5 font-bold text-emerald-800"><CheckCircle2 className="h-6 w-6 shrink-0" /> Listo, diste el presente.</div>
         : !estado.encuentro.abierto && <div className="mt-5 rounded-2xl bg-muted px-4 py-3.5 text-sm font-semibold text-muted-foreground">La asistencia de este encuentro todavía no está abierta. Dejá esta página abierta: se actualiza sola.</div>}
 
-      {(() => {
-        const i = estado.pasos.findIndex((p) => p.id === estado.paso_actual);
-        if (i < 0) return null;
-        return (
-          <section className="tarjeta mt-5 p-5 ring-2 ring-accent">
-            <p className="text-xs font-black uppercase tracking-widest text-accent">Ahora · paso {i + 1} de {estado.pasos.length}</p>
-            <h2 className="mt-1.5 text-lg font-black leading-snug">{estado.pasos[i].titulo}</h2>
-            <div className="mt-3"><CuerpoPaso paso={estado.pasos[i]} /></div>
-          </section>
-        );
-      })()}
+      {estado.consigna && (
+        <section className="tarjeta mt-5 p-5 ring-2 ring-accent">
+          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-accent"><Radio className="h-3.5 w-3.5" /> Consigna de la clase</p>
+          <p className="mt-2 text-lg font-black leading-snug">{estado.consigna.enunciado}</p>
+          <Responder key={estado.consigna.id} consigna={estado.consigna} alResponder={() => void actualizar()} />
+        </section>
+      )}
 
-      <section className="tarjeta mt-5 p-5">
-        {estado.consigna
-          ? <>
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-accent"><Radio className="h-3.5 w-3.5" /> Consigna de la clase</p>
-              <p className="mt-2 text-lg font-black leading-snug">{estado.consigna.enunciado}</p>
-              <Responder key={estado.consigna.id} consigna={estado.consigna} alResponder={() => void actualizar()} />
-            </>
-          : <p className="text-sm text-muted-foreground">Cuando el docente abra una consigna, aparece acá sola. Lo que respondas queda guardado en tu aula, en «Mis aportes».</p>}
-      </section>
+      <PasoAhora pasos={estado.pasos} actual={estado.paso_actual} hechos={hechos} alMarcar={marcar} className="mt-5" />
+
+      {!estado.consigna && (
+        <p className="mt-5 rounded-2xl bg-muted px-4 py-3.5 text-sm text-muted-foreground">
+          Cuando el docente abra una consigna, aparece acá sola. Lo que respondas queda guardado en tu aula, en «Mis aportes».
+        </p>
+      )}
 
       {estado.pasos.length > 0 && (
         <section className="mt-6">
           <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Paso a paso de este encuentro</h2>
           <p className="mt-1 text-xs text-muted-foreground">Conviene seguirlo en la computadora, donde tenés abierta tu IA: está en el aula del curso.</p>
-          <ListaPasos pasos={estado.pasos} actual={estado.paso_actual} abrirActual={false} className="mt-3" />
+          <ListaPasos pasos={estado.pasos} actual={estado.paso_actual} abrirActual={false} hechos={hechos} alMarcar={marcar} className="mt-3" />
         </section>
       )}
 

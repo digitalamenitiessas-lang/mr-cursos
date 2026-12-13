@@ -2,8 +2,9 @@
 // y las respuestas llegando en el momento. Se deja abierto durante el Zoom.
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Eye, EyeOff, Expand, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Radio, Trash2, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Expand, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Presentation, Radio, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
@@ -73,26 +74,61 @@ function EditorPaso({ moduloId, paso, alTerminar }: { moduloId: string; paso: Pa
 }
 
 /** Los pasos del encuentro: se preparan antes y, en la clase, «Mostrar» lo resalta en el aula y en el celular de todos. */
-function PanelPasos({ moduloId, pasos, actual, alCambiar }: { moduloId: string; pasos: Paso[]; actual: string | null; alCambiar: () => void }) {
+/** Avance de un paso: cuántos marcaron «Lo hice», contra los presentes. */
+function Avance({ hechos, presentes, className }: { hechos: number; presentes: number; className?: string }) {
+  const pct = presentes ? Math.min(100, Math.round((hechos / presentes) * 100)) : 0;
+  return (
+    <div className={className}>
+      <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {hechos} {hechos === 1 ? 'lo hizo' : 'lo hicieron'}</span>
+        {presentes > 0 && <span>de {presentes} presentes</span>}
+      </p>
+      {presentes > 0 && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${pct}%` }} /></div>}
+    </div>
+  );
+}
+
+/** Los pasos del encuentro: se preparan antes y, en la clase, «Mostrar» lo resalta en el aula y en el celular de todos. */
+function PanelPasos({ moduloId, pasos, actual, presentes, proyectando, mostrar, alProyectar, alCambiar }: {
+  moduloId: string; pasos: Paso[]; actual: string | null; presentes: number; proyectando: boolean;
+  mostrar: (pasoId: string | null) => Promise<void>; alProyectar: () => void; alCambiar: () => void;
+}) {
   const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
   async function accion(fn: () => Promise<unknown>) {
     try { await fn(); alCambiar(); } catch (err) { toast.error(mensajeDe(err)); }
   }
-  const mostrar = (pasoId: string | null) => accion(() => api(`/admin/modulos/${moduloId}/paso-actual`, { body: { paso_id: pasoId } }));
   const i = pasos.findIndex((p) => p.id === actual);
+  const ir = (delta: 1 | -1) => {
+    const j = i < 0 ? (delta > 0 ? 0 : -1) : i + delta;
+    if (j >= 0 && j < pasos.length) void mostrar(pasos[j].id);
+  };
+
+  // Flechas del teclado (y Av Pág / Re Pág del control de presentaciones mientras se proyecta).
+  useEffect(() => {
+    const alTeclear = (ev: KeyboardEvent) => {
+      const t = ev.target as HTMLElement | null;
+      if (editando || ev.metaKey || ev.ctrlKey || ev.altKey || (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)))) return;
+      const siguiente = ev.key === 'ArrowRight' || (proyectando && ev.key === 'PageDown');
+      const anterior = ev.key === 'ArrowLeft' || (proyectando && ev.key === 'PageUp');
+      if (siguiente || anterior) { ev.preventDefault(); ir(siguiente ? 1 : -1); }
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  });
 
   return (
     <div className="tarjeta space-y-3 p-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-black"><ListChecks className="h-4 w-4 text-accent" /> Paso a paso</h2>
         {pasos.length > 0 && (
           <div className="flex gap-2">
-            <button className="btn-fantasma btn-chico" disabled={i <= 0} onClick={() => void mostrar(pasos[i - 1]?.id ?? null)}><ArrowUp className="h-3.5 w-3.5" /> Anterior</button>
-            <button className="btn-acento btn-chico" disabled={i >= pasos.length - 1} onClick={() => void mostrar(pasos[i + 1].id)}>Siguiente <ArrowDown className="h-3.5 w-3.5" /></button>
+            <button className="btn-fantasma btn-chico" disabled={i <= 0} onClick={() => ir(-1)} aria-label="Paso anterior"><ChevronLeft className="h-4 w-4" /></button>
+            <button className="btn-acento btn-chico" disabled={i >= pasos.length - 1} onClick={() => ir(1)}>{i < 0 ? 'Empezar' : 'Siguiente'} <ChevronRight className="h-4 w-4" /></button>
+            <button className="btn-secundario btn-chico" onClick={alProyectar}><Presentation className="h-3.5 w-3.5" /> Proyectar</button>
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">Lo ven en el aula y en el celular. El que marques con «Mostrar» se les resalta mientras la asistencia esté abierta.</p>
+      <p className="text-xs text-muted-foreground">Lo ven en el aula y en el celular; el que muestres se les resalta arriba de todo mientras la asistencia esté abierta. Con las flechas ← → del teclado pasás de un paso a otro.</p>
       <ol className="space-y-2">
         {pasos.map((p, n) => (
           <li key={p.id}>
@@ -100,7 +136,10 @@ function PanelPasos({ moduloId, pasos, actual, alCambiar }: { moduloId: string; 
               <div className={cn('rounded-2xl border p-3', p.id === actual ? 'border-accent ring-2 ring-accent/40' : 'border-foreground/10')}>
                 <div className="flex items-start gap-2">
                   <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black', p.id === actual ? 'bg-accent text-white' : 'bg-muted')}>{n + 1}</span>
-                  <p className="min-w-0 flex-1 pt-0.5 font-bold leading-snug">{p.titulo}</p>
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p className="font-bold leading-snug">{p.titulo}</p>
+                    {(p.id === actual || (p.hechos ?? 0) > 0) && <Avance hechos={p.hechos ?? 0} presentes={presentes} className="mt-1.5" />}
+                  </div>
                   {p.id === actual
                     ? <button className="btn-fantasma btn-chico" onClick={() => void mostrar(null)}><EyeOff className="h-3.5 w-3.5" /> Mostrando</button>
                     : <button className="btn-secundario btn-chico" onClick={() => void mostrar(p.id)}><Eye className="h-3.5 w-3.5" /> Mostrar</button>}
@@ -121,6 +160,60 @@ function PanelPasos({ moduloId, pasos, actual, alCambiar }: { moduloId: string; 
         ? <EditorPaso moduloId={moduloId} paso={null} alTerminar={() => { setEditando(null); alCambiar(); }} />
         : <button className="btn-secundario w-full" onClick={() => setEditando('nuevo')}><Plus className="h-4 w-4" /> Agregar paso</button>}
     </div>
+  );
+}
+
+/** El paso a pantalla completa, para compartir en Zoom: título grande, qué hacer, el pedido y cómo entrar. */
+function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, alMover, alCerrar }: {
+  pasos: Paso[]; actual: string | null; presentes: number; codigo: string | null; enlace: string; qr: string;
+  alMover: (delta: 1 | -1) => void; alCerrar: () => void;
+}) {
+  const i = pasos.findIndex((p) => p.id === actual);
+  const p = i >= 0 ? pasos[i] : null;
+  useEffect(() => {
+    const cerrar = (ev: KeyboardEvent) => { if (ev.key === 'Escape') alCerrar(); };
+    window.addEventListener('keydown', cerrar);
+    return () => window.removeEventListener('keydown', cerrar);
+  }, [alCerrar]);
+
+  // En un portal: dentro de la página quedaría debajo del menú flotante.
+  return createPortal(
+    <div className="fixed inset-0 z-[1000] flex flex-col bg-white text-[#01101E]">
+      <div className="flex items-center justify-between gap-4 border-b border-black/10 px-6 py-4 md:px-10">
+        <p className="text-sm font-black uppercase tracking-widest text-[#4c93b5]">{p ? `Paso ${i + 1} de ${pasos.length}` : 'Paso a paso'}</p>
+        <div className="flex items-center gap-2">
+          {p && <span className="mr-2 flex items-center gap-1.5 text-sm font-bold text-black/50"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> {p.hechos ?? 0}{presentes ? ` de ${presentes}` : ''} {(p.hechos ?? 0) === 1 ? 'lo hizo' : 'lo hicieron'}</span>}
+          <button className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" disabled={i <= 0} onClick={() => alMover(-1)} aria-label="Paso anterior"><ChevronLeft className="h-6 w-6" /></button>
+          <button className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" disabled={i >= pasos.length - 1} onClick={() => alMover(1)} aria-label="Paso siguiente"><ChevronRight className="h-6 w-6" /></button>
+          <button className="rounded-lg p-2 hover:bg-black/5" onClick={alCerrar} aria-label="Cerrar"><X className="h-6 w-6" /></button>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-6 py-10 md:px-16">
+        {p ? (
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-4xl font-black leading-tight md:text-6xl">{p.titulo}</h2>
+            {p.texto.trim() && <p className="mt-6 whitespace-pre-line text-xl leading-relaxed text-black/70 md:text-2xl">{p.texto}</p>}
+            {p.pedido.trim() && (
+              <div className="mt-8 rounded-3xl bg-[#01101E] p-6 text-white md:p-8">
+                <p className="text-xs font-black uppercase tracking-widest text-white/60">Pedido para tu IA · copialo desde el aula</p>
+                <p className="mt-3 whitespace-pre-line text-lg leading-relaxed md:text-2xl">{p.pedido}</p>
+              </div>
+            )}
+            {p.enlaces.length > 0 && <p className="mt-8 text-lg font-bold text-black/60">Con el botón del aula se abre en {p.enlaces.map((x) => NOMBRE_IA[x.ia]).join(', ').replace(/, ([^,]*)$/, ' o $1')}.</p>}
+          </div>
+        ) : (
+          <p className="mx-auto mt-20 max-w-xl text-center text-2xl font-bold text-black/50">Tocá la flecha → (o la del teclado) para mostrar el primer paso.</p>
+        )}
+      </div>
+      <div className="flex items-center gap-4 border-t border-black/10 px-6 py-3 md:px-10">
+        {codigo && <img src={qr} alt="" className="h-16 w-16" />}
+        <p className="text-sm font-semibold">
+          {codigo ? <>Seguilo en el aula del curso o entrá a <span className="font-black">{enlace}</span> · código <span className="font-mono font-black tracking-widest">{codigo}</span></> : 'Seguilo en el aula del curso.'}
+        </p>
+        <p className="ml-auto hidden text-xs text-black/40 md:block">← → para cambiar de paso · Esc para salir</p>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -239,7 +332,16 @@ export default function ModoClase() {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState('');
   const [grande, setGrande] = useState(false);
+  const [proyectar, setProyectar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const cerrarProyeccion = useCallback(() => {
+    setProyectar(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }, []);
+  const abrirProyeccion = () => {
+    setProyectar(true);
+    void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
 
   const cargar = useCallback(() => api<Datos>(`/admin/modulos/${id}/vivo`).then((d) => { setDatos(d); setError(''); }).catch((e) => setError(mensajeDe(e))), [id]);
   useEffect(() => {
@@ -254,6 +356,13 @@ export default function ModoClase() {
     return () => window.removeEventListener('keydown', cerrar);
   }, [grande]);
 
+  // Al salir de la pantalla completa (la primera Esc la toma el navegador), se cierra también la proyección.
+  useEffect(() => {
+    const alCambiar = () => { if (!document.fullscreenElement) setProyectar(false); };
+    document.addEventListener('fullscreenchange', alCambiar);
+    return () => document.removeEventListener('fullscreenchange', alCambiar);
+  }, []);
+
   if (error && !datos) return <div className="container py-12"><Aviso>{error}</Aviso></div>;
   if (!datos) return <Cargando />;
   const { encuentro: e, alumnos, consignas, pasos } = datos;
@@ -265,6 +374,14 @@ export default function ModoClase() {
   async function abrir(abierto: boolean) {
     setOcupado(true);
     try { await api(`/admin/modulos/${e.id}/vivo`, { body: { abierto } }); await cargar(); } catch (err) { toast.error(mensajeDe(err)); } finally { setOcupado(false); }
+  }
+  async function mostrarPaso(pasoId: string | null) {
+    try { await api(`/admin/modulos/${e.id}/paso-actual`, { body: { paso_id: pasoId } }); await cargar(); } catch (err) { toast.error(mensajeDe(err)); }
+  }
+  function moverPaso(delta: 1 | -1) {
+    const i = pasos.findIndex((p) => p.id === e.paso_actual);
+    const j = i < 0 ? (delta > 0 ? 0 : -1) : i + delta;
+    if (j >= 0 && j < pasos.length) void mostrarPaso(pasos[j].id);
   }
   async function marcar(a: Alumno, presente: boolean) {
     try { await api(`/admin/modulos/${e.id}/asistencia`, { body: { usuario_id: a.id, presente } }); await cargar(); } catch (err) { toast.error(mensajeDe(err)); }
@@ -321,14 +438,20 @@ export default function ModoClase() {
         </div>
 
         <div className="space-y-4">
-          <PanelPasos moduloId={e.id} pasos={pasos} actual={e.paso_actual} alCambiar={() => void cargar()} />
+          <PanelPasos moduloId={e.id} pasos={pasos} actual={e.paso_actual} presentes={presentes} proyectando={proyectar}
+            mostrar={mostrarPaso} alProyectar={abrirProyeccion} alCambiar={() => void cargar()} />
           {e.vivo_abierto ? <NuevaConsigna moduloId={e.id} alCrear={() => void cargar()} /> : <Aviso tipo="info">Para lanzar consignas, primero abrí la asistencia.</Aviso>}
           {consignas.map((c) => <TarjetaConsigna key={c.id} c={c} alCambiar={() => void cargar()} />)}
         </div>
       </div>
 
-      {grande && e.codigo_vivo && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-8 text-center text-[#01101E]">
+      {proyectar && (
+        <Proyeccion pasos={pasos} actual={e.paso_actual} presentes={presentes} codigo={e.codigo_vivo} enlace={enlace} qr={qr}
+          alMover={moverPaso} alCerrar={cerrarProyeccion} />
+      )}
+
+      {grande && e.codigo_vivo && createPortal(
+        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-6 bg-white p-8 text-center text-[#01101E]">
           <button className="absolute right-6 top-6 rounded-lg p-2 hover:bg-black/5" onClick={() => setGrande(false)} aria-label="Cerrar"><X className="h-6 w-6" /></button>
           <p className="text-2xl font-black md:text-4xl">Escaneá y das el presente</p>
           <img src={qr} alt="" className="aspect-square w-[min(60vh,80vw)]" />
@@ -336,7 +459,8 @@ export default function ModoClase() {
           <p className="font-mono text-5xl font-black tracking-[0.35em] md:text-7xl">{e.codigo_vivo}</p>
           {abierta && <p className="flex max-w-3xl items-center gap-2 text-lg font-bold text-[#4c93b5]"><CheckCircle2 className="h-5 w-5 shrink-0" /> Consigna abierta: {abierta.enunciado}</p>}
           <p className="text-sm text-black/50">{presentes} presentes · Esc para volver</p>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -1,15 +1,16 @@
 // Aula de los cursos en vivo: el próximo encuentro con su Zoom, una tarjeta por encuentro (temas, material,
 // grabación con marcadores), el avance por asistencia, la nivelación y «Mis aportes».
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Award, CalendarPlus, CheckCircle2, ChevronRight, ClipboardCheck, Download, Gauge, ListChecks, Lock, MessageSquareText, Paperclip, PlayCircle, QrCode, Radio, Video } from 'lucide-react';
-import { api } from '@/lib/api';
+import { toast } from 'sonner';
+import { api, mensajeDe } from '@/lib/api';
 import { Texto } from '@/components/ui';
 import { Aro } from '@/components/efectos';
 import { cn } from '@/lib/util';
 import { tamano } from '@/lib/subidas';
-import { ListaPasos, type Paso } from '@/components/pasos';
+import { ElegirIA, ListaPasos, PasoAhora, type Paso } from '@/components/pasos';
 
 export interface ClaseVivo {
   id: string; titulo: string; video_id: string | null; youtube_id: string | null; completada: boolean; vista_previa: boolean;
@@ -158,7 +159,12 @@ function ProximoEncuentro({ datos }: { datos: DatosVivo }) {
   );
 }
 
-function Encuentro({ e, n, datos, pasos, actual }: { e: EncuentroVivo; n: number; datos: DatosVivo; pasos: Paso[]; actual: string | null }) {
+interface PasosAula { pasos: Paso[]; actuales: Record<string, string>; hechos: Set<string>; marcar: (pasoId: string, hecho: boolean) => Promise<void> }
+
+function Encuentro({ e, n, datos, pasos: todos }: { e: EncuentroVivo; n: number; datos: DatosVivo; pasos: PasosAula }) {
+  const pasos = todos.pasos.filter((p) => p.modulo_id === e.id);
+  const actual = todos.actuales[e.id] ?? null;
+  const hechos = pasos.filter((p) => todos.hechos.has(p.id)).length;
   const ahora = useAhora();
   const estado = estadoDe(e, ahora);
   const hecho = cumplido(e, datos.asistencias);
@@ -240,9 +246,14 @@ function Encuentro({ e, n, datos, pasos, actual }: { e: EncuentroVivo; n: number
 
       {pasos.length > 0 && (
         <div className="border-t border-white/10 px-5 py-5 sm:px-6">
-          <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground"><ListChecks className="h-4 w-4 text-accent" /> Paso a paso</p>
-          <p className="mt-1 text-xs text-muted-foreground">Cada paso tiene un botón para abrirlo en tu IA y el pedido listo para copiar. Durante la clase, el que estamos haciendo aparece resaltado.</p>
-          <ListaPasos pasos={pasos} actual={actual} className="mt-3" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+              <ListChecks className="h-4 w-4 text-accent" /> Paso a paso · {hechos} de {pasos.length} hechos
+            </p>
+            <ElegirIA />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Cada botón copia el pedido y abre tu IA: solo tenés que pegarlo. Marcá «Lo hice» al terminar cada paso.</p>
+          <ListaPasos pasos={pasos} actual={actual} abrirActual={false} hechos={todos.hechos} alMarcar={todos.marcar} className="mt-3" />
         </div>
       )}
     </section>
@@ -250,16 +261,28 @@ function Encuentro({ e, n, datos, pasos, actual }: { e: EncuentroVivo; n: number
 }
 
 /** Los pasos de todos los encuentros. Mientras hay uno en vivo, se actualiza solo para resaltar el paso del docente. */
-function usePasos(slug: string, enClase: boolean) {
-  const [datos, setDatos] = useState<{ pasos: Paso[]; actuales: Record<string, string> }>({ pasos: [], actuales: {} });
+function usePasos(slug: string, enClase: boolean): PasosAula {
+  const [datos, setDatos] = useState<{ pasos: Paso[]; actuales: Record<string, string>; hechos: string[] }>({ pasos: [], actuales: {}, hechos: [] });
+  const cargar = useCallback(
+    () => api<{ pasos: Paso[]; actuales: Record<string, string>; hechos: string[] }>(`/aprender/${slug}/pasos`).then(setDatos).catch(() => {}),
+    [slug],
+  );
   useEffect(() => {
-    let vivo = true;
-    const cargar = () => api<{ pasos: Paso[]; actuales: Record<string, string> }>(`/aprender/${slug}/pasos`).then((d) => { if (vivo) setDatos(d); }).catch(() => {});
     void cargar();
     const t = enClase ? window.setInterval(() => { if (document.visibilityState === 'visible') void cargar(); }, 8000) : 0;
-    return () => { vivo = false; if (t) window.clearInterval(t); };
-  }, [slug, enClase]);
-  return datos;
+    return () => { if (t) window.clearInterval(t); };
+  }, [cargar, enClase]);
+  const marcar = useCallback(async (pasoId: string, hecho: boolean) => {
+    setDatos((d) => ({ ...d, hechos: hecho ? [...d.hechos, pasoId] : d.hechos.filter((x) => x !== pasoId) }));
+    try {
+      await api(`/pasos/${pasoId}/hecho`, { body: { hecho } });
+    } catch (e) {
+      toast.error(mensajeDe(e));
+      void cargar();
+    }
+  }, [cargar]);
+  const hechos = useMemo(() => new Set(datos.hechos), [datos.hechos]);
+  return { pasos: datos.pasos, actuales: datos.actuales, hechos, marcar };
 }
 
 interface Aporte { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; texto: string; opcion: number | null; modulo_id: string; encuentro: string }
@@ -371,16 +394,19 @@ export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabece
   const hechos = curso.modulos.filter((m) => cumplido(m, datos.asistencias)).length;
   const ahora = useAhora();
   const enClase = curso.modulos.some((m) => ['por_empezar', 'en_vivo'].includes(estadoDe(m, ahora)));
-  const { pasos, actuales } = usePasos(curso.slug, enClase);
+  const pasos = usePasos(curso.slug, enClase);
+  const actual = Object.values(pasos.actuales)[0] ?? null;
   return (
     <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_23rem]">
       <div className="min-w-0 space-y-5">
         <p className="text-sm font-semibold text-muted-foreground"><Link to="/mis-cursos" className="transition-colors hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
         <div>
           <ProximoEncuentro datos={datos} />
+          {/* Durante la clase, el paso que se está haciendo va pegado al encuentro en vivo. */}
+          <PasoAhora pasos={pasos.pasos.filter((p) => pasos.actuales[p.modulo_id] === actual)} actual={actual} hechos={pasos.hechos} alMarcar={pasos.marcar} className="mt-5 animate-fade-in-up" />
           {cabecera}
         </div>
-        {curso.modulos.map((m, i) => <Encuentro key={m.id} e={m} n={i + 1} datos={datos} pasos={pasos.filter((p) => p.modulo_id === m.id)} actual={actuales[m.id] ?? null} />)}
+        {curso.modulos.map((m, i) => <Encuentro key={m.id} e={m} n={i + 1} datos={datos} pasos={pasos} />)}
         <MisAportes slug={curso.slug} />
       </div>
       <aside className="space-y-4">

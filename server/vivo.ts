@@ -68,6 +68,10 @@ ruta('POST', '/api/vivo/:codigo', { acceso: 'usuario', limite: { max: 300, venta
     certificado,
     pasos: await pasosDe(m.id),
     paso_actual: m.vivo_abierto ? m.paso_actual : null,
+    hechos: (await q(
+      'select h.paso_id from pasos_hechos h join pasos p on p.id = h.paso_id where p.modulo_id = $1 and h.usuario_id = $2',
+      [m.id, c.usuario.id],
+    )).map((h) => h.paso_id),
   };
 });
 
@@ -107,14 +111,39 @@ function pasosDe(moduloId: string) {
   return q(`select ${CAMPOS_PASO} from pasos p where p.modulo_id = $1 order by p.orden, p.created_at`, [moduloId]);
 }
 
+// Para el docente: además, cuántos alumnos marcaron «Lo hice» en cada paso.
+function pasosConAvance(moduloId: string) {
+  return q(
+    `select ${CAMPOS_PASO}, (select count(*)::int from pasos_hechos h where h.paso_id = p.id) as hechos
+       from pasos p where p.modulo_id = $1 order by p.orden, p.created_at`,
+    [moduloId],
+  );
+}
+
 // En el aula (la computadora, donde tienen abierta su IA): los pasos de cada encuentro y cuál se está haciendo.
 ruta('GET', '/api/aprender/:slug/pasos', { acceso: 'usuario' }, async (c: CtxUsuario) => {
   const curso = await cursoParaCursar(c, c.params.slug);
-  const [pasos, actuales] = await Promise.all([
+  const [pasos, actuales, hechos] = await Promise.all([
     q(`select ${CAMPOS_PASO} from pasos p join modulos m on m.id = p.modulo_id where p.curso_id = $1 order by m.orden, p.orden, p.created_at`, [curso.id]),
     q(`select id, paso_actual from modulos where curso_id = $1 and paso_actual is not null and vivo_abierto`, [curso.id]),
+    q('select h.paso_id from pasos_hechos h join pasos p on p.id = h.paso_id where p.curso_id = $1 and h.usuario_id = $2', [curso.id, c.usuario.id]),
   ]);
-  return { pasos, actuales: Object.fromEntries(actuales.map((m) => [m.id, m.paso_actual])) };
+  return { pasos, actuales: Object.fromEntries(actuales.map((m) => [m.id, m.paso_actual])), hechos: hechos.map((h) => h.paso_id) };
+});
+
+// «Lo hice»: el alumno marca (o desmarca) un paso. Vale también después de la clase.
+ruta('POST', '/api/pasos/:id/hecho', { acceso: 'usuario', limite: { max: 300, ventanaSeg: 600 } }, async (c: CtxUsuario) => {
+  const { hecho } = z.object({ hecho: z.boolean() }).parse(c.body);
+  const p = await q1(
+    `select p.id, exists (select 1 from inscripciones i where i.curso_id = p.curso_id and i.usuario_id = $2 and i.estado = 'activa') as inscripto
+       from pasos p where p.id = $1`,
+    [id(c.params.id), c.usuario.id],
+  );
+  if (!p) throw new ErrorHttp(404, 'Ese paso no existe.');
+  if (!p.inscripto && c.usuario.rol !== 'admin') throw new ErrorHttp(403, 'No estás inscripto en este curso.', 'sin_inscripcion');
+  if (hecho) await q('insert into pasos_hechos (paso_id, usuario_id) values ($1, $2) on conflict do nothing', [p.id, c.usuario.id]);
+  else await q('delete from pasos_hechos where paso_id = $1 and usuario_id = $2', [p.id, c.usuario.id]);
+  return { hecho };
 });
 
 // «Mis aportes»: lo que respondió en cada encuentro.
@@ -160,7 +189,7 @@ ruta('GET', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {
        from consignas co where co.modulo_id = $1 order by co.created_at desc`,
     [m.id],
   );
-  return { encuentro: m, alumnos, consignas, pasos: await pasosDe(m.id) };
+  return { encuentro: m, alumnos, consignas, pasos: await pasosConAvance(m.id) };
 });
 
 ruta('POST', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {
