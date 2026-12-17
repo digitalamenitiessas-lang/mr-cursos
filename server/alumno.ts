@@ -8,7 +8,7 @@ import { q, q1 } from './db';
 import { cursoParaCursar } from './cursos';
 import { claseCursable } from './campus';
 import { rutaSubtitulos } from './archivos';
-import { correoReenganche, correoRecordatorioNivelacion, correoRecordatorioPago } from './correo';
+import { correoPedirOpinion, correoReenganche, correoRecordatorioNivelacion, correoRecordatorioPago } from './correo';
 import { PRODUCCION } from './config';
 import { PRECIO_ARS } from './precios';
 
@@ -45,11 +45,13 @@ ruta('GET', '/api/aprender/:slug/opinion', { acceso: 'usuario' }, async (c: CtxU
 ruta('PUT', '/api/aprender/:slug/opinion', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
   const d = z.object({ estrellas: z.number().int().min(1).max(5), texto: z.string().trim().max(1500) }).parse(c.body);
   const curso = await cursoParaCursar(c, c.params.slug);
-  const vistas = await q1(
-    `select count(*)::int as n from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = $1 and cl.curso_id = $2`,
+  // Cursó algo: vio una clase grabada o dio el presente en un encuentro en vivo.
+  const cursado = await q1(
+    `select (select count(*) from progreso p join clases cl on cl.id = p.clase_id where p.usuario_id = $1 and cl.curso_id = $2)
+          + (select count(*) from asistencias a where a.usuario_id = $1 and a.curso_id = $2) as n`,
     [c.usuario.id, curso.id],
   );
-  if (!vistas?.n && c.usuario.rol !== 'admin') throw new ErrorHttp(403, 'Mirá al menos una clase antes de opinar.');
+  if (!Number(cursado?.n) && c.usuario.rol !== 'admin') throw new ErrorHttp(403, 'Opiná después de ver una clase o de participar de un encuentro.');
   await q(
     `insert into opiniones (usuario_id, curso_id, estrellas, texto) values ($1, $2, $3, $4)
      on conflict (usuario_id, curso_id) do update set estrellas = excluded.estrellas, texto = excluded.texto, updated_at = now()`,
@@ -365,6 +367,43 @@ if (!PRODUCCION) {
   ruta('POST', '/api/dev/recordar-pago', {}, async () => ({ enviados: await recordarPago(true) }));
 }
 
+/** Pide la opinión por mail al terminar el curso: una vez por alumno y curso, entre las 10 y las 21. */
+export async function pedirOpiniones(forzar = false): Promise<number> {
+  const hora = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Tucuman', hour: 'numeric', hour12: false }));
+  if (!forzar && (hora < 10 || hora >= 21)) return 0;
+  const filas = await q(
+    `with terminados as (
+       -- En vivo: pasaron dos horas del último encuentro (hasta 14 días); solo a quien dio el presente.
+       select i.usuario_id, i.curso_id
+         from inscripciones i
+         join cursos cu on cu.id = i.curso_id and cu.modalidad = 'en_vivo'
+        where i.estado = 'activa'
+          and (select max(coalesce(m.fin, m.inicio + interval '3 hours')) from modulos m where m.curso_id = cu.id)
+              between now() - interval '14 days' and now() - interval '2 hours'
+          and exists (select 1 from asistencias a where a.usuario_id = i.usuario_id and a.curso_id = i.curso_id)
+       union
+       -- Grabado: le salió el certificado en los últimos 14 días.
+       select ce.usuario_id, ce.curso_id from certificados ce
+        where ce.revocado_at is null and ce.emitido_at between now() - interval '14 days' and now() - interval '1 hour')
+     select t.usuario_id, t.curso_id, u.email, u.nombre, cu.titulo, cu.slug
+       from terminados t
+       join usuarios u on u.id = t.usuario_id
+       join cursos cu on cu.id = t.curso_id
+      where not exists (select 1 from opiniones o where o.usuario_id = t.usuario_id and o.curso_id = t.curso_id)
+        and not exists (select 1 from pedidos_opinion p where p.usuario_id = t.usuario_id and p.curso_id = t.curso_id)
+        and u.activo and not u.sin_recordatorios and u.rol = 'alumno'
+        and (u.email not like '%@cursos.demo' or $1)
+      limit ${MAX_POR_VUELTA}`,
+    [forzar],
+  );
+  for (const f of filas) {
+    await q('insert into pedidos_opinion (usuario_id, curso_id) values ($1, $2) on conflict do nothing', [f.usuario_id, f.curso_id]);
+    await correoPedirOpinion(f.email, f.nombre, f.titulo, f.slug).catch((e) => console.error('[opinion]', e.message));
+  }
+  if (filas.length) console.log(`[opinion] ${filas.length} pedidos de opinión enviados`);
+  return filas.length;
+}
+
 export function iniciarRecordatorios() {
   const correr = () => void recordarRetomar().catch((e) => console.error('[recordatorio]', (e as Error).message));
   setTimeout(correr, 5 * 60_000).unref();
@@ -372,6 +411,7 @@ export function iniciarRecordatorios() {
   const nivelacion = () => {
     void recordarNivelacion().catch((e) => console.error('[nivelacion]', (e as Error).message));
     void recordarPago().catch((e) => console.error('[pago]', (e as Error).message));
+    void pedirOpiniones().catch((e) => console.error('[opinion]', (e as Error).message));
   };
   setTimeout(nivelacion, 3 * 60_000).unref();
   setInterval(nivelacion, 3600_000).unref();

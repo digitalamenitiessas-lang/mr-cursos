@@ -218,6 +218,9 @@ function Buscar({ slug }: { slug: string }) {
   );
 }
 
+// Ficha del estudio en Google (la misma de marcorossi.com.ar/opinar): abre el cuadro «Escribir una opinión».
+const OPINAR_EN_GOOGLE = 'https://www.google.com/search?q=Marco%20Rossi%20Estudio%20Jur%C3%ADdico#lrd=0x94225d4000c0dbd9:0x3639622ceaeb78a8,3';
+
 /** La opinión del alumno sobre el curso: se pide cuando ya cursó buena parte. */
 function Opinar({ slug }: { slug: string }) {
   const [estrellas, setEstrellas] = useState(0);
@@ -228,6 +231,8 @@ function Opinar({ slug }: { slug: string }) {
   useEffect(() => {
     api<{ opinion: { estrellas: number; texto: string } | null }>(`/aprender/${slug}/opinion`)
       .then((d) => { if (d.opinion) { setEstrellas(d.opinion.estrellas); setTexto(d.opinion.texto); setGuardada(true); } }).catch(() => {});
+    // El mail del final del curso trae #opinar: se lleva al alumno directo acá.
+    if (window.location.hash === '#opinar') setTimeout(() => document.getElementById('opinar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400);
   }, [slug]);
 
   async function guardar(e: FormEvent) {
@@ -247,15 +252,20 @@ function Opinar({ slug }: { slug: string }) {
 
   if (guardada && !editando) {
     return (
-      <div className="cristal animate-fade-in-up rounded-3xl p-5">
+      <div id="opinar" className="cristal animate-fade-in-up rounded-3xl p-5">
         <p className="text-[11px] font-black uppercase tracking-widest text-accent">Tu opinión</p>
         <div className="mt-2 flex items-center justify-between gap-2"><Estrellas valor={estrellas} /><button type="button" onClick={() => setEditando(true)} className="text-xs font-bold text-accent hover:underline">Cambiar</button></div>
         {texto && <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">«{texto}»</p>}
+        {/* A todos por igual (las reglas de Google no dejan pedirla solo a quien puso muchas estrellas). */}
+        <p className="mt-3 border-t border-white/10 pt-3 text-xs text-muted-foreground">
+          ¿Nos ayudás también en Google? Es lo primero que ve quien busca el estudio.{' '}
+          <a href={OPINAR_EN_GOOGLE} target="_blank" rel="noopener noreferrer" className="font-bold text-accent hover:underline">Opinar en Google</a>
+        </p>
       </div>
     );
   }
   return (
-    <form onSubmit={guardar} className="cristal animate-fade-in-up space-y-3 rounded-3xl p-5">
+    <form id="opinar" onSubmit={guardar} className="cristal animate-fade-in-up space-y-3 rounded-3xl p-5">
       <p className="font-black leading-tight">¿Qué te está pareciendo el curso?</p>
       <Estrellas valor={estrellas} tam="h-6 w-6" alElegir={setEstrellas} />
       {estrellas > 0 && (

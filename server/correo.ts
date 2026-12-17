@@ -249,6 +249,23 @@ export function correoReenganche(para: string, nombre: string, tituloCurso: stri
   });
 }
 
+/** Al terminar el curso: pide la opinión (se deja en el aula y sale en la página del curso). */
+export function correoPedirOpinion(para: string, nombre: string, tituloCurso: string, slug: string) {
+  const enlace = `${config.appUrl}/aprender/${slug}#opinar`;
+  return enviar({
+    para,
+    enlace,
+    asunto: `¿Qué te pareció «${tituloCurso}»?`,
+    html: plantilla(
+      `Hola, ${nombre}`,
+      `Gracias por hacer <strong>${escapar(tituloCurso)}</strong>. ¿Nos contás qué te pareció? Son cinco estrellas y, si querés, dos líneas.`
+        + ' Tu opinión nos ayuda a mejorar el curso y a que otros colegas se animen.'
+        + `<br><br><span style="font-size:12px;color:#6b7280">Si no querés recibir estos avisos, desactivalos en <a href="${config.appUrl}/cuenta">Tu cuenta</a>.</span>`,
+      { etiqueta: 'Dejar mi opinión', enlace },
+    ),
+  });
+}
+
 /** Al alumno, cuando le responden la pregunta que dejó en una clase. */
 export function correoRespuestaPregunta(para: string, nombre: string, tituloCurso: string, slug: string, claseId: string, tituloClase: string) {
   const enlace = `${config.appUrl}/aprender/${slug}/clase/${claseId}`;
