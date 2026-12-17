@@ -219,7 +219,7 @@ function Buscar({ slug }: { slug: string }) {
 }
 
 // Ficha del estudio en Google (la misma de marcorossi.com.ar/opinar): abre el cuadro «Escribir una opinión».
-const OPINAR_EN_GOOGLE = 'https://www.google.com/search?q=Marco%20Rossi%20Estudio%20Jur%C3%ADdico#lrd=0x94225d4000c0dbd9:0x3639622ceaeb78a8,3';
+const OPINAR_EN_GOOGLE = 'https://search.google.com/local/writereview?placeid=ChIJ2dvAAEBdIpQRqHjr6ixiOTY';
 
 /** La opinión del alumno sobre el curso: se pide cuando ya cursó buena parte. */
 function Opinar({ slug }: { slug: string }) {
