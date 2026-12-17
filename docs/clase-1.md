@@ -22,7 +22,8 @@ Ritmo: 10 min de apertura, 10 de descanso, 5 de cierre; demostraciones de 15, 20
 
 ## Pendiente
 
-- Nada de materiales. Antes de la clase: leer los respaldos y revisar a mano el caso de liquidación que se vote.
+- Nada. Marco aprobó el 17/12/2026 los criterios de la calculadora (base con comisiones para preaviso y vacaciones;
+  mes calendario real) y las liquidaciones de referencia.
 
 ## Materiales hechos
 
