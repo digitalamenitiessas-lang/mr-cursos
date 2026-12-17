@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Caso Distribuidora Andina — El proveedor no cumplió</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page { @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Caso ficticio: empresas, personas y montos son inventados"; } }
+.doc { font-family: Georgia, 'Times New Roman', serif; font-size: 9.6pt; line-height: 1.55; text-align: justify; }
+.doc p { margin: 0 0 2.4mm; }
+.membrete { font-size: 7.4pt; letter-spacing: .12em; text-transform: uppercase; color: #333d5c; font-weight: 600; border-bottom: 1px solid #c9d9e4; padding-bottom: 2mm; margin: 7mm 0 4mm; display: flex; justify-content: space-between; }
+.correo { border: 1px solid #e3ebf1; border-radius: 1.5mm; padding: 3mm 4.5mm; margin: 0 0 3mm; font-size: 8.8pt; break-inside: avoid; }
+.correo .meta { font-size: 7.6pt; color: #4a5470; margin-bottom: 1.5mm; }
+table.lista.chica { font-size: 8.2pt; }
+table.lista.chica td:first-child { font-weight: 600; }
+td.num { text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<footer class="pie"><span>Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Caso ficticio</span><img src="monograma.svg" alt=""></footer>
+
+<header class="portada">
+  <img src="isologo.svg" alt="Estudio Marco Rossi">
+  <div class="etiqueta">Clase 1 · Del chat al método<br>Material del alumno</div>
+</header>
+
+<h1>El proveedor no cumplió</h1>
+<p class="bajada">O al menos eso dice nuestro cliente. Contrato, órdenes y entregas, correos, facturas, intimaciones y un informe interno. Leelo antes de votar quién está mejor parado.</p>
+
+<h2>La consulta</h2>
+<table class="ficha">
+  <tr><th>Cliente</th><td>Distribuidora Andina SRL, de San Miguel de Tucumán. Distribuye lácteos a supermercados y almacenes del NOA. Consulta su socio gerente, Ramiro Lazarte.</td></tr>
+  <tr><th>Contraparte</th><td>Lácteos La Cumbre SA, de Trancas. Elabora yogures y postres con marca propia.</td></tr>
+  <tr><th>Relación</th><td>Contrato de suministro del 2 de febrero de 2026, por 24 meses, con exclusividad para la distribuidora en Tucumán.</td></tr>
+  <tr><th>Reclamo</th><td>Entre agosto y octubre hubo cinco entregas tarde o incompletas. El 16 de octubre Supermercados El Trébol dejó de comprarle a la distribuidora por los faltantes en góndola. Era el 30 % de su facturación.</td></tr>
+  <tr><th>Qué quiere</th><td>«Quiero cobrarles las multas y lo que perdí con El Trébol. Y si se puede, cambiar de proveedor.»</td></tr>
+  <tr><th>Lo que no contó al principio</th><td>Retiene el pago de la factura del 1 de octubre, por $22.200.000, «hasta que arreglemos».</td></tr>
+  <tr><th>Fecha de consulta</th><td>Lunes 2 de noviembre de 2026.</td></tr>
+</table>
+
+<div class="membrete"><span>Contrato de suministro · extracto</span><span>2 de febrero de 2026</span></div>
+<div class="doc">
+<p><b>Segunda. Órdenes.</b> La DISTRIBUIDORA emitirá una orden de compra semanal, por correo electrónico, los días lunes antes de las 12 horas. Toda modificación de cantidades superior al veinte por ciento (20 %) de la orden deberá avisarse con siete (7) días de anticipación.</p>
+<p><b>Tercera. Entregas.</b> LA CUMBRE entregará cada orden dentro de las setenta y dos (72) horas de recibida, en el depósito de la DISTRIBUIDORA, con una tolerancia de veinticuatro (24) horas. Los productos viajarán en transporte refrigerado.</p>
+<p><b>Quinta. Caso fortuito.</b> No serán imputables a LA CUMBRE los atrasos derivados de caso fortuito o fuerza mayor, incluidos paros de transporte y cortes de ruta, siempre que los notifique por correo electrónico dentro de las veinticuatro (24) horas de producido el hecho.</p>
+<p><b>Sexta. Penalidad.</b> Por cada día de atraso no justificado, LA CUMBRE abonará una penalidad del dos por ciento (2 %) del valor de la orden, hasta un máximo del diez por ciento (10 %) por orden.</p>
+<p><b>Séptima. Pago.</b> La DISTRIBUIDORA pagará cada factura a los treinta (30) días de su fecha.</p>
+<p><b>Novena. Resolución.</b> El incumplimiento de tres (3) entregas dentro de un mismo trimestre calendario facultará a la parte cumplidora a resolver el contrato, comunicándolo en forma fehaciente.</p>
+</div>
+
+<div class="salto"></div>
+<h2>Órdenes y entregas</h2>
+<p class="chico">Precio: $18.500 por caja. Planilla armada con las órdenes, los remitos y los correos.</p>
+<table class="lista chica">
+  <tr><th>Orden</th><th>Emitida</th><th>Cajas</th><th>Debía llegar</th><th>Llegó</th><th>Lo que consta</th></tr>
+  <tr><td>OC 0412</td><td>lun 03/08 09:15</td><td>1.200</td><td>jue 06/08</td><td>lun 10/08</td><td>Correo de La Cumbre del 06/08 a las 08:10: corte de la ruta 38.</td></tr>
+  <tr><td>OC 0419</td><td>lun 10/08 10:02</td><td>1.200 → 1.800</td><td>jue 13/08</td><td>lun 17/08</td><td>El miércoles 12/08 la distribuidora pidió 600 cajas más.</td></tr>
+  <tr><td>OC 0426</td><td>mar 18/08 09:40</td><td>1.200</td><td>vie 21/08</td><td>lun 24/08</td><td>El lunes 17/08 fue feriado. No hubo aviso de atraso.</td></tr>
+  <tr><td>OC 0433</td><td>lun 31/08 11:20</td><td>1.200</td><td>jue 03/09</td><td>vie 04/09</td><td>Dentro de la tolerancia.</td></tr>
+  <tr><td>OC 0447</td><td>lun 14/09 09:05</td><td>1.500</td><td>jue 17/09</td><td>900 el 17/09 y 600 el 22/09</td><td>Correo de La Cumbre del sábado 19/09: falta de leche por la sequía.</td></tr>
+  <tr><td>OC 0461</td><td>lun 05/10 11:48</td><td>1.200</td><td>jue 08/10</td><td>mar 13/10</td><td>Remito firmado «con reservas: 140 cajas con cadena de frío dudosa». Sin aviso.</td></tr>
+</table>
+
+<h2>Facturas de La Cumbre</h2>
+<table class="lista chica">
+  <tr><th>Factura</th><th>Fecha</th><th>Órdenes</th><th>Importe</th><th>Estado</th></tr>
+  <tr><td>0008-00002187</td><td>01/08</td><td>julio</td><td class="num">$88.800.000</td><td>Pagada el 31/08</td></tr>
+  <tr><td>0008-00002209</td><td>01/09</td><td>0412, 0419, 0426, 0433</td><td class="num">$99.900.000</td><td>Pagada el 30/09</td></tr>
+  <tr><td>0008-00002231</td><td>01/10</td><td>0447 y otras de septiembre</td><td class="num">$22.200.000</td><td>Impaga: retenida por la distribuidora</td></tr>
+  <tr><td>0008-00002254</td><td>02/11</td><td>octubre</td><td class="num">$66.600.000</td><td>No vencida</td></tr>
+</table>
+
+<h2>Correos</h2>
+<div class="correo"><div class="meta">06/08/2026 08:10 · De: logistica@lacumbre.com.ar · Para: compras@distriandina.com.ar</div>Buen día. Por el corte de la ruta 38 a la altura de Tafí Viejo el camión no pudo salir. Reprogramamos la OC 0412 apenas se libere. Saludos, Silvina Corbalán.</div>
+<div class="correo"><div class="meta">12/08/2026 16:30 · De: compras@distriandina.com.ar · Para: logistica@lacumbre.com.ar</div>Silvina, necesitamos sumar 600 cajas a la 0412 por una promo de El Trébol. Que llegue todo el jueves, por favor. Ramiro.</div>
+<div class="correo"><div class="meta">13/08/2026 09:12 · De: logistica@lacumbre.com.ar · Para: compras@distriandina.com.ar</div>Ramiro, la 0412 ya la entregamos el lunes; supongo que te referís a la 0419. Con 600 cajas más no llegamos al jueves; mandamos todo el lunes. El contrato pide aviso de siete días para cambios así.</div>
+<div class="correo"><div class="meta">19/09/2026 11:44 · De: produccion@lacumbre.com.ar · Para: compras@distriandina.com.ar</div>Por la sequía en la cuenca los tambos nos entregaron un 40 % menos de leche desde el 15/09. Completamos la 0447 el martes 22. Es fuerza mayor.</div>
+<div class="correo"><div class="meta">16/10/2026 17:05 · De: compras@eltrebol.com.ar · Para: compras@distriandina.com.ar</div>Ramiro, después de tres semanas con faltantes de La Cumbre en góndola, desde el lunes compramos directo a otro distribuidor. Lamentamos cortar así.</div>
+
+<div class="salto"></div>
+<div class="membrete"><span>Informe interno de logística · Distribuidora Andina</span><span>20 de octubre de 2026</span></div>
+<div class="doc">
+<p>Atrasos de La Cumbre en el trimestre. Dos de nuestras órdenes no salieron en término: la 0426, por el feriado, y la 0461, que salió a las 11:48 porque se cayó el sistema nuevo de pedidos. La 0419 la agrandamos nosotros sobre la marcha por la promo de El Trébol. Sobre el corte de ruta del 6 de agosto, el camión de otro proveedor de Trancas llegó ese día por la ruta 9. En la 0461 descartamos 140 cajas por temperatura; no las devolvimos ni las hicimos constatar. Firma: Daniel Ojeda, jefe de depósito.</p>
+</div>
+
+<div class="membrete"><span>Carta documento de Distribuidora Andina</span><span>22 de octubre de 2026</span></div>
+<div class="doc">
+<p>Intimo a ustedes para que en el plazo de quince (15) días cumplan en tiempo y forma con las entregas pactadas, bajo apercibimiento de resolver el contrato de suministro. Reclamo las penalidades de la cláusula sexta por las órdenes 0412, 0419, 0426, 0447 y 0461, y los daños derivados de la pérdida del cliente Supermercados El Trébol, que estimo provisoriamente en $180.000.000.</p>
+</div>
+
+<div class="membrete"><span>Carta documento de Lácteos La Cumbre</span><span>29 de octubre de 2026</span></div>
+<div class="doc">
+<p>Rechazo la intimación por improcedente. La 0412 se atrasó por un corte de ruta notificado en término; la 0419, por una ampliación del 50 % hecha sin el aviso de siete días; la 0426 se emitió fuera de plazo; la 0447 se debió a fuerza mayor por sequía. Ninguna de las demoras es imputable a esta parte. Intimo al pago de la factura 0008-00002231, vencida el 31 de octubre, bajo apercibimiento de suspender las entregas.</p>
+</div>
+
+<div class="recuadro">
+<p><b>Antes de votar.</b> ¿Cuántas entregas incumplió La Cumbre según el contrato? ¿Cuáles se pueden discutir y por qué? ¿Qué le conviene a la distribuidora: resolver, reclamar o negociar?</p>
+</div>
+
+<h2>Normas para comprobar</h2>
+<p class="chico">Código Civil y Comercial, texto de InfoLEG: suministro (arts. 1176, 1179, 1184 y 1185), resolución por incumplimiento (arts. 1083, 1084, 1086, 1087 y 1088) y caso fortuito (arts. 1730 y 1732). Abrí cada uno antes de usarlo.</p>
+
+<div class="salto"></div>
+<h2>Pedidos</h2>
+
+<div class="pedido">
+  <div class="cabeza"><span class="nombre">1. El abogado de enfrente</span><span class="tipo">Contexto · Objeto · Tarea · Input · Output</span></div>
+  <div class="texto"><b>Contexto:</b> represento a Distribuidora Andina SRL en un conflicto con su proveedor por un contrato de suministro. Te adjunto el contrato, la planilla de órdenes y entregas, las facturas, los correos, el informe interno y las dos cartas documento.
+<b>Objeto:</b> saber qué tan sólida es nuestra posición antes de decidir si resolvemos el contrato, reclamamos o negociamos.
+<b>Tarea:</b> primero hacé de abogado de Lácteos La Cumbre y armá su mejor defensa. Después hacé de abogado de la distribuidora y respondé. Para cada orden de compra decidí si hubo incumplimiento imputable según el contrato, citando la cláusula y el documento. Señalá los documentos que perjudican a nuestro cliente.
+<b>Input:</b> solo los documentos adjuntos y el Código Civil y Comercial. No inventes hechos ni fallos; si algo no surge de los documentos, decilo.
+<b>Output:</b> una matriz con una fila por orden (0412 a 0461) y estas columnas: qué pasó, argumento del proveedor, argumento de la distribuidora, documento que lo prueba, quién está mejor parado. Después, los tres riesgos principales para nuestro cliente y la prueba que falta.</div>
+</div>
+
+<div class="pedido">
+  <div class="cabeza"><span class="nombre">2. Negociar sin prometer</span><span class="tipo">Escenarios</span></div>
+  <div class="texto">Con la matriz anterior, proponé tres escenarios de salida para la distribuidora: seguir con el contrato con condiciones nuevas, resolverlo o negociar una salida. Para cada uno, indicá qué gana, qué arriesga, qué pasa con la factura retenida y qué tendría que ceder. No estimes probabilidades de éxito ni montos de condena.</div>
+</div>
+
+<p class="chico">La matriz no decide: ordena. Revisá contra el documento original cada fila que cambie tu voto.</p>
+</body>
+</html>

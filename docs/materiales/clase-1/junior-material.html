@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Caso del juzgado — Cada junior escribe distinto</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page { @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Caso ficticio: juzgado, causas y personas son inventados"; } }
+.modelo { font-family: Georgia, 'Times New Roman', serif; font-size: 8.9pt; line-height: 1.5; border: 1px solid #e3ebf1; border-radius: 1.5mm; padding: 4mm 5mm; margin: 0 0 4mm; break-inside: avoid; white-space: pre-wrap; }
+.modelo-cab { font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #567f91; font-weight: 700; margin: 5mm 0 1.5mm; }
+.solicitud { font-family: Georgia, serif; font-size: 9.2pt; line-height: 1.5; background: #f5f8fa; border-left: 3px solid #c9d9e4; padding: 3mm 5mm; margin: 0 0 4mm; break-inside: avoid; }
+.codigo { font-family: Menlo, 'Courier New', monospace; font-size: 8pt; line-height: 1.5; white-space: pre-wrap; background: #f5f8fa; border: 1px solid #e3ebf1; padding: 4mm 5mm; border-radius: 1.5mm; }
+h2 { break-after: avoid; } ul.control li, table.lista tr, table.ficha tr, .recibo, .chat { break-inside: avoid; }
+</style>
+</head>
+<body>
+<footer class="pie"><span>Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Caso ficticio</span><img src="monograma.svg" alt=""></footer>
+
+<header class="portada">
+  <img src="isologo.svg" alt="Estudio Marco Rossi">
+  <div class="etiqueta">Clase 1 · Del chat al método<br>Material del alumno</div>
+</header>
+
+<h1>Cada junior escribe distinto</h1>
+<p class="bajada">Un problema de consistencia. Tres solicitudes, cuatro borradores, el manual de estilo del juzgado y lo necesario para armar un proyecto y una skill.</p>
+
+<h2>El caso</h2>
+<table class="ficha">
+  <tr><th>Oficina</th><td>Juzgado Civil y Comercial Común N.º 14, Centro Judicial Capital, Tucumán (ficticio). Jueza: Dra. Valeria Juárez. Secretario: Dr. Esteban Albarracín.</td></tr>
+  <tr><th>Qué se delimita</th><td>Solo el fuero civil y comercial común, y solo una tarea: decidir si corresponde librar un oficio a un tribunal de otra provincia y redactarlo. No se resuelve el fondo de ninguna causa.</td></tr>
+  <tr><th>Norma</th><td>Ley 22.172, convenio sobre comunicaciones entre tribunales de distinta jurisdicción territorial (texto en InfoLEG). Antes de usarla en un caso real, confirmá la adhesión de la provincia y la norma local aplicable.</td></tr>
+  <tr><th>El problema</th><td>Cuatro relatores redactan oficios para lo mismo y cada uno los hace distinto. El secretario devuelve uno de cada tres por un dato faltante.</td></tr>
+</table>
+
+<h2>Lo que dice la norma</h2>
+<ul class="control">
+  <li><b>Art. 1.</b> La comunicación entre tribunales de distinta jurisdicción territorial se hace directamente por oficio, siempre que ejerzan la misma competencia por materia.</li>
+  <li><b>Art. 3.</b> El oficio no requiere legalización y debe contener: 1) tribunal, secretaría, juez y secretario; 2) partes, objeto del juicio y valor, si lo hay; 3) mención de la competencia del tribunal oficiante; 4) transcripción de la resolución que deba cumplirse y su objeto; 5) personas autorizadas; 6) sello y firma del juez y del secretario en cada hoja.</li>
+  <li><b>Art. 4.</b> El tribunal oficiado no juzga la procedencia de la medida: examina las formas y la cumple.</li>
+  <li><b>Art. 6.</b> No hace falta oficio al tribunal local para notificaciones, citaciones, intimaciones o pedidos de informes: se libran cédulas u oficios que se diligencian según las normas del lugar. Tampoco para cautelares que no se inscriban y no requieran fuerza pública.</li>
+  <li><b>Art. 7.</b> Tampoco hace falta para inscribir resoluciones en registros de otra jurisdicción: se presenta testimonio con los recaudos del art. 3.</li>
+  <li><b>Art. 10.</b> El testigo que vive en otra jurisdicción, a más de 70 km del tribunal, declara ante el juez de su domicilio.</li>
+</ul>
+
+<h2>Tres solicitudes</h2>
+
+<p class="modelo-cab">Solicitud 1 · Expte. 2231/25 · «Herrera, Pablo c/ Transportes del Sol SRL s/ daños y perjuicios» · $14.000.000</p>
+<div class="solicitud">La actora solicita se libre oficio ley 22.172 al juez civil en turno de la ciudad de Salta, para que reciba declaración al testigo Joaquín Rivero, domiciliado en Av. Belgrano 1450 de esa ciudad, conforme al pliego que acompaña. Autoriza a la Dra. Mónica Saravia, matriculada en Salta. Por proveído del 2/11/2026 se ordenó: «Líbrese oficio ley 22.172 al Sr. Juez en lo Civil de la ciudad de Salta a los fines de la declaración testimonial de Joaquín Rivero, conforme al pliego acompañado.»</div>
+
+<p class="modelo-cab">Solicitud 2 · Expte. 877/26 · «Banco del Tucumán SA c/ Leiva, Marcos s/ ejecución prendaria» · $31.500.000</p>
+<div class="solicitud">La actora solicita oficio ley 22.172 al juez de Córdoba para el secuestro del automotor dominio AF 512 KD, que el demandado guarda en Córdoba capital, con auxilio de la fuerza pública y facultad de allanar domicilio. Autoriza al Dr. Gastón Ferreyra, matriculado en Córdoba. Por proveído del 5/11/2026 se ordenó: «Decrétase el secuestro del automotor dominio AF 512 KD. Líbrese oficio ley 22.172, con habilitación de día y hora, auxilio de la fuerza pública y facultad de allanar domicilio.»</div>
+
+<p class="modelo-cab">Solicitud 3 · Expte. 1540/26 · «Gómez, Sara c/ Aguirre, Julio s/ cobro de pesos» · $6.800.000</p>
+<div class="solicitud">El demandado solicita se libre oficio ley 22.172 al juez civil de la Ciudad Autónoma de Buenos Aires, para que se notifique la citación como tercero a Constructora Río SA, con domicilio en Av. Corrientes 2200, CABA. Autoriza a la Dra. Lucía Benítez.</div>
+
+<h2>Cuatro borradores de cuatro relatores</h2>
+<p class="chico">Todos para la solicitud 1. Compará estructura, datos y tono.</p>
+
+<p class="modelo-cab">Borrador A · Relator 1</p>
+<div class="modelo">Sr. Juez: tengo el agrado de dirigirme a V.S. en los autos «Herrera c/ Transportes del Sol», a fin de solicitarle tenga a bien recibir declaración al testigo Joaquín Rivero. Se adjunta pliego. Saludo a V.S. muy atentamente.</div>
+
+<p class="modelo-cab">Borrador B · Relator 2</p>
+<div class="modelo">OFICIO LEY 22.172
+Al Sr. Juez en lo Civil de la ciudad de Salta. Juzgado Civil y Comercial Común N.º 14, Centro Judicial Capital, Tucumán, a cargo de la Dra. Valeria Juárez, Secretaría del Dr. Esteban Albarracín, en autos «Herrera, Pablo c/ Transportes del Sol SRL s/ daños y perjuicios», Expte. 2231/25, monto $14.000.000. Este tribunal es competente por ser el del domicilio de la demandada. Se ha dispuesto: «Líbrese oficio ley 22.172 al Sr. Juez en lo Civil de la ciudad de Salta a los fines de la declaración testimonial de Joaquín Rivero, conforme al pliego acompañado.» Objeto: que se reciba declaración al testigo Joaquín Rivero, Av. Belgrano 1450, Salta, según pliego adjunto. Autorizada: Dra. Mónica Saravia. Firma y sello en cada hoja.</div>
+
+<p class="modelo-cab">Borrador C · Relator 3</p>
+<div class="modelo">OFICIO. Juzgado Civil N.º 14 de Tucumán, autos Herrera c/ Transportes del Sol SRL, Expte. 2231/25. Se ordenó tomar declaración testimonial a Joaquín Rivero (Salta). Autorizada Dra. Saravia. Se acompaña pliego. Dios guarde a V.S.</div>
+
+<p class="modelo-cab">Borrador D · Relator 4</p>
+<div class="modelo">OFICIO LEY 22.172 — Juzgado Civil y Comercial Común N.º 14 (Tucumán), Dra. Valeria Juárez, Sec. Dr. Esteban Albarracín. Autos: «Herrera, Pablo c/ Transportes del Sol SRL s/ daños y perjuicios» (Expte. 2231/25), monto $14.000.000. Resolución: «Líbrese oficio ley 22.172 al Sr. Juez en lo Civil de la ciudad de Salta a los fines de la declaración testimonial de Joaquín Rivero, conforme al pliego acompañado.» Se solicita la declaración del testigo y la devolución de lo actuado. Atte.</div>
+
+<h2>Manual de estilo del juzgado</h2>
+<ul class="control">
+  <li>Encabezado en este orden: «OFICIO LEY 22.172», tribunal oficiado, tribunal oficiante con juez y secretario, carátula completa con número de expediente y monto.</li>
+  <li>La resolución se transcribe entre comillas, completa y literal. Después, el objeto del oficio en una oración.</li>
+  <li>Siempre una oración sobre la competencia del tribunal oficiante y el motivo.</li>
+  <li>Autorizados con nombre completo y matrícula de la jurisdicción donde se diligencia.</li>
+  <li>Sin fórmulas de cortesía («tengo el agrado», «Dios guarde a V.S.»). Tratamiento: «V.S.».</li>
+  <li>Cierre: «Saludo a V.S. atentamente», lugar, fecha, y la leyenda de firma y sello de juez y secretario.</li>
+  <li>Si la solicitud no necesita oficio al tribunal local (art. 6 o 7), no se redacta: se proyecta el proveído que lo explica.</li>
+</ul>
+
+<h2>Instrucciones del proyecto</h2>
+<p class="chico">Para pegar en las instrucciones de un proyecto de Claude o de ChatGPT, o de un Gem de Gemini. Subí como archivos del proyecto este manual, el texto de la Ley 22.172 y el borrador B como modelo.</p>
+<div class="codigo">Sos relator del Juzgado Civil y Comercial Común N.º 14 de Tucumán.
+Tu tarea es una sola: decidir si una solicitud requiere oficio ley 22.172
+a un tribunal de otra provincia y, si corresponde, redactarlo.
+Seguí el manual de estilo de los archivos del proyecto. Usá el borrador B
+como modelo de estructura, no de contenido.
+Usá solo la Ley 22.172 adjunta y los datos de la solicitud. Si falta un
+dato del art. 3, no lo inventes: escribí [FALTA: dato] y avisalo al final.
+No decidas la procedencia de la medida: eso ya lo resolvió el juez.
+Si la solicitud no necesita oficio (arts. 6 y 7), decilo y explicá por qué.</div>
+
+<h2>La skill</h2>
+<p class="chico">Viene armada en el archivo «skill-oficio-ley-22172.zip»: en Claude, Configuración › Capacidades › Skills › Subir. Este es su texto.</p>
+<div class="codigo">---
+name: oficio-ley-22172
+description: Revisa una solicitud de oficio a un tribunal de otra provincia y,
+  si corresponde, redacta el oficio ley 22.172 con el estilo del juzgado.
+---
+Entradas: la solicitud y el proveído que ordena el oficio.
+Pasos:
+1. Identificá qué medida se pide y dónde se cumple.
+2. Decidí si necesita oficio al tribunal local o si alcanza con cédula,
+   oficio de informes o testimonio (arts. 6 y 7). Si no lo necesita,
+   devolvé el proveído que lo explica y terminá.
+3. Verificá los seis recaudos del art. 3 con los datos de la solicitud.
+4. Redactá el oficio según el manual de estilo.
+Restricciones: no inventes datos; marcá [FALTA: dato]. No juzgues la
+procedencia de la medida. No cites otras normas que la Ley 22.172.
+Salida: (a) decisión en una línea; (b) control de los seis recaudos con
+sí / no / falta; (c) el oficio o el proveído.</div>
+
+<div class="recuadro">
+<p><b>Pruebas.</b> Corré la skill con la solicitud 1 y después con la 3. En la 1 tiene que salir un oficio con los seis recaudos. En la 3 no tiene que redactar un oficio: una notificación en otra jurisdicción va por cédula (art. 6). La solicitud 2 queda para que la pruebes vos: ¿qué hace con la fuerza pública?</p>
+</div>
+<p class="chico">El proyecto guarda el estilo; la decisión jurídica la sigue tomando una persona. Lo que no encuentra en los archivos lo puede inventar. Y lo que se sube a un proyecto queda en la cuenta: datos reales, anonimizados.</p>
+</body>
+</html>

@@ -22,11 +22,9 @@ Ritmo: 10 min de apertura, 10 de descanso, 5 de cierre; demostraciones de 15, 20
 
 ## Pendiente
 
-- Mariana: hecho (ver «Materiales hechos»). Falta guardar los tres resultados de respaldo el día anterior.
-- Nicolás: hecho (ver «Materiales hechos»). Falta guardar los resultados de los pedidos 1 y 2 como respaldo.
-- Materiales sintéticos de cada demostración (ver «Materiales a producir» del paquete).
-- Los tres casos de la actividad 08 son provisorios (sueldo y antigüedad): cambiarlos por los casos laborales
-  definitivos con sus liquidaciones de referencia.
+- Guardar los resultados de respaldo de los pedidos (Mariana 1 a 3; Nicolás 1 y 2) antes de la clase.
+- Confirmar la adhesión de Tucumán a la Ley 22.172 (no se encontró publicada).
+- Revisar a mano al menos el caso de liquidación que se vote.
 
 ## Materiales hechos
 
@@ -35,7 +33,7 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
 - `mariana-material.pdf`: ficha, entrevista y los tres pedidos. Subido como adjunto de la clase «Pedirle bien las
   cosas» del Encuentro 1 (archivo `68b43a48-…`), lo descargan los inscriptos.
 - `mariana-control.pdf`: control jurídico, solo para el docente. No se sube. Artículos del CCyC cotejados con InfoLEG
-  el 16/12/2026; falta cotejar el 2564, inc. a.
+  el 16/12/2026; el 2564, inc. a, cotejado el 17/12/2026.
 - `nicolas-legajo.pdf`: legajo de investigación condensado, 17 fojas numeradas arriba a la derecha (denuncia,
   ampliación, publicación, chat, comprobantes, decretos, informes registral y bancario, cuatro testimoniales,
   reconocimiento de deuda y declaración del imputado). Todo sintético: fiscalía, banco, billetera, cuentas y dominio.
@@ -48,3 +46,17 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   oficial con la Ley 10.011, arts. 68–70, 83, 86, 89, 142, 157 y 158). La Ley 27.372 no se pudo cotejar.
 - `nicolas-cronologia.xlsx` (respaldo del pedido 3): 38 filas con las columnas del pedido.
 - `guion-clase-1.pdf`: guion del docente en 3 páginas, con horarios, qué decir, qué mostrar (plataforma o herramienta externa), qué controlar y por dónde profundizar. La clase es virtual: los controles van en el guion, no en PDF aparte.
+- `convivencia-material.pdf` (caso Carolina): consulta, cronología, mensajes, cuadro patrimonial, fuentes oficiales y
+  dos pedidos. CCyC 510, 512, 523–526, 528 y 1794 leídos en InfoLEG el 17/12/2026. Sin fallos citados: se buscan en vivo.
+  Adjunto de «Cómo funciona la IA y dónde se equivoca».
+- `proveedor-material.pdf` (Distribuidora Andina c/ Lácteos La Cumbre): contrato, órdenes y entregas, facturas,
+  correos, informe interno, cartas documento y dos pedidos. CCyC 1176–1185, 1083–1088, 1730 y 1732 leídos en InfoLEG.
+  Adjunto de «Expedientes y documentos largos».
+- `junior-material.pdf` y `skill-oficio-ley-22172.zip` (juzgado ficticio, oficios Ley 22.172 leída en InfoLEG): tres
+  solicitudes, cuatro borradores, manual de estilo, instrucciones del proyecto y skill. Adjuntos de «Proyectos con los
+  criterios del estudio».
+- `liquidacion-material.pdf` y `liquidacion/calculadora-respaldo.html` (motor en `liquidacion/calculo.js`): tres casos,
+  reglas de la LCT (245 y 231 b según Ley 27.802), pedido y liquidaciones de referencia (A $12.441.396,38;
+  B $8.683.411,92; C $50.495.397,26). Adjuntos de «Presentación: del chat al agente»; la calculadora se sirve como
+  descarga, no en línea. La consigna 08 tiene los tres casos.
+- Pasos 3 a 6 del Encuentro 1 con su pedido cargado («Armalo con COTIO»).

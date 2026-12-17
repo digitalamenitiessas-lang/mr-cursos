@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Una liquidación laboral — Casos, reglas y liquidaciones de referencia</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page { @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Casos ficticios: empleadores, personas y montos son inventados"; } }
+.recibo { border: 1px dashed #567f91; border-radius: 1.5mm; padding: 3.5mm 5mm; margin: 2mm 0 5mm; font-size: 8.6pt; break-inside: avoid; }
+.recibo .tit { font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #567f91; font-weight: 700; margin-bottom: 2mm; display: flex; justify-content: space-between; }
+.recibo table { width: 100%; border-collapse: collapse; }
+.recibo td { padding: .6mm 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.lista tr.total td { font-weight: 700; border-top: 1.5px solid #01101e; border-bottom: 0; }
+table.lista.chica { font-size: 8.4pt; }
+table.lista.chica td:first-child { white-space: normal; }
+h2 { break-after: avoid; } ul.control li, table.lista tr, table.ficha tr, .recibo, .chat { break-inside: avoid; }
+</style>
+</head>
+<body>
+<footer class="pie"><span>Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Casos ficticios</span><img src="monograma.svg" alt=""></footer>
+
+<header class="portada">
+  <img src="isologo.svg" alt="Estudio Marco Rossi">
+  <div class="etiqueta">Clase 1 · Del chat al método<br>Material del alumno</div>
+</header>
+
+<h1>Una liquidación laboral</h1>
+<p class="bajada">Las reglas necesitan datos. Tres casos de despido sin causa, las reglas verificadas, el pedido para que la IA construya la calculadora y las liquidaciones de referencia para probarla.</p>
+
+<h2>El supuesto, delimitado</h2>
+<p>Despido dispuesto por el empleador sin justa causa, sin preaviso, después del período de prueba, en 2026. Se liquidan seis rubros. Quedan afuera el SAC sobre preaviso e integración, las multas, los intereses y la actualización: se discuten aparte.</p>
+
+<h2>Las reglas</h2>
+<p class="chico">Ley de Contrato de Trabajo 20.744, texto de InfoLEG leído el 17/12/2026. Los arts. 245 y 231 inc. b tienen la redacción de la Ley 27.802 (B.O. 6/3/2026).</p>
+<table class="lista chica">
+  <tr><th>Rubro</th><th>Regla</th></tr>
+  <tr><td>Antigüedad (art. 245)</td><td>Un mes de sueldo por cada año de servicio o fracción mayor de tres meses. Base: la mejor remuneración mensual, normal y habitual del último año, sin SAC, vacaciones ni premios no mensuales. Variables: promedio de los últimos seis meses, o del último año si es mayor. La base no puede superar tres veces el salario promedio del convenio, pero ese tope no puede dejarla por debajo del 67 % de la remuneración. Mínimo: un mes.</td></tr>
+  <tr><td>Preaviso (arts. 231 b y 232)</td><td>Un mes de remuneración si la antigüedad no excede de cinco años; dos meses si es superior.</td></tr>
+  <tr><td>Integración (art. 233)</td><td>Si el despido sin preaviso no cae el último día del mes, los salarios de los días que faltan hasta fin de mes.</td></tr>
+  <tr><td>Días trabajados</td><td>Los haberes del mes del despido hasta ese día.</td></tr>
+  <tr><td>SAC proporcional (art. 123)</td><td>La doceava parte de lo devengado en la fracción del semestre trabajada.</td></tr>
+  <tr><td>Vacaciones (arts. 150, 155 y 156)</td><td>14, 21, 28 o 35 días según la antigüedad al 31 de diciembre, proporcionales a lo trabajado en el año. Valor del día: sueldo mensual dividido 25.</td></tr>
+</table>
+<p class="chico">Criterios de la calculadora, para que el resultado se pueda reproducir: los días se cuentan en el mes calendario real (octubre, 31; noviembre, 30); la proporción de vacaciones es días trabajados en el año sobre 365; los importes se redondean al centavo por rubro.</p>
+
+<h2>Caso A · Lucía Gómez</h2>
+<table class="ficha">
+  <tr><th>Empleador</th><td>Librería Del Parque SRL (ficticia). Lucía es administrativa, con jornada completa y sueldo fijo.</td></tr>
+  <tr><th>Fechas</th><td>Ingresó el lunes 1/3/2021. La despidieron sin causa y sin preaviso el jueves 15/10/2026.</td></tr>
+  <tr><th>Tope del convenio</th><td>$3.900.000 (dato del caso, no es un tope real).</td></tr>
+</table>
+<div class="recibo"><div class="tit"><span>Recibo de septiembre de 2026</span><span>Lucía Gómez</span></div>
+<table><tr><td>Sueldo básico</td><td class="num">$1.250.000,00</td></tr><tr><td>Remuneración bruta</td><td class="num">$1.250.000,00</td></tr></table>
+<p class="chico" style="margin:2mm 0 0">El sueldo fue el mismo de julio a octubre.</p></div>
+
+<h2>Caso B · Diego Paz</h2>
+<table class="ficha">
+  <tr><th>Empleador</th><td>Distribuidora Yungas SA (ficticia). Diego es vendedor, con básico y comisiones.</td></tr>
+  <tr><th>Fechas</th><td>Ingresó el lunes 12/2/2024. Despido sin causa y sin preaviso el viernes 20/11/2026.</td></tr>
+  <tr><th>Tope del convenio</th><td>$4.200.000 (dato del caso).</td></tr>
+</table>
+<div class="recibo"><div class="tit"><span>Comisiones devengadas en 2026</span><span>Básico: $1.100.000 todos los meses</span></div>
+<table>
+<tr><td>Mayo</td><td class="num">$420.000</td><td>Agosto</td><td class="num">$300.000</td></tr>
+<tr><td>Junio</td><td class="num">$380.000</td><td>Septiembre</td><td class="num">$450.000</td></tr>
+<tr><td>Julio</td><td class="num">$510.000</td><td>Octubre</td><td class="num">$360.000</td></tr>
+<tr><td colspan="2">Noviembre, hasta el día 20</td><td colspan="2" class="num">$240.000</td></tr>
+</table>
+<p class="chico" style="margin:2mm 0 0">Promedio de mayo a octubre: $403.333,33. En el último año el promedio fue menor.</p></div>
+
+<h2>Caso C · Andrea Soria</h2>
+<table class="ficha">
+  <tr><th>Empleador</th><td>Agroindustrial Lules SA (ficticia). Andrea es gerenta de planta, fuera de convenio.</td></tr>
+  <tr><th>Fechas</th><td>Ingresó el jueves 1/8/2019. Despido sin causa y sin preaviso el lunes 31/8/2026.</td></tr>
+  <tr><th>Tope</th><td>$3.600.000: el del convenio aplicable al establecimiento (dato del caso).</td></tr>
+</table>
+<div class="recibo"><div class="tit"><span>Recibo de julio de 2026</span><span>Andrea Soria</span></div>
+<table><tr><td>Sueldo mensual</td><td class="num">$6.000.000,00</td></tr></table></div>
+
+<div class="salto"></div>
+<h2>Pedido para construir la calculadora</h2>
+<div class="pedido">
+  <div class="cabeza"><span class="nombre">Construir, no calcular</span><span class="tipo">Contexto · Objeto · Tarea · Input · Output</span></div>
+  <div class="texto"><b>Contexto:</b> soy abogado laboralista en Tucumán. Liquido despidos sin causa y quiero dejar de hacerlo a mano.
+<b>Objeto:</b> una calculadora que haga siempre la misma cuenta con las mismas reglas, que yo pueda revisar.
+<b>Tarea:</b> construí una aplicación web de una sola página para el despido sin causa y sin preaviso, después del período de prueba. Rubros: antigüedad (art. 245), preaviso (231 y 232), integración del mes (233), días trabajados, SAC proporcional (123) y vacaciones no gozadas (150, 155 y 156). Usá exactamente las reglas que te adjunto; no agregues rubros ni multas. Mostrá cada rubro con la operación que lo explica.
+<b>Input:</b> las reglas de este material y estos datos: fecha de ingreso, fecha de despido, mejor remuneración mensual normal y habitual, sueldo fijo del mes, variable del mes, devengado del semestre y tope del convenio.
+<b>Output:</b> la aplicación funcionando, con un botón por cada caso (A, B y C). Al final, una tabla que compare tu resultado con las liquidaciones de referencia y marque cualquier diferencia.</div>
+</div>
+<p class="chico">En Claude sale como artefacto; en ChatGPT, en canvas. Después pedile un cambio de interfaz («agregá el detalle de la antigüedad») y volvé a correr los tres casos. Comparalo con pedirle al chat que liquide: preguntale dos veces lo mismo y mirá si da igual.</p>
+
+<h2>Liquidaciones de referencia</h2>
+<table class="lista chica">
+  <tr><th>Rubro</th><th class="num">Caso A</th><th class="num">Caso B</th><th class="num">Caso C</th></tr>
+  <tr><td>Antigüedad (art. 245)</td><td class="num">7.500.000,00</td><td class="num">4.509.999,99</td><td class="num">28.140.000,00</td></tr>
+  <tr><td>Preaviso (231 b y 232)</td><td class="num">2.500.000,00</td><td class="num">1.503.333,33</td><td class="num">12.000.000,00</td></tr>
+  <tr><td>Integración del mes (233)</td><td class="num">645.161,29</td><td class="num">366.666,67</td><td class="num">0,00</td></tr>
+  <tr><td>Días trabajados</td><td class="num">604.838,71</td><td class="num">973.333,33</td><td class="num">6.000.000,00</td></tr>
+  <tr><td>SAC proporcional (123)</td><td class="num">362.903,23</td><td class="num">582.777,78</td><td class="num">1.000.000,00</td></tr>
+  <tr><td>Vacaciones no gozadas</td><td class="num">828.493,15</td><td class="num">747.300,82</td><td class="num">3.355.397,26</td></tr>
+  <tr class="total"><td>Total</td><td class="num">12.441.396,38</td><td class="num">8.683.411,92</td><td class="num">50.495.397,26</td></tr>
+</table>
+
+<h2>Cómo se llega</h2>
+<table class="lista chica">
+  <tr><th>Caso</th><th>Lo que hay que mirar</th></tr>
+  <tr><td>A</td><td>5 años, 7 meses y 15 días: la fracción supera tres meses, son 6 sueldos. Más de cinco años: dos meses de preaviso. Faltan 16 de 31 días de octubre. SAC: julio a septiembre más 15 días de octubre, $4.354.838,71 / 12. Vacaciones: 21 días × 288/365.</td></tr>
+  <tr><td>B</td><td>Base: $1.100.000 + $403.333,33. 2 años, 9 meses y 9 días: 3 sueldos. Un mes de preaviso. La integración usa el básico: 10 de 30 días. SAC: julio a octubre ($6.020.000) más noviembre ($973.333,33), dividido 12. Vacaciones: 14 días × 324/365, sobre la base con comisiones.</td></tr>
+  <tr><td>C</td><td>El tope ($3.600.000) queda por debajo del 67 % del sueldo ($4.020.000): la base es $4.020.000. 7 años y 1 mes: 7 sueldos. El preaviso no tiene tope: 2 × $6.000.000. Despido el último día del mes: no hay integración.</td></tr>
+</table>
+<p class="chico">El preaviso y las vacaciones del caso B con comisiones, y el cómputo de días, tienen criterios discutibles: la calculadora los aplica siempre igual porque están escritos. Si el criterio cambia, se cambia la regla y se vuelven a correr los tres casos.</p>
+</body>
+</html>
