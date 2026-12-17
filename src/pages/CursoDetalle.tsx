@@ -73,8 +73,21 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState('');
   // Enlace personal de beca del sorteo: /cursos/<slug>?beca=CODIGO. El servidor valida el código y fija el monto.
+  // El código se recuerda en el dispositivo: si confirma el mail o vuelve desde «Mis cursos», entra sin el ?beca.
   const [params] = useSearchParams();
-  const beca = (params.get('beca') || '').trim().toUpperCase().slice(0, 40);
+  const claveBeca = `beca:${curso.slug}`;
+  const [beca, setBeca] = useState(() => {
+    const enEnlace = (params.get('beca') || '').trim().toUpperCase().slice(0, 40);
+    try { if (enEnlace) localStorage.setItem(claveBeca, enEnlace); return enEnlace || localStorage.getItem(claveBeca) || ''; } catch { return enEnlace; }
+  });
+  const [codigoManual, setCodigoManual] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
+  function aplicarCodigo() {
+    const c = codigoManual.trim().toUpperCase().slice(0, 40);
+    if (!c) return;
+    try { localStorage.setItem(claveBeca, c); } catch { /* sin almacenamiento: vale para esta visita */ }
+    setBeca(c);
+  }
   const volver = encodeURIComponent(`/cursos/${curso.slug}${beca ? `?beca=${beca}` : ''}`);
   // En los cursos en vivo pedimos el WhatsApp antes de pagar (si la cuenta todavía no lo tiene).
   const pideWhatsapp = curso.modalidad === 'en_vivo' && !usuario?.whatsapp;
@@ -145,8 +158,17 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
           <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario btn-grande group w-full">
             <span className="con-brillo absolute inset-0" />{ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <Award className="h-5 w-5" />} Usar mi beca
           </button>
+          <button type="button" onClick={() => { try { localStorage.removeItem(claveBeca); } catch { /* nada */ } setBeca(''); setPideCodigo(true); }} className="enlace w-full text-center text-xs font-bold">Cambiar el código</button>
         </>
       )}
+      {!beca && (pideCodigo ? (
+        <div className="flex gap-2">
+          <input className="campo" placeholder="Código de beca" autoCapitalize="characters" value={codigoManual} onChange={(e) => setCodigoManual(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') aplicarCodigo(); }} />
+          <button type="button" onClick={aplicarCodigo} className="btn-secundario shrink-0">Aplicar</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setPideCodigo(true)} className="enlace w-full text-center text-sm font-bold">Tengo un código de beca</button>
+      ))}
       {conMp && !beca && (
         <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario group w-full flex-col !gap-0.5 !py-3.5">
           <span className="con-brillo absolute inset-0" />
