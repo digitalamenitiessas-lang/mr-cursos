@@ -72,7 +72,10 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   const navegar = useNavigate();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState('');
-  const volver = encodeURIComponent(`/cursos/${curso.slug}`);
+  // Enlace personal de beca del sorteo: /cursos/<slug>?beca=CODIGO. El servidor valida el código y fija el monto.
+  const [params] = useSearchParams();
+  const beca = (params.get('beca') || '').trim().toUpperCase().slice(0, 40);
+  const volver = encodeURIComponent(`/cursos/${curso.slug}${beca ? `?beca=${beca}` : ''}`);
   // En los cursos en vivo pedimos el WhatsApp antes de pagar (si la cuenta todavía no lo tiene).
   const pideWhatsapp = curso.modalidad === 'en_vivo' && !usuario?.whatsapp;
 
@@ -109,7 +112,7 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
     }
     setOcupado(proveedor);
     try {
-      const { url } = await api('/pagos/iniciar', { body: { slug: curso.slug, proveedor, ...(pideWhatsapp ? { whatsapp } : {}) } });
+      const { url } = await api('/pagos/iniciar', { body: { slug: curso.slug, proveedor, ...(pideWhatsapp ? { whatsapp } : {}), ...(beca ? { beca } : {}) } });
       window.location.assign(url);
     } catch (e) {
       toast.error(mensajeDe(e));
@@ -136,14 +139,22 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
           <p className="text-xs font-medium text-muted-foreground">{MOTIVO_WHATSAPP}</p>
         </div>
       )}
-      {conMp && (
+      {beca && (
+        <>
+          <Aviso tipo="info">Tu código de beca: <strong>{beca}</strong>. Con la beca completa quedás inscripto al instante; con la del 50 % pagás la mitad con Mercado Pago.</Aviso>
+          <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario btn-grande group w-full">
+            <span className="con-brillo absolute inset-0" />{ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <Award className="h-5 w-5" />} Usar mi beca
+          </button>
+        </>
+      )}
+      {conMp && !beca && (
         <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario group w-full flex-col !gap-0.5 !py-3.5">
           <span className="con-brillo absolute inset-0" />
           <span className="flex items-center gap-2">{ocupado === 'mercadopago' && <Loader2 className="h-4 w-4 animate-spin" />} Pagar {ars(curso.precio_ars_centavos)} con Mercado Pago</span>
           <span className="text-xs font-medium opacity-70">Desde Argentina, en pesos</span>
         </button>
       )}
-      {conStripe && (
+      {conStripe && !beca && (
         <button onClick={() => pagar('stripe')} disabled={!!ocupado} className={cn(conMp ? 'btn-secundario' : 'btn-primario', 'group w-full flex-col !gap-0.5 !py-3.5')}>
           <span className="flex items-center gap-2">{ocupado === 'stripe' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} Pagar {usd(curso.precio_usd_centavos)} con tarjeta</span>
           <span className="text-xs font-medium opacity-70">Desde el exterior, en dólares</span>
@@ -154,7 +165,7 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
           Pago de prueba (solo en este entorno)
         </button>
       )}
-      {capacidades.transferencia && curso.precio_ars_centavos > 0 && (
+      {capacidades.transferencia && !beca && curso.precio_ars_centavos > 0 && (
         <PagoTransferencia curso={curso} datos={capacidades.transferencia} email={usuario.email} />
       )}
       {!conMp && !conStripe && !capacidades.simulado && !capacidades.transferencia && <Aviso tipo="info">La compra de este curso todavía no está habilitada. Volvé a intentar en unos días.</Aviso>}

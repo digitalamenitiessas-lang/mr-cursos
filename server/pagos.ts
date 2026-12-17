@@ -134,7 +134,12 @@ async function verificarMercadoPago(paymentId: string): Promise<string | null> {
 // ---------------------------------------------------------------------------
 
 ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
-  const d = z.object({ slug: z.string().max(120), proveedor: z.enum(['stripe', 'mercadopago', 'simulado']), whatsapp: whatsapp.optional() }).parse(c.body);
+  const d = z.object({
+    slug: z.string().max(120),
+    proveedor: z.enum(['stripe', 'mercadopago', 'simulado']),
+    whatsapp: whatsapp.optional(),
+    beca: z.string().trim().toUpperCase().max(40).optional(),
+  }).parse(c.body);
   // El monto sale del precio vigente en el servidor (con el vencimiento del descuento), nunca del navegador.
   const curso = await q1(`select *, ${PRECIO_ARS('cursos')} as precio_vigente_ars, ${DESCUENTO_HASTA('cursos')} as descuento_vigente_hasta from cursos where slug = $1 and estado = 'publicado'`, [d.slug]);
   if (!curso) throw new ErrorHttp(404, 'Ese curso no existe.');
@@ -149,14 +154,34 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   if (insc?.estado === 'activa') throw new ErrorHttp(409, 'Ya estás inscripto en este curso.');
   await controlarCupo(curso.id);
 
-  const moneda = d.proveedor === 'mercadopago' || (d.proveedor === 'simulado' && !curso.precio_usd_centavos) ? 'ARS' : 'USD';
-  const monto: number = moneda === 'ARS' ? curso.precio_vigente_ars : curso.precio_usd_centavos;
+  // Código de beca: el monto sale de la tabla, nunca del navegador.
+  let beca: { codigo: string; porcentaje: number; monto_ars_centavos: number } | null = null;
+  if (d.beca) {
+    beca = await reservarBeca(d.beca, curso.id, c.usuario.id);
+    if (beca.porcentaje === 100) {
+      await transaccion(async (cl) => {
+        await cl.query(
+          `insert into inscripciones (usuario_id, curso_id, origen) values ($1, $2, 'admin')
+           on conflict (usuario_id, curso_id) do update set estado = 'activa', origen = excluded.origen`,
+          [c.usuario.id, curso.id],
+        );
+        await cl.query('update codigos_beca set usado_at = now() where codigo = $1', [beca!.codigo]);
+      });
+      console.log(`[pagos] beca completa ${beca.codigo} → ${c.usuario.email} / ${curso.slug}`);
+      correoInscripcion(c.usuario.email, c.usuario.nombre, curso.titulo, curso.slug).catch(() => {});
+      return { url: `${config.appUrl}/aprender/${curso.slug}`, inscripto: true };
+    }
+    if (d.proveedor === 'stripe') throw new ErrorHttp(400, 'La beca se paga con Mercado Pago.');
+  }
+
+  const moneda = beca || d.proveedor === 'mercadopago' || (d.proveedor === 'simulado' && !curso.precio_usd_centavos) ? 'ARS' : 'USD';
+  const monto: number = beca ? beca.monto_ars_centavos : moneda === 'ARS' ? curso.precio_vigente_ars : curso.precio_usd_centavos;
   if (!monto) throw new ErrorHttp(400, 'Este curso no se puede pagar por ese medio.');
   if (d.proveedor === 'simulado' && !config.pagosSimulados) throw new ErrorHttp(404, 'No existe.');
 
   const pago = await q1(
-    `insert into pagos (usuario_id, curso_id, proveedor, moneda, monto_centavos) values ($1, $2, $3, $4, $5) returning id`,
-    [c.usuario.id, curso.id, d.proveedor, moneda, monto],
+    `insert into pagos (usuario_id, curso_id, proveedor, moneda, monto_centavos, codigo_beca) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [c.usuario.id, curso.id, d.proveedor, moneda, monto, beca?.codigo ?? null],
   );
   const vuelta = `${config.appUrl}/pago/resultado?proveedor=${d.proveedor}&pago=${pago.id}`;
   let url: string;
@@ -182,7 +207,7 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
     const pref = await mp('/checkout/preferences', {
       method: 'POST',
       body: JSON.stringify({
-        items: [{ id: curso.slug, title: curso.titulo, quantity: 1, unit_price: monto / 100, currency_id: 'ARS' }],
+        items: [{ id: curso.slug, title: beca ? `${curso.titulo} (beca ${beca.porcentaje} %)` : curso.titulo, quantity: 1, unit_price: monto / 100, currency_id: 'ARS' }],
         payer: { email: c.usuario.email, name: c.usuario.nombre, surname: c.usuario.apellido },
         external_reference: pago.id,
         back_urls: { success: vuelta, pending: vuelta, failure: vuelta },
@@ -203,6 +228,21 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   await q('update pagos set ref_externa = $2 where id = $1', [pago.id, ref]);
   return { url };
 });
+
+/** Valida el código y lo deja atado a esta cuenta (la primera que lo usa). */
+async function reservarBeca(codigo: string, cursoId: string, usuarioId: string) {
+  const b = await q1(
+    `update codigos_beca set usuario_id = coalesce(usuario_id, $3)
+      where codigo = $1 and curso_id = $2 and (usuario_id is null or usuario_id = $3)
+      returning codigo, porcentaje, monto_ars_centavos, usado_at, vence_at`,
+    [codigo, cursoId, usuarioId],
+  );
+  if (!b) throw new ErrorHttp(400, 'Ese código de beca no es válido para este curso o ya lo usó otra cuenta.');
+  if (b.vence_at && new Date(b.vence_at) <= new Date()) throw new ErrorHttp(400, 'Ese código de beca ya venció.');
+  const pagado = await q1(`select 1 from pagos where codigo_beca = $1 and estado = 'aprobado'`, [codigo]);
+  if (b.usado_at || pagado) throw new ErrorHttp(409, 'Ese código de beca ya se usó.');
+  return b as { codigo: string; porcentaje: number; monto_ars_centavos: number };
+}
 
 /** «2026-12-16T00:00:00.000-03:00»: el formato que pide Mercado Pago para los vencimientos. */
 function horaArgentina(d: Date): string {
