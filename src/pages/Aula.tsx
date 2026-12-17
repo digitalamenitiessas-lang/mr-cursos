@@ -343,7 +343,7 @@ export default function Aula() {
         certificado: d.certificado ?? previo.certificado,
         curso: { ...previo.curso, modulos: previo.curso.modulos.map((m) => ({ ...m, clases: m.clases.map((c) => (c.id === clase.id ? { ...c, completada } : c)) })) },
       });
-      if (d.certificado) toast.success('¡Completaste el curso! Tu certificado ya está disponible.');
+      if (d.certificado) toast.success('¡Completaste el curso! Tu certificado ya está disponible. ¿Nos contás qué te pareció? Está abajo, en «Tu opinión».');
     } catch (e) {
       toast.error(mensajeDe(e));
     } finally {
@@ -537,7 +537,8 @@ export default function Aula() {
           )}
         </div>
 
-        {(certificado || vistas >= Math.max(1, Math.ceil(clases.length / 2))) && <Opinar slug={slug} />}
+        {/* Se pide desde la primera clase vista o asistida (17/12/2026, Marco: «que sea intenso en que nos dejen su opinión»). */}
+        {(certificado || vistas >= 1 || datos.asistencias.length > 0) && <Opinar slug={slug} />}
 
         {curso.modalidad === 'grabado' && <Buscar slug={slug} />}
         </>}

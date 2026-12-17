@@ -36,7 +36,7 @@ export async function emitirSiCorresponde(usuarioId: string, cursoId: string): P
   if (ya) return ya.codigo;
 
   const d = await q1(
-    `select c.titulo, c.docente, c.horas, c.requiere_examen, u.nombre, u.apellido, u.email,
+    `select c.titulo, c.slug, c.docente, c.horas, c.requiere_examen, u.nombre, u.apellido, u.email,
             -- Grabado: todas las clases vistas. En vivo: todos los encuentros, por asistencia o viendo la grabación.
             case when c.modalidad = 'en_vivo' then (select count(*)::int from modulos m where m.curso_id = c.id)
                  else (select count(*)::int from clases where curso_id = c.id) end as total,
@@ -67,7 +67,7 @@ export async function emitirSiCorresponde(usuarioId: string, cursoId: string): P
       [codigo, usuarioId, cursoId, nombreAlumno, d.titulo, d.docente, d.horas, cert.nota, cert.emitido_at, texto, huellaDe(texto)],
     );
     if (fila) {
-      correoCertificado(d.email, d.nombre, d.titulo, codigo).catch(() => {});
+      correoCertificado(d.email, d.nombre, d.titulo, codigo, d.slug).catch(() => {});
       if (config.selloBitcoin) void pedirSello(fila.id, huellaDe(texto));
       return codigo;
     }

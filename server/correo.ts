@@ -185,14 +185,15 @@ export function correoEnlaceVivo(para: string, nombre: string, tituloCurso: stri
   });
 }
 
-export function correoCertificado(para: string, nombre: string, tituloCurso: string, codigo: string) {
+export function correoCertificado(para: string, nombre: string, tituloCurso: string, codigo: string, slug: string) {
   const enlace = `${config.appUrl}/verificar/${codigo}`;
   return enviar({
     para,
     enlace,
     asunto: `Tu certificado de «${tituloCurso}»`,
     html: plantilla(`Felicitaciones, ${nombre}`, `Completaste <strong>${escapar(tituloCurso)}</strong>. Tu certificado ya está disponible en la plataforma y cualquiera puede comprobar su validez con el código <strong>${codigo}</strong> o el QR.`
-      + (config.selloBitcoin ? '<br><br>Además, en las próximas horas queda registrado en la blockchain de Bitcoin: una constancia pública, que nadie puede borrar ni alterar, de que tu certificado existe con estos datos desde hoy.' : ''),
+      + (config.selloBitcoin ? '<br><br>Además, en las próximas horas queda registrado en la blockchain de Bitcoin: una constancia pública, que nadie puede borrar ni alterar, de que tu certificado existe con estos datos desde hoy.' : '')
+      + `<br><br>¿Nos contás qué te pareció el curso? Son cinco estrellas y, si querés, dos líneas: <a href="${config.appUrl}/aprender/${encodeURIComponent(slug)}#opinar">dejar mi opinión</a>.`,
       { etiqueta: 'Ver mi certificado', enlace }),
   });
 }
