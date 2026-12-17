@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Award, CalendarPlus, CheckCircle2, ChevronRight, ClipboardCheck, Download, Gauge, ListChecks, Lock, MessageSquareText, Paperclip, PlayCircle, QrCode, Radio, Video } from 'lucide-react';
+import { ArrowRight, Award, CalendarPlus, CheckCircle2, ChevronRight, ClipboardCheck, Download, Gauge, ListChecks, Lock, MessageSquareText, Paperclip, PlayCircle, QrCode, Radio, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { Texto } from '@/components/ui';
@@ -11,6 +11,7 @@ import { Aro } from '@/components/efectos';
 import { cn } from '@/lib/util';
 import { tamano } from '@/lib/subidas';
 import { ElegirIA, ListaPasos, PasoAhora, type Paso } from '@/components/pasos';
+import { CajaHerramientas, ContextoCurso } from '@/components/caja';
 
 export interface ClaseVivo {
   id: string; titulo: string; video_id: string | null; youtube_id: string | null; completada: boolean; vista_previa: boolean;
@@ -19,8 +20,9 @@ export interface ClaseVivo {
 export interface EncuentroVivo {
   id: string; titulo: string; inicio: string | null; fin: string | null; temas: string; bloqueado: boolean; disponible_desde: string | null; clases: ClaseVivo[];
 }
+export interface Escalon { titulo: string; detalle: string; paso_id: string | null; encuentro: number | null }
 export interface DatosVivo {
-  curso: { slug: string; titulo: string; fechas_texto: string; enlace_vivo: string | null; requiere_examen: boolean; nota_minima: number; modulos: EncuentroVivo[] };
+  curso: { slug: string; titulo: string; fechas_texto: string; enlace_vivo: string | null; requiere_examen: boolean; nota_minima: number; escalera?: Escalon[]; modulos: EncuentroVivo[] };
   certificado: string | null;
   examen: { mejor_nota: number | null } | null;
   asistencias: string[];
@@ -389,6 +391,68 @@ export function AvanceVivo({ datos }: { datos: DatosVivo }) {
   );
 }
 
+/**
+ * La escalera del curso («Del chat al agente»): cada escalón es un paso que el alumno hace y se marca solo con su «Lo hice».
+ * Los escalones de encuentros que vienen quedan a la vista pero cerrados, para que se vea hacia dónde va el curso.
+ */
+function Escalera({ escalera, hechos, pasos }: { escalera: Escalon[]; hechos: Set<string>; pasos: Paso[] }) {
+  const existe = new Set(pasos.map((p) => p.id));
+  const estado = (e: Escalon) => (e.paso_id && hechos.has(e.paso_id) ? 'hecho' : e.paso_id && existe.has(e.paso_id) ? 'abierto' : 'cerrado');
+  const subidos = escalera.filter((e) => estado(e) === 'hecho').length;
+  const siguiente = escalera.findIndex((e) => estado(e) === 'abierto');
+  const ir = (e: Escalon) => {
+    if (!e.paso_id) return;
+    const li = document.getElementById(`paso-${e.paso_id}`);
+    li?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const d = li?.querySelector('details');
+    if (d) d.open = true;
+  };
+  return (
+    <section className="cristal animate-fade-in-up overflow-hidden rounded-3xl">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-widest text-accent">Tu recorrido</p>
+          <h2 className="text-xl font-black leading-tight">Del chat al agente</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Cada escalón le da a la IA un poco más de trabajo propio: primero responde mejor, después lee tus documentos, investiga, sigue tus reglas y construye herramientas. Arriba de todo, actúa sola: eso es un agente.
+          </p>
+        </div>
+        <p className="text-sm font-black">Subiste {subidos} de {escalera.length}</p>
+      </div>
+      {/* Se dibuja de abajo hacia arriba: el primer escalón abajo a la izquierda y el agente arriba, como meta. */}
+      <ol className="mt-5 flex flex-col-reverse gap-1.5 px-5 pb-5 sm:px-6">
+        {escalera.map((e, i) => {
+          const s = estado(e);
+          const esSiguiente = i === siguiente;
+          return (
+            <li key={i} className="sm:ml-[calc(var(--i)*(100%-26rem)/var(--n))]" style={{ ['--i' as string]: i, ['--n' as string]: Math.max(1, escalera.length - 1) }}>
+              <button type="button" disabled={s === 'cerrado'} onClick={() => ir(e)}
+                className={cn('flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all sm:max-w-[26rem]',
+                  s === 'hecho' && 'border-emerald-400/40 bg-emerald-500/10 hover:border-emerald-400/70',
+                  s === 'abierto' && !esSiguiente && 'border-white/10 bg-card hover:border-accent/50',
+                  esSiguiente && 'border-accent bg-accent/10 ring-2 ring-accent/40',
+                  s === 'cerrado' && 'cursor-default border-dashed border-white/15 bg-white/[0.02]')}>
+                <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-black',
+                  s === 'hecho' ? 'bg-emerald-500 text-white' : esSiguiente ? 'bg-accent text-white' : s === 'cerrado' ? 'bg-white/5 text-muted-foreground' : 'bg-foreground/10')}>
+                  {s === 'hecho' ? <CheckCircle2 className="h-4 w-4" /> : s === 'cerrado' ? <Lock className="h-3.5 w-3.5" /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn('block text-sm font-black leading-tight', s === 'cerrado' && 'text-foreground/70')}>{e.titulo}</span>
+                  <span className="block text-xs leading-snug text-muted-foreground">{e.detalle}</span>
+                </span>
+                <span className={cn('inline-flex shrink-0 items-center gap-1 text-[10px] font-black uppercase tracking-wider',
+                  s === 'hecho' ? 'text-emerald-400' : esSiguiente ? 'text-accent' : 'text-muted-foreground')}>
+                  {s === 'hecho' ? 'Hecho' : esSiguiente ? <>Siguiente <ArrowRight className="h-3 w-3" /></> : s === 'cerrado' ? (e.encuentro ? `Encuentro ${e.encuentro}` : 'Próximamente') : 'Pendiente'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabecera: ReactNode; opinar: ReactNode }) {
   const { curso } = datos;
   const hechos = curso.modulos.filter((m) => cumplido(m, datos.asistencias)).length;
@@ -397,6 +461,7 @@ export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabece
   const pasos = usePasos(curso.slug, enClase);
   const actual = Object.values(pasos.actuales)[0] ?? null;
   return (
+    <ContextoCurso.Provider value={curso.slug}>
     <div className="container grid gap-8 py-8 lg:grid-cols-[1fr_23rem]">
       <div className="min-w-0 space-y-5">
         <p className="text-sm font-semibold text-muted-foreground"><Link to="/mis-cursos" className="transition-colors hover:text-foreground">Mis cursos</Link> <ChevronRight className="inline h-3.5 w-3.5" /> {curso.titulo}</p>
@@ -406,7 +471,9 @@ export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabece
           <PasoAhora pasos={pasos.pasos.filter((p) => pasos.actuales[p.modulo_id] === actual)} actual={actual} hechos={pasos.hechos} alMarcar={pasos.marcar} className="mt-5 animate-fade-in-up" />
           {cabecera}
         </div>
+        {!!curso.escalera?.length && <Escalera escalera={curso.escalera} hechos={pasos.hechos} pasos={pasos.pasos} />}
         {curso.modulos.map((m, i) => <Encuentro key={m.id} e={m} n={i + 1} datos={datos} pasos={pasos} />)}
+        <CajaHerramientas slug={curso.slug} curso={curso.titulo} />
         <MisAportes slug={curso.slug} />
       </div>
       <aside className="space-y-4">
@@ -424,5 +491,6 @@ export function AulaVivo({ datos, cabecera, opinar }: { datos: DatosVivo; cabece
         {(datos.certificado || hechos >= 1) && opinar}
       </aside>
     </div>
+    </ContextoCurso.Provider>
   );
 }

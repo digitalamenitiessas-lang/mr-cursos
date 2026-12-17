@@ -105,7 +105,7 @@ ruta('POST', '/api/vivo/consignas/:id/responder', { acceso: 'usuario', limite: {
 // Paso a paso: lo que se hace en cada encuentro, con botones a cada IA y el pedido para copiar
 // ---------------------------------------------------------------------------
 
-const CAMPOS_PASO = 'p.id, p.modulo_id, p.orden, p.titulo, p.texto, p.pedido, p.enlaces, p.guia_url';
+const CAMPOS_PASO = 'p.id, p.modulo_id, p.orden, p.titulo, p.texto, p.pedido, p.enlaces, p.guia_url, p.control';
 
 function pasosDe(moduloId: string) {
   return q(`select ${CAMPOS_PASO} from pasos p where p.modulo_id = $1 order by p.orden, p.created_at`, [moduloId]);
@@ -268,16 +268,17 @@ const esquemaPaso = z.object({
     url: z.string().trim().max(500).refine(https, 'Los enlaces tienen que empezar con https://'),
   })).max(8).default([]),
   guia_url: z.string().trim().max(500).refine((u) => u === '' || https(u), 'La guía tiene que empezar con https://').default(''),
+  control: z.string().trim().max(3000).default(''),
 });
 
 ruta('POST', '/api/admin/modulos/:id/pasos', admin, async (c: CtxUsuario) => {
   const d = esquemaPaso.parse(c.body);
   const m = await moduloAdmin(c.params.id);
   const nuevo = await q1(
-    `insert into pasos (modulo_id, curso_id, orden, titulo, texto, pedido, enlaces, guia_url)
-     values ($1, $2, (select coalesce(max(orden), -1) + 1 from pasos where modulo_id = $1), $3, $4, $5, $6, nullif($7, ''))
+    `insert into pasos (modulo_id, curso_id, orden, titulo, texto, pedido, enlaces, guia_url, control)
+     values ($1, $2, (select coalesce(max(orden), -1) + 1 from pasos where modulo_id = $1), $3, $4, $5, $6, nullif($7, ''), $8)
      returning id`,
-    [m.id, m.curso_id, d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url],
+    [m.id, m.curso_id, d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url, d.control],
   );
   return { id: nuevo.id };
 });
@@ -285,9 +286,9 @@ ruta('POST', '/api/admin/modulos/:id/pasos', admin, async (c: CtxUsuario) => {
 ruta('PATCH', '/api/admin/pasos/:id', admin, async (c: CtxUsuario) => {
   const d = esquemaPaso.parse(c.body);
   const p = await q1(
-    `update pasos set titulo = $2, texto = $3, pedido = $4, enlaces = $5, guia_url = nullif($6, ''), updated_at = now()
+    `update pasos set titulo = $2, texto = $3, pedido = $4, enlaces = $5, guia_url = nullif($6, ''), control = $7, updated_at = now()
       where id = $1 returning id`,
-    [id(c.params.id), d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url],
+    [id(c.params.id), d.titulo, d.texto, d.pedido, JSON.stringify(d.enlaces), d.guia_url, d.control],
   );
   if (!p) throw new ErrorHttp(404, 'Ese paso no existe.');
 });

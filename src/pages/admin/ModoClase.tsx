@@ -34,6 +34,7 @@ function EditorPaso({ moduloId, paso, alTerminar }: { moduloId: string; paso: Pa
   const [texto, setTexto] = useState(paso?.texto ?? '');
   const [pedido, setPedido] = useState(paso?.pedido ?? '');
   const [guia, setGuia] = useState(paso?.guia_url ?? '');
+  const [control, setControl] = useState(paso?.control ?? '');
   const [urls, setUrls] = useState<Record<string, string>>(Object.fromEntries(IAS_FIJAS.map((ia) => [ia, urlDe(ia)])));
   const [ocupado, setOcupado] = useState(false);
 
@@ -45,7 +46,7 @@ function EditorPaso({ moduloId, paso, alTerminar }: { moduloId: string; paso: Pa
     ];
     setOcupado(true);
     try {
-      const body = { titulo, texto, pedido, enlaces, guia_url: guia.trim() };
+      const body = { titulo, texto, pedido, enlaces, guia_url: guia.trim(), control };
       if (paso) await api(`/admin/pasos/${paso.id}`, { metodo: 'PATCH', body });
       else await api(`/admin/modulos/${moduloId}/pasos`, { body });
       toast.success(paso ? 'Paso guardado.' : 'Paso agregado.');
@@ -67,6 +68,7 @@ function EditorPaso({ moduloId, paso, alTerminar }: { moduloId: string; paso: Pa
         ))}
       </div>
       <textarea className="campo min-h-20 font-mono text-xs" placeholder="Pedido para copiar (opcional)" value={pedido} maxLength={4000} onChange={(e) => setPedido(e.target.value)} />
+      <textarea className="campo min-h-20 text-sm" placeholder="Controlá tu respuesta: un control por línea, para que el alumno revise lo que le dio la IA (opcional)" value={control} maxLength={3000} onChange={(e) => setControl(e.target.value)} />
       <input className="campo" placeholder="Guía del estudio (https://www.marcorossi.com.ar/guias/…)" value={guia} maxLength={500} onChange={(e) => setGuia(e.target.value)} />
       <div className="flex gap-2">
         <button className="btn-primario flex-1" disabled={ocupado || titulo.trim().length < 3}>{ocupado && <Loader2 className="h-4 w-4 animate-spin" />} {paso ? 'Guardar' : 'Agregar paso'}</button>

@@ -159,6 +159,7 @@ ruta('GET', '/api/aprender/:slug', { acceso: 'usuario' }, async (c: CtxUsuario) 
       id: curso.id, slug: curso.slug, titulo: curso.titulo, docente: curso.docente,
       modalidad: curso.modalidad, fechas_texto: curso.fechas_texto, enlace_vivo: curso.enlace_vivo,
       requiere_examen: curso.requiere_examen, nota_minima: curso.nota_minima,
+      escalera: curso.escalera ?? [],
       modulos: modulos.map((m) => {
         // Un módulo con fecha de habilitación futura se muestra, pero sin contenido (salvo para administración).
         const bloqueado = !!m.disponible_desde && new Date(m.disponible_desde) > new Date() && c.usuario.rol !== 'admin';

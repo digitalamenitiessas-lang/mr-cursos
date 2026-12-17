@@ -32,6 +32,8 @@ Caddy + systemd en la VPS. Mismo esquema que `webabogado-produccion` (marcorossi
 - **IA**: toda llamada a OpenRouter va por `pedirIA()` en `ia.ts` (tope de entrada y registro en `ia_uso`). Lo que
   genera la IA para el panel es una propuesta: no se guarda sin que alguien lo revise.
 - **Certificados**: `nombre_alumno` y `titulo_curso` son una foto del momento de emisión; no actualizarlos.
+- **Caja de herramientas** (`herramientas`): es de cada alumno; toda consulta filtra por `usuario_id`. Las revisiones
+  del tutor (`revisar_pedido`) cuentan para el mismo tope diario que el tutor.
 - **Secretos**: `.env.local` en desarrollo, `/etc/mr-cursos/app.env` en la VPS. Nunca en el repo ni en el bundle del navegador.
 
 ## Antes de dar algo por terminado

@@ -3,9 +3,10 @@
 // (queda guardada en el navegador) y esa aparece primero. Lo usan el aula, la página del QR y el modo clase.
 
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BookOpen, Wand2, Check, CheckCircle2, ChevronDown, Copy, ExternalLink, Loader2 } from 'lucide-react';
+import { BookOpen, Wand2, Check, CheckCircle2, ChevronDown, ClipboardCheck, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/util';
+import { BotonGuardarEnCaja } from '@/components/caja';
 
 // El armador se carga recién cuando alguien lo abre.
 const ArmadorCotio = lazy(() => import('@/components/cotio').then((m) => ({ default: m.ArmadorCotio })));
@@ -15,6 +16,8 @@ export type IAEnlace = 'claude' | 'chatgpt' | 'gemini' | 'otro';
 export interface EnlacePaso { ia: IAEnlace; texto: string; url: string }
 export interface Paso {
   id: string; modulo_id: string; orden: number; titulo: string; texto: string; pedido: string; enlaces: EnlacePaso[]; guia_url: string | null;
+  /** «Controlá tu respuesta»: un control por línea, para revisar solo después de hacer el paso. */
+  control?: string;
   /** Solo en Modo clase: cuántos marcaron «Lo hice». */
   hechos?: number;
 }
@@ -158,6 +161,44 @@ function LoHice({ hecho, alMarcar }: MarcarPaso) {
   );
 }
 
+/** Después de hacer el paso: una lista para controlar la respuesta de la IA por su cuenta (se recuerda en el navegador). */
+function ControlRespuesta({ pasoId, control }: { pasoId: string; control: string }) {
+  const lineas = control.split('\n').map((l) => l.replace(/^[-•·*]\s*/, '').trim()).filter(Boolean);
+  const clave = `mr-cursos:control:${pasoId}`;
+  const [marcados, setMarcados] = useState<number[]>(() => {
+    try { return JSON.parse(localStorage.getItem(clave) ?? '[]'); } catch { return []; }
+  });
+  const alternar = (i: number) => {
+    const nuevos = marcados.includes(i) ? marcados.filter((x) => x !== i) : [...marcados, i];
+    setMarcados(nuevos);
+    try { localStorage.setItem(clave, JSON.stringify(nuevos)); } catch { /* sin almacenamiento */ }
+  };
+  const hechos = lineas.filter((_, i) => marcados.includes(i)).length;
+  return (
+    <details className="group rounded-2xl border border-accent/30 bg-accent/5 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3">
+        <ClipboardCheck className="h-4 w-4 shrink-0 text-accent" />
+        <span className="min-w-0 flex-1 text-sm font-black">Controlá tu respuesta</span>
+        <span className="text-xs font-bold text-muted-foreground">{hechos} de {lineas.length}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-4 pb-4">
+        <p className="text-xs text-muted-foreground">Abrilo cuando tengas la respuesta de tu IA. Revisala punto por punto: lo que no pasa el control no va al cliente.</p>
+        <ul className="mt-2.5 space-y-2">
+          {lineas.map((l, i) => (
+            <li key={i}>
+              <label className="flex cursor-pointer gap-2.5 text-sm leading-snug">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#567f91]" checked={marcados.includes(i)} onChange={() => alternar(i)} />
+                <span className={cn(marcados.includes(i) && 'text-muted-foreground line-through decoration-foreground/30')}>{l}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
 export function CuerpoPaso({ paso, marcar }: { paso: Paso; marcar?: MarcarPaso }) {
   const [miIA] = useMiIA();
   const propio = miIA === 'todas' ? undefined : paso.enlaces.find((e) => e.ia === miIA);
@@ -171,7 +212,10 @@ export function CuerpoPaso({ paso, marcar }: { paso: Paso; marcar?: MarcarPaso }
         <div className="rounded-2xl bg-[#01101E] p-4 text-white">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[11px] font-black uppercase tracking-widest text-white/60">Pedido para tu IA</p>
-            <CopiarPedido texto={paso.pedido} />
+            <div className="flex flex-wrap gap-1.5">
+              <BotonGuardarEnCaja oscuro tipo={/instrucciones|proyecto/i.test(paso.titulo) ? 'instrucciones' : 'pedido'} titulo={paso.titulo} contenido={paso.pedido} />
+              <CopiarPedido texto={paso.pedido} />
+            </div>
           </div>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/90">{paso.pedido}</p>
         </div>
@@ -189,6 +233,7 @@ export function CuerpoPaso({ paso, marcar }: { paso: Paso; marcar?: MarcarPaso }
           )}
         </div>
       )}
+      {paso.control?.trim() && <ControlRespuesta pasoId={paso.id} control={paso.control} />}
       {(paso.guia_url || marcar) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-3">
           {paso.guia_url
@@ -212,7 +257,7 @@ export function ListaPasos({ pasos, actual, abrirActual = true, hechos, alMarcar
       {pasos.map((p, i) => {
         const hecho = hechos?.has(p.id) ?? false;
         return (
-          <li key={p.id}>
+          <li key={p.id} id={`paso-${p.id}`} className="scroll-mt-24">
             <details open={abrirActual && p.id === actual} className={cn('group rounded-2xl border bg-card transition-colors [&_summary::-webkit-details-marker]:hidden',
               p.id === actual ? 'border-accent ring-2 ring-accent/40' : 'border-foreground/10')}>
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">

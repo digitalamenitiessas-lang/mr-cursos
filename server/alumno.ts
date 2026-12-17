@@ -103,6 +103,57 @@ ruta('DELETE', '/api/apuntes/:id', { acceso: 'usuario' }, async (c: CtxUsuario) 
 });
 
 // ---------------------------------------------------------------------------
+// Mi caja de herramientas: lo que el alumno construyó y quiere conservar (pedidos, instrucciones, skills)
+// ---------------------------------------------------------------------------
+
+const TIPOS_HERRAMIENTA = ['pedido', 'instrucciones', 'skill', 'herramienta', 'otro'] as const;
+
+ruta('GET', '/api/aprender/:slug/herramientas', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  const curso = await cursoParaCursar(c, c.params.slug);
+  return {
+    herramientas: await q(
+      'select id, tipo, titulo, contenido, created_at, updated_at from herramientas where usuario_id = $1 and curso_id = $2 order by created_at desc',
+      [c.usuario.id, curso.id],
+    ),
+  };
+});
+
+const esquemaHerramienta = z.object({
+  tipo: z.enum(TIPOS_HERRAMIENTA).default('pedido'),
+  titulo: z.string().trim().min(2, 'Ponele un nombre.').max(140),
+  contenido: z.string().trim().min(1, 'No hay nada para guardar.').max(20_000),
+});
+
+ruta('POST', '/api/aprender/:slug/herramientas', { acceso: 'usuario', limite: { max: 120, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  const d = esquemaHerramienta.parse(c.body);
+  const curso = await cursoParaCursar(c, c.params.slug);
+  const total = await q1('select count(*)::int as n from herramientas where usuario_id = $1', [c.usuario.id]);
+  if (total.n >= 300) throw new ErrorHttp(429, 'Tu caja está llena. Borrá algo para sumar otra herramienta.');
+  return {
+    herramienta: await q1(
+      `insert into herramientas (usuario_id, curso_id, tipo, titulo, contenido) values ($1, $2, $3, $4, $5)
+       returning id, tipo, titulo, contenido, created_at, updated_at`,
+      [c.usuario.id, curso.id, d.tipo, d.titulo, d.contenido],
+    ),
+  };
+});
+
+ruta('PATCH', '/api/herramientas/:id', { acceso: 'usuario', limite: { max: 300, ventanaSeg: 3600 } }, async (c: CtxUsuario) => {
+  const d = esquemaHerramienta.parse(c.body);
+  const h = await q1(
+    `update herramientas set tipo = $3, titulo = $4, contenido = $5, updated_at = now() where id = $1 and usuario_id = $2
+     returning id, tipo, titulo, contenido, created_at, updated_at`,
+    [id(c.params.id), c.usuario.id, d.tipo, d.titulo, d.contenido],
+  );
+  if (!h) throw new ErrorHttp(404, 'Esa herramienta no existe.');
+  return { herramienta: h };
+});
+
+ruta('DELETE', '/api/herramientas/:id', { acceso: 'usuario' }, async (c: CtxUsuario) => {
+  await q('delete from herramientas where id = $1 and usuario_id = $2', [id(c.params.id), c.usuario.id]);
+});
+
+// ---------------------------------------------------------------------------
 // Buscar dentro del curso: títulos, resúmenes, material y lo que se dice en cada video
 // ---------------------------------------------------------------------------
 

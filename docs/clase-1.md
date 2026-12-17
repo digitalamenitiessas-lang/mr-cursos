@@ -64,3 +64,19 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   internet; texto sin editar (los .md originales en `respaldos/`). Las citas de artículos no están controladas.
 - Adhesión de Tucumán a la Ley 22.172: Ley provincial 5191 (listados del Colegio de Escribanos y del Poder Judicial de
   Santiago del Estero). Liquidaciones de referencia recalculadas por separado con fracciones exactas: coinciden al centavo.
+
+## Campus para el alumno (17/12/2026)
+
+- **Escalera «Del chat al agente»** (`cursos.escalera`, migración 026): siete escalones arriba del aula en vivo. Los seis
+  primeros apuntan a los pasos del Encuentro 1 y se marcan solos con «Lo hice»; el séptimo, «Dejarla actuar», queda
+  cerrado con la leyenda «Encuentro 2». Se carga con `docs/materiales/clase-1/campus/escalera-controles-consigna09.sql`
+  (todavía no tiene editor en el panel).
+- **Controlá tu respuesta** (`pasos.control`, una línea por control): preguntas para revisar lo que dio la IA, sin las
+  respuestas del guion, para no adelantar las votaciones. Se editan en Modo clase, en el formulario del paso.
+- **Mi caja de herramientas** (tabla `herramientas`): cada alumno guarda pedidos, instrucciones y skills desde los pasos
+  y el armador COTIO, o a mano; se copian, editan y descargan en un .md. Son las piezas del agente de la Clase 2.
+- **Revisá mi pedido** (`POST /api/aprender/:slug/revisar-pedido`): el tutor marca cada parte del COTIO como bien,
+  floja o falta, con un comentario. Usa el tope diario del tutor (`IA_TUTOR_MAX_DIA`) y queda en `ia_uso` como
+  `revisar_pedido`.
+- **Consigna 09** (cerrada, para abrir al final): «¿Qué tarea repetís todas las semanas y te gustaría que la haga un
+  agente?». Con las respuestas se elige el caso del agente de la Clase 2.

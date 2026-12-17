@@ -8,6 +8,7 @@ import { api, ErrorApi, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
 import { cn } from '@/lib/util';
 import { ListaPasos, PasoAhora, type Paso } from '@/components/pasos';
+import { ContextoCurso } from '@/components/caja';
 
 interface Consigna { id: string; tipo: 'texto' | 'opcion'; enunciado: string; opciones: string[]; mi_texto: string | null; mi_opcion: number | null }
 interface Estado {
@@ -114,6 +115,7 @@ export default function Vivo() {
   if (!estado) return <Cargando />;
 
   return (
+    <ContextoCurso.Provider value={estado.curso.slug}>
     <div className="container max-w-lg py-8 md:py-12">
       <p className="text-xs font-black uppercase tracking-widest text-accent">{estado.curso.titulo}</p>
       <h1 className="mt-1 text-2xl font-black leading-tight">{estado.encuentro.titulo}</h1>
@@ -148,5 +150,6 @@ export default function Vivo() {
 
       <Link to={`/aprender/${estado.curso.slug}`} className="btn-secundario mt-6 w-full">Ir al aula del curso</Link>
     </div>
+    </ContextoCurso.Provider>
   );
 }
