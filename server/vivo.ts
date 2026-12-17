@@ -189,7 +189,13 @@ ruta('GET', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {
        from consignas co where co.modulo_id = $1 order by co.created_at desc`,
     [m.id],
   );
-  return { encuentro: m, alumnos, consignas, pasos: await pasosConAvance(m.id) };
+  // Recursos del encuentro (adjuntos de sus clases): la «M» de la proyección los muestra en pantalla.
+  const recursos = await q(
+    `select a.id, a.nombre, a.mime from archivos a join clases cl on cl.id = a.clase_id
+      where cl.modulo_id = $1 and a.tipo = 'adjunto' and a.estado = 'listo' order by cl.orden, a.created_at`,
+    [m.id],
+  );
+  return { encuentro: m, alumnos, consignas, pasos: await pasosConAvance(m.id), recursos };
 });
 
 ruta('POST', '/api/admin/modulos/:id/vivo', admin, async (c: CtxUsuario) => {

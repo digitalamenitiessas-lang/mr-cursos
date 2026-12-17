@@ -1,10 +1,10 @@
 // Modo clase de un encuentro en vivo: QR para dar el presente, consignas para responder desde el celular
 // y las respuestas llegando en el momento. Se deja abierto durante el Zoom.
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Expand, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Presentation, Radio, Trash2, Users, X } from 'lucide-react';
+import { Volume2, FileText, Flashlight, Highlighter, Eraser, BarChart3, Sparkles, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Expand, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Presentation, Radio, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
@@ -20,7 +20,9 @@ interface Datos {
   alumnos: Alumno[];
   consignas: Consigna[];
   pasos: Paso[];
+  recursos: Recurso[];
 }
+interface Recurso { id: string; nombre: string; mime: string }
 
 const IAS_FIJAS: Exclude<IAEnlace, 'otro'>[] = ['claude', 'chatgpt', 'gemini'];
 
@@ -164,22 +166,49 @@ function PanelPasos({ moduloId, pasos, actual, presentes, proyectando, mostrar, 
 }
 
 /** El paso a pantalla completa, para compartir en Zoom: título grande, qué hacer, el pedido y cómo entrar. */
-function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, alMover, alCerrar }: {
+function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, recursos, consignas, alMover, alCerrar }: {
   pasos: Paso[]; actual: string | null; presentes: number; codigo: string | null; enlace: string; qr: string;
+  recursos: Recurso[]; consignas: Consigna[];
   alMover: (delta: 1 | -1) => void; alCerrar: () => void;
 }) {
   const i = pasos.findIndex((p) => p.id === actual);
   const p = i >= 0 ? pasos[i] : null;
+  // La «M»: panel de recursos (audios, PDF, respuestas en vivo) y herramientas para resaltar (foco y resaltador).
+  const [panel, setPanel] = useState(false);
+  const [herramienta, setHerramienta] = useState<'foco' | 'resaltador' | null>(null);
+  const [respuestas, setRespuestas] = useState(false);
+  const [borrar, setBorrar] = useState(0);
+  const estado = useRef({ panel, herramienta, respuestas });
+  estado.current = { panel, herramienta, respuestas };
   useEffect(() => {
-    const cerrar = (ev: KeyboardEvent) => { if (ev.key === 'Escape') alCerrar(); };
-    window.addEventListener('keydown', cerrar);
-    return () => window.removeEventListener('keydown', cerrar);
+    const alTeclear = (ev: KeyboardEvent) => {
+      const t = ev.target as HTMLElement | null;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey || (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)))) return;
+      const tecla = ev.key.toLowerCase();
+      const { panel: abierto, herramienta: activa, respuestas: viendo } = estado.current;
+      if (tecla === 'escape') {
+        // Esc deshace de a una cosa: herramienta, respuestas, panel y recién después cierra la proyección.
+        if (activa) setHerramienta(null);
+        else if (viendo) setRespuestas(false);
+        else if (abierto) setPanel(false);
+        else alCerrar();
+      } else if (tecla === 'm') setPanel((v) => !v);
+      else if (tecla === 'f') setHerramienta((h) => (h === 'foco' ? null : 'foco'));
+      else if (tecla === 'r') setHerramienta((h) => (h === 'resaltador' ? null : 'resaltador'));
+      else if (tecla === 'c') setBorrar((n) => n + 1);
+      else if (tecla === 'v') setRespuestas((v) => !v);
+      else return;
+      ev.preventDefault();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
   }, [alCerrar]);
+  const consigna = consignas.find((c) => c.abierta) ?? consignas[0] ?? null;
 
   // En un portal: dentro de la página quedaría debajo del menú flotante.
   return createPortal(
     <div className="fixed inset-0 z-[1000] flex flex-col bg-white text-[#01101E]">
-      <div className="flex items-center justify-between gap-4 border-b border-black/10 px-6 py-4 md:px-10">
+      <div className="relative z-0 flex items-center justify-between gap-4 border-b border-black/10 px-6 py-4 md:px-10">
         <p className="text-sm font-black uppercase tracking-widest text-[#4c93b5]">{p ? `Paso ${i + 1} de ${pasos.length}` : 'Paso a paso'}</p>
         <div className="flex items-center gap-2">
           {p && <span className="mr-2 flex items-center gap-1.5 text-sm font-bold text-black/50"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> {p.hechos ?? 0}{presentes ? ` de ${presentes}` : ''} {(p.hechos ?? 0) === 1 ? 'lo hizo' : 'lo hicieron'}</span>}
@@ -210,10 +239,171 @@ function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, alMover, alC
         <p className="text-sm font-semibold">
           {codigo ? <>Seguilo en el aula del curso o entrá a <span className="font-black">{enlace}</span> · código <span className="font-mono font-black tracking-widest">{codigo}</span></> : 'Seguilo en el aula del curso.'}
         </p>
-        <p className="ml-auto hidden text-xs text-black/40 md:block">← → para cambiar de paso · Esc para salir</p>
+        <p className="ml-auto hidden text-xs text-black/40 md:block">← → paso · M recursos · F foco · R resaltar · Esc salir</p>
       </div>
+      {respuestas && consigna && <RespuestasGrandes c={consigna} alCerrar={() => setRespuestas(false)} />}
+      {herramienta === 'resaltador' && <Resaltador borrar={borrar} />}
+      {herramienta === 'foco' && <Foco />}
+      {panel && (
+        <PanelM recursos={recursos} consigna={consigna} herramienta={herramienta} respuestas={respuestas}
+          alHerramienta={(h) => setHerramienta((actual) => (actual === h ? null : h))}
+          alRespuestas={() => setRespuestas((v) => !v)} alBorrar={() => setBorrar((n) => n + 1)} alCerrar={() => setPanel(false)} />
+      )}
     </div>,
     document.body,
+  );
+}
+
+const urlArchivo = (r: Recurso, ver = false) => `/api/archivos/${r.id}${ver ? '?ver=1' : ''}`;
+const sinExtension = (nombre: string) => nombre.replace(/\.[a-z0-9]{2,4}$/i, '');
+
+/** Panel de la «M»: lo que se puede mostrar en la proyección sin salir de ella. */
+function PanelM({ recursos, consigna, herramienta, respuestas, alHerramienta, alRespuestas, alBorrar, alCerrar }: {
+  recursos: Recurso[]; consigna: Consigna | null; herramienta: 'foco' | 'resaltador' | null; respuestas: boolean;
+  alHerramienta: (h: 'foco' | 'resaltador') => void; alRespuestas: () => void; alBorrar: () => void; alCerrar: () => void;
+}) {
+  const audios = recursos.filter((r) => r.mime.startsWith('audio/'));
+  const otros = recursos.filter((r) => !r.mime.startsWith('audio/'));
+  const boton = (activo: boolean) => cn('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition',
+    activo ? 'bg-[#66b0cc] text-[#01101E]' : 'bg-white/10 text-white hover:bg-white/20');
+  return (
+    <aside className="absolute bottom-24 right-6 top-20 z-30 flex w-[24rem] flex-col overflow-hidden rounded-3xl bg-[#01101E]/95 text-white shadow-2xl backdrop-blur animate-fade-in">
+      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <p className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#66b0cc]"><Sparkles className="h-4 w-4" /> Recursos</p>
+        <button className="rounded-lg p-1.5 hover:bg-white/10" onClick={alCerrar} aria-label="Cerrar recursos"><X className="h-5 w-5" /></button>
+      </div>
+      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="grid grid-cols-2 gap-2">
+          <button className={boton(herramienta === 'foco')} onClick={() => alHerramienta('foco')}><Flashlight className="h-4 w-4" /> Foco <kbd className="ml-auto text-xs opacity-60">F</kbd></button>
+          <button className={boton(herramienta === 'resaltador')} onClick={() => alHerramienta('resaltador')}><Highlighter className="h-4 w-4" /> Resaltar <kbd className="ml-auto text-xs opacity-60">R</kbd></button>
+          {herramienta === 'resaltador' && <button className={cn(boton(false), 'col-span-2')} onClick={alBorrar}><Eraser className="h-4 w-4" /> Borrar lo resaltado <kbd className="ml-auto text-xs opacity-60">C</kbd></button>}
+        </div>
+        {consigna && (
+          <button className={cn(boton(respuestas), 'w-full')} onClick={alRespuestas}>
+            <BarChart3 className="h-4 w-4 shrink-0" /> <span className="truncate">Respuestas: {consigna.enunciado}</span> <kbd className="ml-auto text-xs opacity-60">V</kbd>
+          </button>
+        )}
+        {audios.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-xs font-black uppercase tracking-widest text-white/50">Audios</p>
+            {audios.map((r) => (
+              <div key={r.id} className="rounded-2xl bg-white/5 p-3">
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Volume2 className="h-4 w-4 shrink-0 text-[#66b0cc]" /> {sinExtension(r.nombre)}</p>
+                <audio controls preload="none" src={urlArchivo(r)} className="h-9 w-full" />
+              </div>
+            ))}
+          </div>
+        )}
+        {otros.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-black uppercase tracking-widest text-white/50">Documentos</p>
+            {otros.map((r) => (
+              <a key={r.id} href={urlArchivo(r, true)} target="_blank" rel="noreferrer" className={cn(boton(false), 'w-full')}>
+                <FileText className="h-4 w-4 shrink-0 text-[#66b0cc]" /> <span className="truncate">{sinExtension(r.nombre)}</span>
+              </a>
+            ))}
+          </div>
+        )}
+        {recursos.length === 0 && !consigna && <p className="text-sm text-white/60">Este encuentro todavía no tiene recursos. Se cargan como material de sus clases.</p>}
+      </div>
+      <p className="border-t border-white/10 px-5 py-3 text-xs text-white/40">M abre y cierra · Esc deshace</p>
+    </aside>
+  );
+}
+
+/** Foco: oscurece la pantalla salvo un círculo que sigue al mouse. */
+function Foco() {
+  const [pos, setPos] = useState({ x: -999, y: -999 });
+  useEffect(() => {
+    const mover = (ev: PointerEvent) => setPos({ x: ev.clientX, y: ev.clientY });
+    window.addEventListener('pointermove', mover);
+    return () => window.removeEventListener('pointermove', mover);
+  }, []);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 transition-[background] duration-75"
+      style={{ background: `radial-gradient(circle 170px at ${pos.x}px ${pos.y}px, transparent 0, transparent 150px, rgba(1,16,30,.82) 172px)` }} />
+  );
+}
+
+/** Resaltador: se marca con el mouse en celeste translúcido, como un resaltador sobre papel. C borra. */
+function Resaltador({ borrar }: { borrar: number }) {
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const trazando = useRef(false);
+  useEffect(() => {
+    const c = lienzo.current;
+    if (!c) return;
+    const ajustar = () => { c.width = window.innerWidth * devicePixelRatio; c.height = window.innerHeight * devicePixelRatio; };
+    ajustar();
+    window.addEventListener('resize', ajustar);
+    return () => window.removeEventListener('resize', ajustar);
+  }, []);
+  useEffect(() => {
+    const c = lienzo.current;
+    c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+  }, [borrar]);
+  const punto = (ev: React.PointerEvent) => [ev.clientX * devicePixelRatio, ev.clientY * devicePixelRatio] as const;
+  return (
+    <canvas ref={lienzo} className="absolute inset-0 z-20 h-full w-full cursor-crosshair touch-none mix-blend-multiply"
+      onPointerDown={(ev) => {
+        const ctx = lienzo.current?.getContext('2d');
+        if (!ctx) return;
+        trazando.current = true;
+        (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
+        ctx.strokeStyle = 'rgba(102,176,204,0.45)';
+        ctx.lineWidth = 26 * devicePixelRatio;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(...punto(ev));
+      }}
+      onPointerMove={(ev) => {
+        if (!trazando.current) return;
+        const ctx = lienzo.current?.getContext('2d');
+        if (!ctx) return;
+        ctx.lineTo(...punto(ev));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(...punto(ev));
+      }}
+      onPointerUp={() => { trazando.current = false; }} />
+  );
+}
+
+/** Las respuestas de la consigna, en grande, encima del paso. */
+function RespuestasGrandes({ c, alCerrar }: { c: Consigna; alCerrar: () => void }) {
+  const total = c.respuestas.length;
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col bg-white px-6 py-10 md:px-16 animate-fade-in">
+      <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto">
+        <p className="text-sm font-black uppercase tracking-widest text-[#4c93b5]">{c.abierta ? 'En vivo' : 'Consigna cerrada'} · {total} {total === 1 ? 'respuesta' : 'respuestas'}</p>
+        <h2 className="mt-3 text-3xl font-black leading-tight md:text-5xl">{c.enunciado}</h2>
+        {c.tipo === 'opcion' ? (
+          <div className="mt-10 space-y-6">
+            {c.opciones.map((o, i) => {
+              const n = c.respuestas.filter((r) => r.opcion === i).length;
+              const pct = total ? Math.round((n / total) * 100) : 0;
+              return (
+                <div key={i}>
+                  <div className="flex justify-between gap-4 text-xl font-bold md:text-2xl"><span>{String.fromCharCode(65 + i)}. {o}</span><span className="text-black/50">{pct}%</span></div>
+                  <div className="mt-2 h-5 overflow-hidden rounded-full bg-[#c9d9e4]/50"><div className="h-full rounded-full bg-[#01101E] transition-all duration-700" style={{ width: `${pct}%` }} /></div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-10 columns-1 gap-4 md:columns-2 xl:columns-3">
+            {c.respuestas.map((r, i) => (
+              <div key={i} className="mb-4 break-inside-avoid rounded-2xl bg-[#f5f8fa] p-5 animate-fade-in-up">
+                <p className="text-lg leading-snug md:text-xl">{r.texto}</p>
+                <p className="mt-2 text-sm font-bold text-[#567f91]">{r.nombre}</p>
+              </div>
+            ))}
+            {total === 0 && <p className="text-xl text-black/50">Todavía no respondió nadie.</p>}
+          </div>
+        )}
+      </div>
+      <button className="absolute right-6 top-6 rounded-lg p-2 hover:bg-black/5" onClick={alCerrar} aria-label="Volver al paso"><X className="h-6 w-6" /></button>
+    </div>
   );
 }
 
@@ -447,7 +637,7 @@ export default function ModoClase() {
 
       {proyectar && (
         <Proyeccion pasos={pasos} actual={e.paso_actual} presentes={presentes} codigo={e.codigo_vivo} enlace={enlace} qr={qr}
-          alMover={moverPaso} alCerrar={cerrarProyeccion} />
+          recursos={datos.recursos ?? []} consignas={consignas} alMover={moverPaso} alCerrar={cerrarProyeccion} />
       )}
 
       {grande && e.codigo_vivo && createPortal(

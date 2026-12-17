@@ -352,8 +352,10 @@ ruta('GET', '/api/archivos/:id', {}, async (c: Ctx) => {
     return enviar(c, liviana ? rutaLiviano(a.id) : rutaVideo(a.id), 'video/mp4');
   }
   const nombre = a.nombre.replace(/["\\\r\n]/g, '');
+  // ?ver=1: se muestra en el navegador (la proyección abre el PDF en pantalla) en lugar de descargarse.
+  const modo = c.url.searchParams.get('ver') === '1' ? 'inline' : 'attachment';
   return enviar(c, rutaAdjunto(a.id), a.mime, {
-    'Content-Disposition': `attachment; filename="${nombre.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
+    'Content-Disposition': `${modo}; filename="${nombre.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
   });
 });
 
