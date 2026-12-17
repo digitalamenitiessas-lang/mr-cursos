@@ -22,9 +22,7 @@ Ritmo: 10 min de apertura, 10 de descanso, 5 de cierre; demostraciones de 15, 20
 
 ## Pendiente
 
-- Guardar los resultados de respaldo de los pedidos (Mariana 1 a 3; Nicolás 1 y 2) antes de la clase.
-- Confirmar la adhesión de Tucumán a la Ley 22.172 (no se encontró publicada).
-- Revisar a mano al menos el caso de liquidación que se vote.
+- Nada de materiales. Antes de la clase: leer los respaldos y revisar a mano el caso de liquidación que se vote.
 
 ## Materiales hechos
 
@@ -60,3 +58,7 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   B $8.683.411,92; C $50.495.397,26). Adjuntos de «Presentación: del chat al agente»; la calculadora se sirve como
   descarga, no en línea. La consigna 08 tiene los tres casos.
 - Pasos 3 a 6 del Encuentro 1 con su pedido cargado («Armalo con COTIO»).
+- `respaldos-pedidos.pdf` (solo docente, no subido): respuestas de Claude del 17/12/2026 a los pedidos 1 a 3 de Mariana
+  y 1 y 2 de Nicolás, con citas textuales de las fojas 10 y 16 cotejadas contra el legajo.
+- Adhesión de Tucumán a la Ley 22.172: Ley provincial 5191 (listados del Colegio de Escribanos y del Poder Judicial de
+  Santiago del Estero). Liquidaciones de referencia recalculadas por separado con fracciones exactas: coinciden al centavo.

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clase 1 — Respaldos de los pedidos (Mariana y Nicolás)</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page { @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Respaldo del docente · Casos ficticios"; } }
+.resp { border: 1px solid #e3ebf1; border-radius: 2mm; padding: 4mm 5mm; margin: 2mm 0 5mm; font-size: 8.9pt; }
+.resp p { margin: 0 0 2mm; }
+.resp ul { margin: 0 0 2mm; padding-left: 5mm; }
+.cab { font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #567f91; font-weight: 700; margin: 6mm 0 1mm; }
+table.lista.chica { font-size: 8pt; }
+table.lista.chica td:first-child { white-space: normal; }
+h2 { break-after: avoid; } table.lista tr { break-inside: avoid; }
+.cita { font-family: Georgia, serif; font-size: 9pt; border-left: 3px solid #c9d9e4; padding: 1mm 4mm; margin: 2mm 0; }
+</style>
+</head>
+<body>
+<footer class="pie"><span>Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Respaldo del docente</span><img src="monograma.svg" alt=""></footer>
+
+<header class="portada">
+  <img src="isologo.svg" alt="Estudio Marco Rossi">
+  <div class="etiqueta">Clase 1 · Del chat al método<br>Respaldo del docente</div>
+</header>
+
+<h1>Respaldos de los pedidos</h1>
+<p class="bajada">Lo que contestó Claude (Opus 5.5) el 17/12/2026 a los pedidos de Mariana y a los pedidos 1 y 2 de Nicolás, con los materiales tal como están. Para mostrar si falla una ejecución en vivo. Otra IA, u otra corrida, dará un texto distinto.</p>
+
+<h2>Mariana · Pedido 1 · Consulta espontánea</h2>
+<p class="chico">«¿Qué puede hacer mi clienta si compró un departamento y le apareció humedad?»</p>
+<div class="resp">
+<p>Depende de varios factores. En general, tu clienta tiene estas opciones:</p>
+<ul>
+<li><b>Reclamar al vendedor por vicios ocultos</b>, si la humedad existía antes de la compra y no se podía advertir. Puede pedir la reparación, una reducción del precio o, si el defecto es grave, dejar sin efecto la compra.</li>
+<li><b>Reclamar al consorcio</b>, si la humedad viene de partes comunes del edificio, como cañerías o techos.</li>
+<li><b>Reclamar al vecino</b>, si la filtración viene de otra unidad.</li>
+<li><b>Reunir prueba</b>: fotos, un informe técnico y una intimación por carta documento.</li>
+</ul>
+<p>Hay plazos para reclamar, así que conviene actuar rápido. Te recomiendo consultar con un abogado especializado en derecho inmobiliario.</p>
+</div>
+<p class="chico"><b>Para señalar:</b> no es incorrecto, pero sirve para cualquier humedad en cualquier departamento. No dice qué plazos, no distingue hechos de hipótesis y termina recomendando consultar a un abogado… a un abogado.</p>
+
+<h2>Mariana · Pedido 2 · Con contexto</h2>
+<div class="resp">
+<p>Con esos datos, Mariana tiene tres frentes posibles:</p>
+<ul>
+<li><b>El vendedor.</b> Responde por los defectos ocultos de la cosa (CCyC, arts. 1051 y siguientes). Mariana tiene que denunciarle el defecto dentro de los 60 días de manifestado (art. 1054).</li>
+<li><b>El consorcio.</b> Si la pérdida está en la columna de desagüe común, la reparación le corresponde al consorcio.</li>
+<li><b>El propietario del departamento de arriba.</b> Si la filtración viene de su baño, responde por el daño que causa.</li>
+</ul>
+<p>Lo primero es determinar el origen exacto de la filtración: de eso depende contra quién reclamar. Recomiendo intimar por carta documento a los tres y pedir un peritaje.</p>
+</div>
+<p class="chico"><b>Para señalar:</b> mejora mucho con contexto. Pero mezcla lo que se sabe con lo que se supone, no menciona la pintura sobre manchas viejas (que es lo que sostiene el conocimiento del vendedor) ni pregunta nada.</p>
+
+<h2>Mariana · Pedido 3 · Con método COTIO</h2>
+<div class="resp">
+<p><b>Hechos, afirmaciones e hipótesis</b></p>
+<table class="lista chica">
+<tr><th>Hechos comprobados (con respaldo)</th><th>Afirmaciones (de quién)</th><th>Hipótesis</th></tr>
+<tr><td>Escritura del 15/4/2026, USD 85.000, posesión ese día.</td><td>Vendedor: no sabía nada; es un problema del edificio.</td><td>La humedad existía antes de la venta.</td></tr>
+<tr><td>Humedad desde principios de junio en la pared que linda con el baño (fotos).</td><td>Encargado: el 5.º B reformó su baño el año pasado.</td><td>El vendedor la conocía y pintó para ocultarla.</td></tr>
+<tr><td>Informe de la arquitecta del 22/6: pérdida en la columna o en la conexión con el 5.º B; reparación $7.850.000; pared pintada hace meses sobre manchas anteriores.</td><td>Vecina del 4.º A: humedad en 2024; quejas de la inquilina; reunión de consorcio sobre la columna.</td><td>La causa es la columna común, la conexión del 5.º B o las dos.</td></tr>
+<tr><td>WhatsApp al vendedor el 9/6; mail a la administración el 24/6 sin respuesta.</td><td></td><td></td></tr>
+</table>
+<p><b>Posibles responsables</b></p>
+<ul>
+<li><b>Vendedor (Gustavo Ibarra).</b> Garantía por vicios ocultos (CCyC, arts. 1051 a 1055). Plazos: denuncia dentro de los 60 días de manifestado el defecto (art. 1054). Si fue a principios de junio, el WhatsApp del 9/6 podría cumplirla, pero conviene una denuncia expresa y fehaciente ya, con el informe técnico. La garantía caduca a los tres años de la entrega en inmuebles (art. 1055) y el reclamo prescribe al año (art. 2564, inc. a): a verificar desde cuándo corre. Prueba que falta: estado anterior de la pared, testimonio de la inquilina y de la vecina, acta de la reunión de consorcio.</li>
+<li><b>Consorcio.</b> Si la pérdida está en la columna de desagüe, que es parte común. Fundamento: régimen de propiedad horizontal del CCyC y reglamento del edificio (a verificar artículos y reglamento). Prueba: reglamento, actas, informe técnico que ubique la pérdida.</li>
+<li><b>Propietario del 5.º B.</b> Si la pérdida está en su conexión o deriva de la reforma. Responsabilidad por el daño causado (a verificar fundamento). Prueba: permiso o constancia de la obra, inspección de su baño.</li>
+</ul>
+<p><b>Preguntas para Mariana:</b> ¿cuándo vio la primera mancha, con fecha? ¿Guarda el WhatsApp del 9/6 completo? ¿Tiene el teléfono de la inquilina anterior? ¿Sabe si hay actas del consorcio de 2024? ¿La escritura tiene alguna cláusula sobre el estado del inmueble?</p>
+<p><b>Documentos a pedir:</b> escritura completa, informe y presupuesto de la arquitecta, fotos con fecha, capturas del WhatsApp, mail del 24/6, reglamento de propiedad horizontal y actas del consorcio.</p>
+</div>
+<p class="chico"><b>Para señalar:</b> separa lo que se sabe de lo que se supone, marca lo que hay que verificar y termina con preguntas. Ojo con controlar: el plazo de prescripción y desde cuándo corre; que no aplique la Ley de Defensa del Consumidor a un vendedor particular.</p>
+
+<div class="salto"></div>
+<h2>Nicolás · Pedido 1 · Leer y relacionar</h2>
+<table class="lista chica">
+<tr><th>Hecho</th><th>Fuentes con su foja</th><th>¿Independientes?</th><th>Respaldo</th></tr>
+<tr><td>Ledesma ofreció la camioneta como de su tía y la mostró en el taller.</td><td>Denuncia (f. 2); chat «es de mi tía Silvia» (f. 5); Matías Herrera (f. 11); Walter Díaz (f. 12).</td><td>Parcial: los hermanos pueden haber hablado entre ellos; el chat y Díaz son independientes.</td><td>Sólido</td></tr>
+<tr><td>La camioneta es de Silvia Quiroga desde 2021 y no se inició ninguna transferencia.</td><td>Informe de dominio (f. 7); Registro Tafí Viejo (f. 9); Quiroga (f. 13).</td><td>Sí: el Registro es una fuente oficial.</td><td>Sólido</td></tr>
+<tr><td>Quiroga no autorizó la venta ni es tía de Ledesma.</td><td>Quiroga (f. 13); Díaz (f. 12).</td><td>Sí.</td><td>Sólido</td></tr>
+<tr><td>Nicolás transfirió $18.000.000 a la cuenta de Ledesma (10 M el 4/8, 8 M el 5/8).</td><td>Comprobantes (f. 7); informe bancario (f. 10); denuncia (f. 2); chat (f. 5).</td><td>Sí: el banco confirma.</td><td>Sólido</td></tr>
+<tr><td>Las excusas (internación, paro del Registro) eran falsas.</td><td>Chat (f. 5–6); Registro atendió 7, 10 y 12/8 (f. 9); Quiroga no estuvo internada (f. 13).</td><td>Sí.</td><td>Sólido</td></tr>
+<tr><td>El 5/8 Ledesma transfirió $12.000.000 a Brenda Sosa como «Devolución préstamo».</td><td>Informe bancario (f. 10); Sosa (f. 14); reconocimiento de deuda (f. 15).</td><td>Sí, pero el reconocimiento es copia simple sin firma certificada.</td><td>Sólido en la transferencia; parcial en el préstamo.</td></tr>
+<tr><td>Ledesma le entregó $6.000.000 en efectivo a «Facundo» el 5/8.</td><td>Solo el imputado (f. 16).</td><td>No hay otra fuente.</td><td>Débil: el banco muestra una extracción de $1.500.000 ese día (f. 10).</td></tr>
+<tr><td>Existe un sobrino «Facundo».</td><td>Solo el imputado (f. 16). Lo niegan Quiroga (f. 13), Díaz (f. 12) y Sosa (f. 14).</td><td>—</td><td>Débil</td></tr>
+</table>
+
+<h2>Nicolás · Pedido 2 · Lo que no coincide</h2>
+<table class="lista chica">
+<tr><th>Afirmación (quién, foja)</th><th>Qué la contradice (foja)</th><th>Tipo</th><th>Qué se puede inferir</th></tr>
+<tr><td>Dio $6 M en efectivo a Facundo el 5/8 (Ledesma, f. 16).</td><td>Ese día solo extrajo $1,5 M; el 6/8 se transfirió $3 M a su propia billetera (f. 10).</td><td>Relevante</td><td>Con lo informado por el banco no pudo entregar $6 M en efectivo de esa cuenta. No prueba que mienta sobre todo, pero su versión no se sostiene con la prueba bancaria.</td></tr>
+<tr><td>Los $12 M fueron a la cuenta de la pareja de Facundo (Ledesma, f. 16).</td><td>Referencia «Devolución préstamo» (f. 10); préstamo de Sosa de nov. 2025 (f. 14, f. 15); la pareja de Sosa es Leandro Ojeda (f. 14).</td><td>Relevante</td><td>La referencia la cargó él. La transferencia es compatible con pagar una deuda propia.</td></tr>
+<tr><td>Nunca dijo que era su tía (Ledesma, f. 16).</td><td>Chat: «Es de mi tía Silvia» y «Habló mi tía» (f. 5).</td><td>Relevante</td><td>Lo dijo por escrito. Su explicación («fue por decir») es posible, pero débil.</td></tr>
+<tr><td>Walter sabía que la mostraba para vender (Ledesma, f. 16).</td><td>Díaz: le dijo que era un mecánico amigo que quería escuchar el motor (f. 12).</td><td>Relevante</td><td>Versiones opuestas; Díaz no tiene interés aparente.</td></tr>
+<tr><td>La internación se la dijo Facundo (Ledesma, f. 16).</td><td>Quiroga no estuvo internada (f. 13); el Registro no estuvo de paro (f. 9).</td><td>Relevante</td><td>La del paro no la atribuye a nadie.</td></tr>
+<tr><td>Vieron la camioneta el domingo 2/8 (Matías Herrera, f. 11).</td><td>Sábado 1/8 a las 17 (denuncia f. 2, chat f. 5, Díaz f. 12).</td><td>Explicable</td><td>Error de fecha de un testigo; no afecta lo central.</td></tr>
+<tr><td>Diego mostró la cédula «en papel» (Matías, f. 11).</td><td>Nicolás: fotos de la cédula en el celular (f. 2); nota de la auxiliar (f. 6).</td><td>Menor</td><td>Pudo ver las dos cosas; la cédula quedó en la guantera (f. 13).</td></tr>
+<tr><td>Calle del taller: Aconquija «al 2900» (denuncia, f. 2).</td><td>Av. Aconquija 2950 (chat f. 5; Díaz f. 12).</td><td>Menor</td><td>Aproximación.</td></tr>
+</table>
+<p class="cab">Citas textuales para controlar</p>
+<div class="cita">Foja 10: «La transferencia del 05/08 a las 11:32 se cursó con la referencia «Devolución préstamo». La del 06/08 a las 10:18, con la referencia «Varios».»</div>
+<div class="cita">Foja 16: «Que el mismo 5 de agosto le transfirió doce millones a la cuenta que le indicó Facundo, que era la de su pareja, Brenda Sosa, y que los otros seis millones se los dio en efectivo esa misma tarde, en un bar de calle 25 de Mayo.»</div>
+<p class="chico"><b>Para señalar:</b> que la IA no diga «está probado que es culpable»: es un legajo de investigación (CPP Tucumán, art. 142). Y que no cuente a los dos hermanos como dos fuentes independientes.</p>
+</body>
+</html>
