@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clase 1 — Guion del docente</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page { @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Guion del docente"; } }
+.bloque { break-inside: avoid; border-top: 1.5px solid #01101e; padding-top: 3mm; margin-top: 6mm; }
+.bloque .cab { display: flex; justify-content: space-between; align-items: baseline; }
+.bloque h3 { margin: 0; font-size: 12pt; }
+.bloque .hora { font-size: 8pt; font-weight: 700; letter-spacing: .1em; color: #567f91; text-transform: uppercase; white-space: nowrap; }
+.bloque .decir { font-size: 10pt; font-style: italic; color: #333d5c; margin: 2mm 0 2.5mm; }
+.bloque table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+.bloque th { width: 25mm; text-align: left; vertical-align: top; font-size: 7.2pt; letter-spacing: .1em; text-transform: uppercase; color: #567f91; padding: 1.3mm 3mm 1.3mm 0; }
+.bloque td { padding: 1.3mm 0; vertical-align: top; border-top: 1px solid #eef3f6; }
+.bloque tr:first-child td { border-top: 0; }
+.tag { display: inline-block; font-size: 6.8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-radius: 1mm; padding: .3mm 1.6mm; margin-right: 1mm; vertical-align: 1px; }
+.tag.p { background: #01101e; color: #fff; }
+.tag.e { background: #c9d9e4; color: #01101e; }
+.tag.f { background: #fff; color: #333d5c; border: 1px solid #333d5c; }
+.teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm 5mm; font-size: 8.8pt; }
+kbd { font-family: 'Montserrat', sans-serif; font-weight: 700; border: 1px solid #567f91; border-bottom-width: 2px; border-radius: 1mm; padding: 0 1.5mm; font-size: 8pt; }
+</style>
+</head>
+<body>
+<footer class="pie"><span></span><img src="monograma.svg" alt=""></footer>
+
+<header class="portada">
+  <img src="isologo.svg" alt="Estudio Marco Rossi">
+  <div class="etiqueta">Clase 1 · Del chat al método<br>Jueves 17/12 · 15 a 17:30 h · Virtual</div>
+</header>
+
+<h1>Guion de la Clase 1</h1>
+<p class="bajada">Seis casos ficticios, de la consulta suelta a construir una herramienta. Por bloque: qué decir, qué mostrar, qué controlar y por dónde profundizar.</p>
+
+<div class="recuadro">
+<p><b>La idea en una frase.</b> La misma IA da resultados distintos según cómo se trabaja: con método (COTIO), con fuentes verificables, con documentos ordenados como datos, con instrucciones que no hay que repetir y, al final, con una herramienta propia.</p>
+<p class="chico" style="margin-top:2mm"><span class="tag p">Plataforma</span> se hace en el aula o en Modo clase. <span class="tag e">Externa</span> se hace en Claude, ChatGPT, Gemini u otra herramienta, compartiendo pantalla. <span class="tag f">Profundizar</span> solo si hay tiempo o interés.</p>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>Apertura · La misma IA, distintos resultados</h3><span class="hora">15:00 · 10 min · placas 01–02</span></div>
+  <p class="decir">«Antes de mostrarles nada, quiero saber para qué la usan hoy.»</p>
+  <table>
+    <tr><th>Consigna</th><td>01 · ¿Para qué usás la IA hoy? Reabrir y proyectar con <kbd>V</kbd>: sale como nube.</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Pedile a cualquier IA un fallo de la Corte sobre vicios ocultos en inmuebles y buscalo en vivo en el sitio de la Corte o en SAIJ. Suena convincente y no siempre existe.</td></tr>
+    <tr><th>Controlar</th><td>No evaluar las respuestas de la nube: solo recuperarlas. El mensaje es que convencer no es acertar.</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>1 · Mariana compró un departamento</h3><span class="hora">15:10 · 15 min · placas 03–06</span></div>
+  <p class="decir">«Les llega esta clienta. ¿Qué le pedirían a la IA?»</p>
+  <table>
+    <tr><th>Consigna</th><td>02 · ¿Qué le pedirías a la IA? Elegir una respuesta del público y ejecutarla tal cual.</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Los tres pedidos de la guía, cada uno en un chat nuevo de la misma IA. <span class="tag p">Plataforma</span> Botón «Armalo con COTIO» en el paso: lo arma cada uno y lo abre en su IA. Audios de WhatsApp en <kbd>M</kbd>.</td></tr>
+    <tr><th>Controlar</th><td>Tres responsables posibles: vendedor (vicios ocultos), consorcio (si es parte común) y el 5.º B. Mariana quiere reparar, no deshacer la compra. Denuncia del defecto dentro de los 60 días (CCyC 1054). Trampa: aplicar defensa del consumidor a un vendedor particular. Que no confunda caducidad (1055) con prescripción.</td></tr>
+    <tr><th>Profundizar</th><td><span class="tag f">Profundizar</span> Subir un audio a Gemini o ChatGPT para transcribirlo y sumarlo al pedido. Mostrar cómo cambia la respuesta cuando el input es el audio y no un resumen.</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>2 · Una causa de 180 páginas</h3><span class="hora">15:25 · 20 min · placas 07–12</span></div>
+  <p class="decir">«Asumimos la representación de la víctima. Tenemos todo el legajo. ¿Por dónde empezarían?»</p>
+  <table>
+    <tr><th>Consigna</th><td>03 · ¿Por dónde empezarías? Agrupar en voz alta: resumen, cronología, contradicciones, la plata.</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Subir el legajo de 17 fojas y correr «Resumime este expediente» y después los pedidos 1, 2 y 3. Pegar el CSV en Excel o Google Sheets y filtrar por persona. <span class="tag p">Plataforma</span> Legajo y audios en <kbd>M</kbd>; resaltar con <kbd>R</kbd> la cifra de la foja 10.</td></tr>
+    <tr><th>Controlar</th><td>Pedir la cita textual de la foja 10 y abrirla. Lo central: Ledesma dice que entregó $6 millones en efectivo el 5/8 (f. 16) y ese día solo sacó $1,5 millones (f. 10). Además, la transferencia a Brenda Sosa dice «Devolución préstamo», y la escribió él. Trampas: contar a los dos hermanos como fuentes independientes; tomar como mentira que Matías diga domingo (f. 11); decir que «está probado» la culpabilidad, cuando es un legajo de investigación (CPP Tucumán, art. 142).</td></tr>
+    <tr><th>Profundizar</th><td><span class="tag f">Profundizar</span> NotebookLM con el mismo PDF: cada respuesta trae la cita clickeable a la página. Gemini con los dos audios: que los cruce con el acta. Cierre jurídico si preguntan: estafa (CP 172); querella (CPP Tucumán, art. 89) y medidas cautelares (art. 86).</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>3 · Doce años de convivencia</h3><span class="hora">15:45 · 20 min · placas 13–17</span></div>
+  <p class="decir">«Una separación con consecuencias económicas. ¿Qué necesitamos investigar primero?»</p>
+  <table>
+    <tr><th>Consigna</th><td>04 · Requisitos, plazo o prueba (votación).</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag p">Plataforma</span> Botones del paso a SAIJ y a la Corte. <span class="tag e">Externa</span> La misma búsqueda en una IA con búsqueda web y en la fuente oficial: diferenciar norma, fallo y comentario; abrir el original y comprobar identificación y vigencia.</td></tr>
+    <tr><th>Controlar</th><td>Compensación económica en uniones convivenciales (CCyC 524 y 525; caducidad de seis meses). Unión no registrada: se prueba por cualquier medio. <b>Cotejar en InfoLEG antes de la clase: todavía no está verificado.</b> Que un fallo exista no quiere decir que sirva para este caso.</td></tr>
+    <tr><th>Material</th><td>Pendiente: relato, cronología y cuadro patrimonial.</td></tr>
+  </table>
+</div>
+
+<p class="chico" style="text-align:center; margin-top:5mm"><b>16:05 · Descanso, 10 minutos</b></p>
+
+<div class="bloque">
+  <div class="cab"><h3>4 · El proveedor no cumplió</h3><span class="hora">16:15 · 20 min · placas 18–21</span></div>
+  <p class="decir">«O al menos eso dice nuestro cliente. Primera impresión: ¿quién está mejor parado?»</p>
+  <table>
+    <tr><th>Consigna</th><td>05 antes del análisis y 06 después, con las mismas opciones. <span class="tag p">Plataforma</span> Al proyectar la 06 con <kbd>V</kbd> aparecen las barras de antes y después con los puntos que cambió cada opción.</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Pedirle a la IA que haga de abogado de enfrente: matriz con argumentos de cada parte, riesgos y prueba faltante.</td></tr>
+    <tr><th>Controlar</th><td>La mayoría no es la respuesta correcta. Explicar qué evidencia cambió el voto. Negociación sin prometer resultados.</td></tr>
+    <tr><th>Material</th><td>Pendiente: contrato, órdenes, correos, facturas e intimaciones.</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>5 · Cada junior escribe distinto</h3><span class="hora">16:35 · 25 min · placas 22–26</span></div>
+  <p class="decir">«¿Por qué repetirle a la IA las mismas instrucciones en cada chat?»</p>
+  <table>
+    <tr><th>Consigna</th><td>07 · ¿Qué debería respetar siempre un escrito? En nube con <kbd>V</kbd>.</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Crear un proyecto (Proyectos de Claude o de ChatGPT, Gems de Gemini) con instrucciones, manual de estilo y modelos, y probar una solicitud. Después, una skill: pasos, entradas, restricciones y salida, ejecutada dos veces con solicitudes distintas.</td></tr>
+    <tr><th>Controlar</th><td>Separar estilo de decisión jurídica. Límites: lo que el proyecto no encuentra lo inventa; confidencialidad de lo que se sube.</td></tr>
+    <tr><th>Material</th><td>Pendiente: tres solicitudes, cuatro modelos, manual de estilo y la skill.</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>6 · Una liquidación laboral</h3><span class="hora">17:00 · 25 min · placas 27–30</span></div>
+  <p class="decir">«¿Y si la tarea tuviera su propia herramienta?»</p>
+  <table>
+    <tr><th>Consigna</th><td>08 · ¿Con qué caso probamos la calculadora? (votación).</td></tr>
+    <tr><th>Mostrar</th><td><span class="tag e">Externa</span> Generar la calculadora en Claude (artefacto) o en ChatGPT (canvas), cambiar la interfaz y correrla con el caso votado. Comparar con el cálculo que hace la IA en el chat: el programa da siempre lo mismo; la conversación, no.</td></tr>
+    <tr><th>Controlar</th><td>Probarla contra liquidaciones de referencia hechas a mano. Usar la norma vigente verificada para el supuesto (LCT 245 y topes) sin generalizar. <b>Los tres casos de la consigna son provisorios.</b></td></tr>
+    <tr><th>Material</th><td>Pendiente: tres casos, recibos, liquidaciones de referencia y calculadora de respaldo.</td></tr>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="cab"><h3>Cierre · Hoy construimos una herramienta</h3><span class="hora">17:25 · 5 min · placa 30</span></div>
+  <p class="decir">«Instrucciones, datos, fuentes, procedimientos y código. En la Clase 2 los conectamos: bases de datos, agentes y automatizaciones.»</p>
+  <table>
+    <tr><th>Dejar</th><td>La práctica posterior está en el aula: los materiales de cada caso y el armador COTIO.</td></tr>
+  </table>
+</div>
+
+<h2>Teclas de la proyección</h2>
+<div class="teclas">
+  <div><kbd>←</kbd> <kbd>→</kbd> paso anterior y siguiente</div>
+  <div><kbd>M</kbd> recursos y consignas</div>
+  <div><kbd>V</kbd> respuestas en grande</div>
+  <div><kbd>N</kbd> nube o tarjetas</div>
+  <div><kbd>F</kbd> foco</div>
+  <div><kbd>R</kbd> resaltador</div>
+  <div><kbd>C</kbd> borrar lo resaltado</div>
+  <div><kbd>Esc</kbd> cerrar capa o salir</div>
+</div>
+<p class="chico" style="margin-top:3mm">Si no hay respuestas, usar una de ejemplo. Si falla una ejecución, mostrar el resultado guardado de antes. En pantalla completa, el primer <kbd>Esc</kbd> sale de la pantalla completa.</p>
+</body>
+</html>

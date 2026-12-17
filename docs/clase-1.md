@@ -47,3 +47,4 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   próximos pasos de la víctima y normas cotejadas (CP 172 y 173 inc. 9 en InfoLEG; CPP Tucumán, Ley 8933 t.o. no
   oficial con la Ley 10.011, arts. 68–70, 83, 86, 89, 142, 157 y 158). La Ley 27.372 no se pudo cotejar.
 - `nicolas-cronologia.xlsx` (respaldo del pedido 3): 38 filas con las columnas del pedido.
+- `guion-clase-1.pdf`: guion del docente en 3 páginas, con horarios, qué decir, qué mostrar (plataforma o herramienta externa), qué controlar y por dónde profundizar. La clase es virtual: los controles van en el guion, no en PDF aparte.
