@@ -23,6 +23,7 @@ Ritmo: 10 min de apertura, 10 de descanso, 5 de cierre; demostraciones de 15, 20
 ## Pendiente
 
 - Mariana: hecho (ver «Materiales hechos»). Falta guardar los tres resultados de respaldo el día anterior.
+- Nicolás: hecho (ver «Materiales hechos»). Falta guardar los resultados de los pedidos 1 y 2 como respaldo.
 - Materiales sintéticos de cada demostración (ver «Materiales a producir» del paquete).
 - Los tres casos de la actividad 08 son provisorios (sueldo y antigüedad): cambiarlos por los casos laborales
   definitivos con sus liquidaciones de referencia.
@@ -35,3 +36,14 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   cosas» del Encuentro 1 (archivo `68b43a48-…`), lo descargan los inscriptos.
 - `mariana-control.pdf`: control jurídico, solo para el docente. No se sube. Artículos del CCyC cotejados con InfoLEG
   el 16/12/2026; falta cotejar el 2564, inc. a.
+- `nicolas-legajo.pdf`: legajo de investigación condensado, 17 fojas numeradas arriba a la derecha (denuncia,
+  ampliación, publicación, chat, comprobantes, decretos, informes registral y bancario, cuatro testimoniales,
+  reconocimiento de deuda y declaración del imputado). Todo sintético: fiscalía, banco, billetera, cuentas y dominio.
+- `nicolas-material.pdf`: personas, índice de fojas y los cuatro pedidos (sin método, leer y relacionar,
+  contradicciones, cronología y planilla). El pedido 1 quedó también como pedido COTIO del paso 2.
+- `audios/nicolas-audio-{quiroga,sosa}.mp3`: testimoniales de Silvia Quiroga (48 s) y Brenda Sosa (44 s), voz Daniela.
+- Los cuatro anteriores, subidos como adjuntos de la clase «Expedientes y documentos largos» del Encuentro 1.
+- `nicolas-control.pdf` (solo docente): hechos con foja, contradicciones plantadas, errores probables de la IA,
+  próximos pasos de la víctima y normas cotejadas (CP 172 y 173 inc. 9 en InfoLEG; CPP Tucumán, Ley 8933 t.o. no
+  oficial con la Ley 10.011, arts. 68–70, 83, 86, 89, 142, 157 y 158). La Ley 27.372 no se pudo cotejar.
+- `nicolas-cronologia.xlsx` (respaldo del pedido 3): 38 filas con las columnas del pedido.

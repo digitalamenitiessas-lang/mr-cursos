@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Caso Nicolás — Legajo de investigación condensado</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+@page {
+  margin: 20mm 20mm 20mm;
+  @top-left { content: "Legajo de investigación N.º 4127/2026 · Caso ficticio con fines didácticos"; font-family: 'Montserrat', sans-serif; font-size: 7pt; color: #4a5470; }
+  @top-right { content: "Foja " counter(page); font-family: 'Montserrat', sans-serif; font-size: 8pt; font-weight: 700; color: #01101e; }
+  @bottom-left { content: "Estudio Marco Rossi · Curso práctico de IA para abogados · Clase 1 · Material sintético: personas, entidades y números son inventados"; }
+  @bottom-right { content: ""; }
+}
+@page :first { margin-top: 20mm; }
+body { font-size: 9.8pt; }
+.pieza { break-before: page; }
+.doc { font-family: Georgia, 'Times New Roman', serif; font-size: 10pt; line-height: 1.55; text-align: justify; }
+.doc p { margin: 0 0 3mm; }
+.membrete { font-family: 'Montserrat', sans-serif; font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #333d5c; font-weight: 600; border-bottom: 1px solid #c9d9e4; padding-bottom: 2.5mm; margin-bottom: 6mm; display: flex; justify-content: space-between; }
+.titulo-pieza { font-family: Georgia, serif; font-size: 13pt; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 6mm; }
+.firma { margin-top: 10mm; text-align: center; font-size: 9pt; font-family: Georgia, serif; }
+.firma span { display: inline-block; border-top: 1px solid #01101e; padding-top: 1.5mm; min-width: 55mm; margin: 0 6mm; }
+.caratula { border: 1.5px solid #01101e; padding: 14mm 12mm; margin-top: 18mm; text-align: center; font-family: Georgia, serif; }
+.caratula .n { font-family: 'Montserrat', sans-serif; letter-spacing: .14em; text-transform: uppercase; font-size: 8pt; color: #567f91; font-weight: 700; }
+.caratula h1 { font-family: Georgia, serif; font-size: 19pt; margin: 6mm 0; }
+.caratula table { margin: 8mm auto 0; text-align: left; font-size: 10pt; border-collapse: collapse; }
+.caratula td { padding: 1.6mm 4mm; vertical-align: top; }
+.caratula td:first-child { font-weight: 700; white-space: nowrap; }
+.aviso { margin-top: 10mm; font-size: 8pt; color: #4a5470; text-align: center; }
+.chat { font-family: Menlo, 'Courier New', monospace; font-size: 8.3pt; line-height: 1.55; white-space: pre-wrap; background: #f5f8fa; border: 1px solid #e3ebf1; padding: 4mm 5mm; border-radius: 1.5mm; }
+.captura { border: 1px solid #c9d9e4; border-radius: 2mm; padding: 5mm 6mm; max-width: 125mm; margin: 4mm auto; font-family: 'Montserrat', sans-serif; }
+.captura .precio { font-size: 17pt; font-weight: 700; margin: 1mm 0 2mm; }
+.captura .foto { height: 48mm; background: repeating-linear-gradient(135deg, #e3ebf1 0 6mm, #edf2f6 6mm 12mm); border-radius: 1.5mm; display: flex; align-items: center; justify-content: center; color: #567f91; font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4mm; }
+.comprobante { border: 1px dashed #567f91; padding: 3.5mm 5mm; margin: 3mm auto; max-width: 120mm; font-family: 'Montserrat', sans-serif; font-size: 9pt; }
+.comprobante h4 { margin: 0 0 3mm; font-size: 10pt; letter-spacing: .08em; text-transform: uppercase; }
+.comprobante table { width: 100%; border-collapse: collapse; }
+.comprobante td { padding: .5mm 0; vertical-align: top; }
+.comprobante td:first-child { color: #4a5470; width: 40mm; }
+table.mov { width: 100%; border-collapse: collapse; font-family: 'Montserrat', sans-serif; font-size: 8.2pt; margin: 3mm 0 5mm; }
+table.mov th { text-align: left; border-bottom: 1.5px solid #01101e; padding: 1.5mm 2mm; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .06em; }
+table.mov td { border-bottom: 1px solid #e3ebf1; padding: 1mm 2mm; vertical-align: top; }
+table.mov td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sello { display: inline-block; border: 1.5px solid #333d5c; color: #333d5c; padding: 1mm 3mm; font-family: 'Montserrat', sans-serif; font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; transform: rotate(-3deg); margin-top: 4mm; }
+.pr { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- FOJA 1 · CARÁTULA -->
+<div class="caratula">
+  <div class="n">Unidad Fiscal de Estafas y Defraudaciones · Centro Judicial Capital</div>
+  <h1>Herrera, Nicolás Andrés s/ denuncia<br>c/ Ledesma, Diego Martín</h1>
+  <div class="n">Legajo de investigación N.º 4127/2026</div>
+  <table>
+    <tr><td>Hecho</td><td>Estafa en la venta de un automotor ajeno</td></tr>
+    <tr><td>Calificación provisional</td><td>Estafa (art. 172 del Código Penal)</td></tr>
+    <tr><td>Víctima</td><td>Nicolás Andrés Herrera</td></tr>
+    <tr><td>Imputado</td><td>Diego Martín Ledesma</td></tr>
+    <tr><td>Inicio</td><td>21 de agosto de 2026</td></tr>
+    <tr><td>Fiscal</td><td>Dra. Laura Inés Medina</td></tr>
+  </table>
+</div>
+<p class="aviso">Versión condensada para el curso. El legajo completo tiene unas 180 fojas; acá están las piezas que importan para el análisis, con la foja de esta versión arriba a la derecha.<br><b>Todo es ficticio</b>: las personas, la fiscalía, el banco, la billetera, los números de cuenta y el dominio fueron inventados.</p>
+
+<!-- DENUNCIA -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Acta de denuncia</div>
+<p>En San Miguel de Tucumán, a los veintiún días del mes de agosto de dos mil veintiséis, siendo las 10:40 horas, comparece ante esta Unidad Fiscal una persona que dice llamarse <b>Nicolás Andrés Herrera</b>, de 36 años, argentino, kinesiólogo, DNI 31.482.907, con domicilio en calle Los Pinos 455, Yerba Buena, quien, impuesto de las penas por falsa denuncia, manifiesta:</p>
+<p>Que viene a denunciar a una persona que se presentó como <b>Diego Ledesma</b> porque le pagó dieciocho millones de pesos por una camioneta que nunca le entregó. Que el 25 de julio de este año vio en Facebook Marketplace una camioneta Toyota Hilux SRV 4x4 doble cabina, modelo 2019, plateada, publicada en $24.500.000, un precio bajo para ese modelo. Que le escribió por WhatsApp al número que figuraba en la publicación, +54 9 381 555-0142, y le contestó Diego, quien le dijo que la camioneta era de una tía suya, Silvia, que no sabía usar redes y le había pedido que la vendiera.</p>
+<p>Que Diego le dijo que la camioneta estaba en un taller por un arreglo de inyectores, y que la pudo ver recién el <b>sábado 1 de agosto, a las 17</b>, en un taller mecánico de avenida Aconquija al 2900, en Yerba Buena. Que fue con su hermano Matías. Que la probaron unos minutos alrededor de la manzana. Que Diego les dijo que era de la tía, que estaba impecable y que tenía todos los services hechos en la concesionaria. Que en su celular le mostró fotos de la cédula verde a nombre de Silvia Quiroga, y que por eso no desconfió.</p>
+<p>Que el lunes 3 Diego le dijo que la tía se la dejaba en veinticuatro millones, pero que había otro interesado de Salta, y que si quería reservarla tenía que mandarle dieciocho millones de seña; el resto, seis millones, se pagaba al entregar la camioneta con los papeles. Que la firma del formulario 08 iba a ser el viernes 7 en el Registro de Tafí Viejo. Que Diego le pidió que le transfiriera a él porque la tía no tenía cuenta para recibir montos grandes.</p>
+<p>Que le transfirió <b>diez millones el martes 4 de agosto y ocho millones el miércoles 5</b>, desde su cuenta del Banco del Jardín a una cuenta del Banco Aconquija a nombre de Diego Martín Ledesma. Que el viernes 7 a la mañana Diego le escribió que la tía estaba internada y que pasaban la firma para el lunes; el lunes le dijo que el Registro estaba de paro; el miércoles 12, que la tía seguía internada. Que el 14 le pidió una fecha o la devolución, y Diego le prometió devolverle todo el lunes 17. Que ese lunes no le devolvió nada, borró un mensaje y desde el 18 no le contesta y los mensajes no le llegan.</p>
+<p>Que el 19 de agosto sacó por internet un informe de dominio de la camioneta, con la patente que se veía en las fotos, <b>AD 512 XK</b>, y figuraba como titular Silvia Inés Quiroga, con domicilio en Tafí Viejo. Que el 20 fue a ese domicilio y lo atendió la señora Quiroga, quien le dijo que nunca había puesto la camioneta en venta, que no tenía ningún sobrino Diego y que la camioneta estaba en su casa desde el 14, cuando la retiró del taller. Que ella le dijo que «a ese chico lo vi en el taller de Walter».</p>
+<p>Que solicita que se investigue y que se le devuelva el dinero. Que aportará las capturas, los comprobantes y el chat. Que es todo cuanto tiene que manifestar. Leída que le fue, la ratifica y firma.</p>
+<div class="firma"><span>Nicolás Andrés Herrera</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- AMPLIACIÓN -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Ampliación de denuncia</div>
+<p>En San Miguel de Tucumán, a los veintiséis días del mes de agosto de dos mil veintiséis, comparece nuevamente <b>Nicolás Andrés Herrera</b>, ya identificado, quien manifiesta que viene a ampliar su denuncia y a aportar documentación.</p>
+<p>Que acompaña: a) captura de la publicación de Facebook Marketplace tomada el 25 de julio; b) la exportación del chat de WhatsApp con el número +54 9 381 555-0142, que tenía agendado como «Diego Camioneta»; c) los dos comprobantes de transferencia; d) el informe de dominio que obtuvo por internet el 19 de agosto.</p>
+<p>Que quiere aclarar que el día que vieron la camioneta el dueño del taller estaba ahí; que Diego lo saludó por el nombre, Walter, y le dijo que ellos eran «unos amigos». Que el señor del taller no habló con ellos.</p>
+<p>Que la publicación de Marketplace ya no está; la buscó el 19 de agosto y no aparece. Que el perfil se llamaba «Diego L.».</p>
+<p>Que quiere saber si se puede embargar la cuenta adonde transfirió, porque teme que el dinero ya no esté. Se le hace saber que puede constituirse como querellante con patrocinio letrado y se le informan sus derechos como víctima. Leída que le fue, la ratifica y firma.</p>
+<div class="firma"><span>Nicolás Andrés Herrera</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- CAPTURA PUBLICACIÓN -->
+<div class="pieza">
+<div class="membrete"><span>Documental aportada por el denunciante · a)</span><span>Legajo 4127/2026</span></div>
+<p class="chico">Captura de pantalla de Facebook Marketplace, tomada desde el celular del denunciante el 25/07/2026 a las 09:58. Transcripción del texto visible.</p>
+<div class="captura">
+  <div class="foto">Foto 1 de 9 · camioneta gris, vista lateral</div>
+  <div><b>Toyota Hilux 2.8 SRV 4x4 DC 2019</b></div>
+  <div class="precio">$24.500.000</div>
+  <div class="chico">Publicado hace 3 días en Yerba Buena, Tucumán</div>
+  <p style="margin-top:4mm"><b>Detalles</b><br>
+  Kilometraje: 78.000 km<br>
+  Transmisión: manual<br>
+  Color exterior: gris plata<br>
+  Combustible: diésel</p>
+  <p><b>Descripción del vendedor</b><br>
+  Única dueña. Services oficiales al día. Papeles al día, lista para transferir. Precio por venta urgente. No permuto. Solo interesados reales.</p>
+  <p class="chico">Vendedor: Diego L. · Se unió a Facebook en 2019 · Envía un mensaje: +54 9 381 555-0142</p>
+</div>
+<p class="chico">En las fotos 3 y 4 se lee la patente AD 512 XK. Las fotos no se reproducen en esta versión.</p>
+</div>
+
+<!-- CHAT -->
+<div class="pieza">
+<div class="membrete"><span>Documental aportada por el denunciante · b)</span><span>Legajo 4127/2026</span></div>
+<p class="chico">Exportación del chat de WhatsApp «Chat de WhatsApp con Diego Camioneta.txt», generada desde el celular del denunciante el 21/08/2026. Se transcribe completa. «Multimedia omitido» corresponde a fotos y comprobantes.</p>
+<div class="chat">25/7/26, 10:02 - Nicolás: Hola, buen día. Vi la Hilux en Marketplace. ¿Sigue disponible?
+25/7/26, 10:15 - Diego Camioneta: Hola sí, disponible. 2019 SRV 4x4, 78 mil km reales, services oficiales
+25/7/26, 10:16 - Diego Camioneta: Es de mi tía Silvia, la usaba mi tío que falleció. Ella no maneja y me pidió que se la venda yo
+25/7/26, 10:21 - Nicolás: ¿Precio final? En la publicación dice 24.500.000
+25/7/26, 10:24 - Diego Camioneta: Ese es el precio. Está muy por debajo de lo que vale, la quiere vender rápido
+25/7/26, 10:25 - Nicolás: ¿Se puede ver?
+25/7/26, 10:31 - Diego Camioneta: Está en un taller haciéndole los inyectores, cuando esté lista te aviso. Esta semana seguro
+25/7/26, 10:31 - Diego Camioneta: &lt;Multimedia omitido&gt;
+25/7/26, 10:31 - Diego Camioneta: &lt;Multimedia omitido&gt;
+25/7/26, 10:32 - Diego Camioneta: &lt;Multimedia omitido&gt;
+25/7/26, 10:40 - Nicolás: ¿Tiene los papeles? ¿Cédula verde?
+25/7/26, 10:44 - Diego Camioneta: Todo. Te paso foto
+25/7/26, 10:44 - Diego Camioneta: &lt;Multimedia omitido&gt;
+29/7/26, 18:40 - Nicolás: Hola Diego, ¿novedades de la camioneta?
+29/7/26, 19:02 - Diego Camioneta: El sábado ya la podés ver. Te paso la dirección
+31/7/26, 20:11 - Diego Camioneta: Sábado 17 hs en el taller de Walter, Av. Aconquija 2950 Yerba Buena
+31/7/26, 20:12 - Nicolás: Perfecto. Voy con mi hermano
+1/8/26, 16:58 - Nicolás: Llegando
+1/8/26, 18:34 - Nicolás: Gracias Diego. Nos gustó mucho. ¿Hay margen en el precio?
+1/8/26, 18:50 - Diego Camioneta: Le pregunto a mi tía y te digo
+3/8/26, 11:05 - Diego Camioneta: Habló mi tía. Te la deja en 24 redondo
+3/8/26, 11:06 - Diego Camioneta: Pero tengo otro interesado de Salta que viene el jueves con la plata
+3/8/26, 11:20 - Nicolás: Me interesa. ¿Cómo hacemos?
+3/8/26, 11:24 - Diego Camioneta: Me mandás 18 de seña y te la reservo. El viernes 7 vamos al registro, firmamos el 08 y me das los 6 restantes cuando te entrego la camioneta con los papeles
+3/8/26, 11:25 - Diego Camioneta: Mi tía no tiene cuenta para recibir transferencias grandes, mandámelo a mí
+3/8/26, 11:40 - Nicolás: ¿No puede ser una seña más chica?
+3/8/26, 11:41 - Diego Camioneta: El de Salta me ofrece 20 en efectivo. Si no me asegurás hoy o mañana se la doy a él
+3/8/26, 11:52 - Nicolás: Ok. Mañana te transfiero. Pasame CBU
+3/8/26, 11:53 - Diego Camioneta: 3220001805000041273916 Banco Aconquija, Diego Martín Ledesma
+4/8/26, 14:13 - Nicolás: &lt;Multimedia omitido&gt;
+4/8/26, 14:13 - Nicolás: Ahí van 10. El resto mañana, tengo tope diario
+4/8/26, 14:30 - Diego Camioneta: Recibido. Gracias Nico
+5/8/26, 09:48 - Nicolás: &lt;Multimedia omitido&gt;
+5/8/26, 09:48 - Nicolás: Listo los 8. Total 18
+5/8/26, 10:02 - Diego Camioneta: Perfecto. El viernes a las 10 en el registro de Tafí Viejo. Te confirmo
+6/8/26, 21:15 - Nicolás: ¿Confirmado mañana?
+6/8/26, 23:48 - Diego Camioneta: Sí
+7/8/26, 09:12 - Diego Camioneta: Nico, problema. A mi tía la internaron anoche, la presión. Pasamos para el lunes
+7/8/26, 09:20 - Nicolás: Uh, que se mejore. ¿El lunes a qué hora?
+7/8/26, 09:41 - Diego Camioneta: Te aviso
+10/8/26, 10:30 - Nicolás: Diego, ¿vamos hoy?
+10/8/26, 13:07 - Diego Camioneta: El registro está de paro, no atienden. Miércoles
+12/8/26, 09:00 - Nicolás: Hoy miércoles. ¿A qué hora?
+12/8/26, 12:44 - Nicolás: Diego?
+12/8/26, 17:30 - Diego Camioneta: Se complicó con la tía, sigue internada. Quedate tranquilo que la camioneta es tuya
+14/8/26, 19:02 - Nicolás: Necesito una fecha o que me devuelvas la plata
+14/8/26, 22:16 - Diego Camioneta: Te devuelvo todo el lunes si querés. Pero es una lástima, ya está reservada para vos
+17/8/26, 18:00 - Nicolás: Hoy es lunes. ¿Me devolvés?
+17/8/26, 18:01 - Nicolás: Diego?
+17/8/26, 20:43 - Diego Camioneta: Se eliminó este mensaje
+18/8/26, 08:15 - Nicolás: Si no me devolvés hoy te denuncio
+18/8/26, 12:30 - Nicolás: Diego, contestame</div>
+<p class="chico" style="margin-top:3mm">Nota de la auxiliar fiscal: en el celular exhibido por el denunciante, los dos últimos mensajes figuran enviados y no entregados. La foto del 25/7/26 a las 10:44 muestra el frente de una cédula de identificación del automotor dominio AD 512 XK a nombre de Quiroga, Silvia Inés.</p>
+</div>
+
+<!-- COMPROBANTES -->
+<div class="pieza">
+<div class="membrete"><span>Documental aportada por el denunciante · c)</span><span>Legajo 4127/2026</span></div>
+<p class="chico">Comprobantes de transferencia descargados de la banca por internet del Banco del Jardín. Se transcriben.</p>
+<div class="comprobante">
+  <h4>Comprobante de transferencia</h4>
+  <table>
+    <tr><td>Fecha y hora</td><td>04/08/2026 14:12:37</td></tr>
+    <tr><td>Importe</td><td><b>$10.000.000,00</b></td></tr>
+    <tr><td>Cuenta de origen</td><td>CA $ 0415-0028731/6 · Herrera, Nicolás Andrés</td></tr>
+    <tr><td>Destinatario</td><td>Ledesma, Diego Martín · CUIL 20-26715330-4</td></tr>
+    <tr><td>CBU destino</td><td>3220001805000041273916 · Banco Aconquija S.A.</td></tr>
+    <tr><td>Concepto</td><td>Varios</td></tr>
+    <tr><td>Referencia</td><td>Seña Hilux</td></tr>
+    <tr><td>N.º de operación</td><td>88413029571</td></tr>
+  </table>
+</div>
+<div class="comprobante">
+  <h4>Comprobante de transferencia</h4>
+  <table>
+    <tr><td>Fecha y hora</td><td>05/08/2026 09:47:05</td></tr>
+    <tr><td>Importe</td><td><b>$8.000.000,00</b></td></tr>
+    <tr><td>Cuenta de origen</td><td>CA $ 0415-0028731/6 · Herrera, Nicolás Andrés</td></tr>
+    <tr><td>Destinatario</td><td>Ledesma, Diego Martín · CUIL 20-26715330-4</td></tr>
+    <tr><td>CBU destino</td><td>3220001805000041273916 · Banco Aconquija S.A.</td></tr>
+    <tr><td>Concepto</td><td>Varios</td></tr>
+    <tr><td>Referencia</td><td>Resto seña</td></tr>
+    <tr><td>N.º de operación</td><td>88413177204</td></tr>
+  </table>
+</div>
+<div class="comprobante">
+  <h4>Informe de dominio · consulta web</h4>
+  <table>
+    <tr><td>Fecha de consulta</td><td>19/08/2026 21:40</td></tr>
+    <tr><td>Dominio</td><td>AD 512 XK</td></tr>
+    <tr><td>Vehículo</td><td>Toyota Hilux 4x4 DC SRV 2.8 TDI · 2019</td></tr>
+    <tr><td>Titular</td><td>Quiroga, Silvia Inés (100 %)</td></tr>
+    <tr><td>Radicación</td><td>Registro Seccional Tafí Viejo</td></tr>
+    <tr><td>Gravámenes</td><td>No registra</td></tr>
+  </table>
+</div>
+</div>
+
+<!-- DECRETO DE APERTURA -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Decreto de apertura de la investigación preparatoria</div>
+<p>San Miguel de Tucumán, 27 de agosto de 2026.</p>
+<p><b>Y VISTOS:</b> la denuncia de Nicolás Andrés Herrera y su ampliación, con la documental acompañada.</p>
+<p><b>Y CONSIDERANDO:</b> que existen elementos suficientes para disponer la apertura de la investigación preparatoria, conforme al art. 157 del Código Procesal Penal de Tucumán (Ley 8933).</p>
+<p><b>Hecho a investigar:</b> que entre el 25 de julio y el 5 de agosto de 2026, Diego Martín Ledesma habría ofrecido en venta a Nicolás Andrés Herrera una camioneta Toyota Hilux dominio AD 512 XK, de titularidad de Silvia Inés Quiroga, presentándose como autorizado por la titular, y habría obtenido de Herrera la transferencia de $18.000.000 en concepto de seña, sin entregar luego el vehículo ni restituir el dinero.</p>
+<p><b>Imputado:</b> Diego Martín Ledesma, DNI 26.715.330. <b>Agraviado:</b> Nicolás Andrés Herrera, DNI 31.482.907. <b>Calificación legal provisional:</b> estafa (art. 172 del Código Penal). <b>Fiscal a cargo:</b> Dra. Laura Inés Medina.</p>
+<p><b>RESUELVO:</b></p>
+<p>1. Disponer la apertura de la investigación preparatoria y formar el presente legajo.</p>
+<p>2. Librar oficio al Banco Aconquija S.A. para que informe la titularidad de la cuenta CBU 3220001805000041273916 y remita sus movimientos entre el 1 de julio y el 31 de agosto de 2026, con identificación de los destinatarios de las transferencias salientes.</p>
+<p>3. Librar oficio al Registro Seccional Tafí Viejo para que remita el historial de titularidad del dominio AD 512 XK, informe si se inició algún trámite de transferencia entre el 1 de julio y el 31 de agosto de 2026 e informe si el Registro atendió al público los días 7, 10 y 12 de agosto de 2026.</p>
+<p>4. Citar a prestar declaración testimonial a Matías Herrera, Walter Hugo Díaz y Silvia Inés Quiroga.</p>
+<p>5. Comunicar la apertura al imputado y hacerle saber sus derechos (art. 157, inc. 2). Informar a la víctima sus derechos (art. 83) y la facultad de constituirse en querellante particular (art. 89).</p>
+<div class="firma"><span>Dra. Laura Inés Medina · Fiscal</span></div>
+</div>
+
+<!-- INFORME REGISTRAL -->
+<div class="pieza doc">
+<div class="membrete"><span>Registro de la Propiedad Automotor · Seccional Tafí Viejo</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Contesta oficio</div>
+<p>Tafí Viejo, 9 de septiembre de 2026.</p>
+<p>Señora Fiscal: en respuesta al oficio librado en el legajo de referencia, informo:</p>
+<p><b>1. Dominio AD 512 XK.</b> Toyota Hilux 4x4 cabina doble SRV 2.8 TDI, modelo 2019, color gris plata. Inscripción inicial: 22/05/2019, a nombre de Automotores del Valle S.A. (concesionario). Segunda titularidad: Fernández, Raúl Esteban, desde el 06/09/2019. Tercera titularidad y actual: <b>Quiroga, Silvia Inés</b>, DNI 14.208.671, desde el <b>14/03/2021</b>, por compraventa.</p>
+<p><b>2. Trámites.</b> Entre el 01/07/2026 y el 31/08/2026 no se registran solicitudes de transferencia (Solicitud Tipo 08) presentadas ni certificadas, ni pedidos de turno, ni otros trámites sobre el dominio. No registra denuncia de venta, prendas, embargos ni inhibiciones.</p>
+<p><b>3. Atención al público.</b> Este Registro atendió al público en su horario habitual, de 8 a 13 horas, los días 7, 10 y 12 de agosto de 2026. No hubo medidas de fuerza en esas fechas.</p>
+<p>Saludo a usted atentamente.</p>
+<div class="firma"><span>Encargada titular del Registro</span></div>
+</div>
+
+<!-- INFORME BANCARIO -->
+<div class="pieza">
+<div class="membrete"><span>Banco Aconquija S.A. · Gerencia de Oficios Judiciales</span><span>Legajo 4127/2026</span></div>
+<div class="doc">
+<div class="titulo-pieza">Contesta oficio</div>
+<p>San Miguel de Tucumán, 15 de septiembre de 2026.</p>
+<p>Señora Fiscal: informamos que la cuenta CBU 3220001805000041273916 es una caja de ahorro en pesos, N.º 1805-4127391/6, cuyo único titular es <b>Ledesma, Diego Martín</b>, CUIL 20-26715330-4, abierta el 12/02/2022. Se detallan los movimientos del período solicitado. En julio de 2026 la cuenta solo registró débitos y créditos menores a $300.000; se transcriben los de agosto.</p>
+</div>
+<table class="mov">
+  <tr><th>Fecha</th><th>Hora</th><th>Concepto</th><th>Contraparte</th><th>Débito</th><th>Crédito</th><th>Saldo</th></tr>
+  <tr><td>31/07</td><td></td><td>Saldo inicial</td><td></td><td class="num"></td><td class="num"></td><td class="num">214.330,15</td></tr>
+  <tr><td>04/08</td><td>14:12</td><td>Transferencia recibida</td><td>Herrera, Nicolás Andrés · Banco del Jardín</td><td class="num"></td><td class="num">10.000.000,00</td><td class="num">10.214.330,15</td></tr>
+  <tr><td>05/08</td><td>09:47</td><td>Transferencia recibida</td><td>Herrera, Nicolás Andrés · Banco del Jardín</td><td class="num"></td><td class="num">8.000.000,00</td><td class="num">18.214.330,15</td></tr>
+  <tr><td>05/08</td><td>11:32</td><td>Transferencia enviada</td><td>Sosa, Brenda Soledad · CVU Billetera Cerro</td><td class="num">12.000.000,00</td><td class="num"></td><td class="num">6.214.330,15</td></tr>
+  <tr><td>05/08</td><td>12:05</td><td>Extracción por caja · Suc. Yerba Buena</td><td></td><td class="num">1.500.000,00</td><td class="num"></td><td class="num">4.714.330,15</td></tr>
+  <tr><td>06/08</td><td>10:18</td><td>Transferencia enviada</td><td>Ledesma, Diego Martín · CVU Billetera Cerro</td><td class="num">3.000.000,00</td><td class="num"></td><td class="num">1.714.330,15</td></tr>
+  <tr><td>06/08</td><td>19:40</td><td>Extracción por cajero automático</td><td></td><td class="num">400.000,00</td><td class="num"></td><td class="num">1.314.330,15</td></tr>
+  <tr><td>07/08</td><td>08:55</td><td>Extracción por cajero automático</td><td></td><td class="num">400.000,00</td><td class="num"></td><td class="num">914.330,15</td></tr>
+  <tr><td>10/08</td><td>—</td><td>Pago de tarjeta de crédito</td><td></td><td class="num">312.000,00</td><td class="num"></td><td class="num">602.330,15</td></tr>
+  <tr><td>31/08</td><td></td><td>Saldo final</td><td></td><td class="num"></td><td class="num"></td><td class="num">602.330,15</td></tr>
+</table>
+<div class="doc">
+<p>La transferencia del 05/08 a las 11:32 se cursó con la referencia «Devolución préstamo». La del 06/08 a las 10:18, con la referencia «Varios». No hay otras cuentas a nombre del titular en esta entidad.</p>
+<div class="firma"><span>Gerencia de Oficios Judiciales</span></div>
+<p style="margin-top:8mm">San Miguel de Tucumán, 15 de septiembre de 2026. Agréguese. Atento a lo informado, cítese a prestar declaración testimonial a Brenda Soledad Sosa. <i>Dra. Laura Inés Medina, Fiscal.</i></p>
+</div>
+</div>
+
+<!-- TESTIMONIAL MATÍAS -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Declaración testimonial · Matías Herrera</div>
+<p>En San Miguel de Tucumán, a los diez días del mes de septiembre de dos mil veintiséis, comparece <b>Matías Ezequiel Herrera</b>, de 33 años, técnico electricista, DNI 34.906.215, domiciliado en Yerba Buena. Hermano del denunciante. Prestado juramento de decir verdad, y preguntado por lo que sabe del hecho, dice:</p>
+<p>Que acompañó a su hermano Nicolás a ver la camioneta. Que fue <b>el domingo 2 de agosto, a la tarde</b>, en un taller sobre avenida Aconquija. Que los atendió un tal Diego, de unos cuarenta años, que les dijo que era de la tía, que estaba impecable y que tenía todos los services hechos en la concesionaria. Que la camioneta era gris. Que dieron una vuelta de unos diez minutos y anduvo bien.</p>
+<p>Que Diego les mostró la cédula verde, en papel, a nombre de una señora Quiroga, y que dijo que era la tía. Que en el taller había un señor mayor trabajando en otro auto, que Diego saludó, pero que no se acercó.</p>
+<p>Que después su hermano le contó que había mandado la plata. Que él le dijo que era mucha plata de seña, pero que Nicolás tenía miedo de perderla por el comprador de Salta.</p>
+<p>Preguntado si conocía a Diego de antes, dice que no. Preguntado si podría reconocerlo, dice que sí. Que es todo cuanto sabe. Leída que le fue, la ratifica y firma.</p>
+<div class="firma"><span>Matías Ezequiel Herrera</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- TESTIMONIAL DÍAZ -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Declaración testimonial · Walter Díaz</div>
+<p>En San Miguel de Tucumán, a los dieciséis días del mes de septiembre de dos mil veintiséis, comparece <b>Walter Hugo Díaz</b>, de 52 años, mecánico, DNI 22.381.940, titular del taller mecánico de avenida Aconquija 2950, Yerba Buena. Prestado juramento de decir verdad, dice:</p>
+<p>Que la camioneta Hilux de la señora Silvia Quiroga entró a su taller el <b>18 de julio</b> para cambiar los inyectores y que ella la retiró el <b>viernes 14 de agosto</b>, cuando pagó el arreglo. Que es clienta de hace años; antes llevaba la camioneta el marido, que falleció.</p>
+<p>Que a Diego Ledesma lo conoce desde hace un año más o menos. Que no es empleado; le hace trámites de gestoría a los clientes del taller que compran o venden autos, y por eso anda seguido por ahí. Que las llaves de los vehículos quedan colgadas en la oficina.</p>
+<p>Que el <b>sábado 1 de agosto</b>, cerca de las cinco de la tarde, él estaba en el taller terminando un trabajo, porque los sábados cierra a la una pero ese día se quedó. Que llegó Diego con dos muchachos jóvenes, que parecían hermanos, y le dijo que uno era un mecánico amigo que quería escuchar cómo había quedado el motor después del cambio de inyectores. Que sacaron la camioneta y la trajeron a los quince minutos. Que no le pareció raro porque Diego ya había movido autos de clientes otras veces.</p>
+<p>Que nunca autorizó a nadie a vender la camioneta y que la señora Quiroga nunca le dijo que la quisiera vender. Preguntado si conoce a una persona llamada Facundo vinculada a la señora Quiroga, dice que no, que a la camioneta la llevaba y la retiraba ella, y que nunca vio a ningún sobrino. Preguntado si Ledesma le debe dinero, dice que no.</p>
+<p>Que es todo cuanto sabe. Leída que le fue, la ratifica y firma.</p>
+<div class="firma"><span>Walter Hugo Díaz</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- TESTIMONIAL QUIROGA -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Declaración testimonial · Silvia Quiroga</div>
+<p>En San Miguel de Tucumán, a los diecisiete días del mes de septiembre de dos mil veintiséis, comparece <b>Silvia Inés Quiroga</b>, de 61 años, docente jubilada, DNI 14.208.671, domiciliada en Tafí Viejo. Prestado juramento de decir verdad, dice:</p>
+<p>Que es la dueña de la camioneta Hilux dominio AD 512 XK, que compró en 2021. Que la manejaba su marido, que falleció en 2024; que ella sí maneja, aunque poco, y la usa para ir al campo de su hermano. Que nunca la puso en venta ni le pidió a nadie que la vendiera.</p>
+<p>Que la dejó en el taller de Walter Díaz el 18 de julio por los inyectores y la retiró el 14 de agosto. Que la cédula verde siempre la tuvo ella en la guantera, y que cuando dejó la camioneta en el taller los papeles quedaron adentro.</p>
+<p>Que a Diego Ledesma lo vio dos o tres veces en el taller, que una vez le ofreció hacerle un trámite. Que <b>no es su sobrino</b> ni tiene parentesco con ella. Que sus sobrinos son Ramiro y Lucas, hijos de su hermano, y que <b>no tiene ningún sobrino ni pariente llamado Facundo</b>.</p>
+<p>Que <b>no estuvo internada en agosto</b>; que estuvo en su casa todo el mes, salvo un viaje al campo de su hermano el fin de semana del 22. Que el 20 de agosto se presentó en su casa un muchacho, Nicolás, preguntando si ella vendía la camioneta, y que ahí se enteró de todo.</p>
+<p>Que es todo cuanto sabe. Leída que le fue, la ratifica y firma. Se deja constancia de que la declaración fue registrada en audio.</p>
+<div class="firma"><span>Silvia Inés Quiroga</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- TESTIMONIAL SOSA -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Declaración testimonial · Brenda Sosa</div>
+<p>En San Miguel de Tucumán, al primer día del mes de octubre de dos mil veintiséis, comparece <b>Brenda Soledad Sosa</b>, de 29 años, comerciante, DNI 40.117.582, domiciliada en San Miguel de Tucumán. Prestado juramento de decir verdad, y preguntada por las generales de la ley, dice que conoce al imputado y que no tiene interés en el proceso. Preguntada por la transferencia de doce millones de pesos que recibió el 5 de agosto, dice:</p>
+<p>Que conoce a Diego Ledesma desde 2024 porque le vendió un auto. Que en <b>noviembre de 2025 le prestó doce millones de pesos</b>, de la venta de su auto, porque él le dijo que tenía un negocio de compra y venta de autos y que se los devolvía con ganancia. Que firmaron un reconocimiento de deuda el <b>10 de noviembre de 2025</b>, que acompaña en copia. Que él tenía que devolverle la plata antes del 30 de junio y no lo hizo. Que le reclamó muchas veces.</p>
+<p>Que el 5 de agosto Diego le transfirió los doce millones juntos y le dijo que «había cerrado una venta». Que ella no sabía de dónde venía la plata.</p>
+<p>Preguntada si conoce a alguien llamado Facundo vinculado a Ledesma o a la camioneta, dice que no. Preguntada por su pareja, dice que se llama <b>Leandro Ojeda</b> y que no conoce a Ledesma. Que nunca le pasó dinero a nadie por cuenta de Ledesma; que la plata la usó para comprar mercadería.</p>
+<p>Que es todo cuanto sabe. Leída que le fue, la ratifica y firma. Se deja constancia de que la declaración fue registrada en audio.</p>
+<div class="firma"><span>Brenda Soledad Sosa</span><span>Auxiliar fiscal</span></div>
+</div>
+
+<!-- RECONOCIMIENTO DE DEUDA -->
+<div class="pieza doc">
+<div class="membrete"><span>Documental aportada por la testigo Sosa</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Reconocimiento de deuda</div>
+<p>En San Miguel de Tucumán, a los 10 días del mes de noviembre de 2025, yo, <b>Diego Martín Ledesma</b>, DNI 26.715.330, reconozco adeudar a <b>Brenda Soledad Sosa</b>, DNI 40.117.582, la suma de <b>pesos doce millones ($12.000.000)</b>, que recibí en este acto en efectivo en concepto de préstamo, y me comprometo a devolverla en un solo pago antes del <b>30 de junio de 2026</b>, con más una suma de pesos un millón quinientos mil ($1.500.000) en concepto de interés.</p>
+<p>En caso de incumplimiento, la deuda se considerará exigible en su totalidad sin necesidad de interpelación previa.</p>
+<p>Se firman dos ejemplares de un mismo tenor.</p>
+<div class="firma"><span>Diego Martín Ledesma</span><span>Brenda Soledad Sosa</span></div>
+<p class="chico" style="margin-top:8mm">Copia simple. La firma no está certificada.</p>
+</div>
+
+<!-- DECLARACIÓN DEL IMPUTADO -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Declaración del imputado</div>
+<p>En San Miguel de Tucumán, a los ocho días del mes de octubre de dos mil veintiséis, comparece <b>Diego Martín Ledesma</b>, de 41 años, gestor automotor no matriculado, DNI 26.715.330, domiciliado en San Miguel de Tucumán, asistido por su defensor particular, Dr. Pablo Romano. Se le hace saber el hecho que se le atribuye, la prueba reunida y su derecho a abstenerse de declarar sin que ello implique presunción en su contra. Previa entrevista con su defensor, manifiesta que va a declarar y que no va a responder preguntas de la fiscalía. Dice:</p>
+<p>Que es inocente. Que él solo fue <b>intermediario</b>. Que en julio se le presentó en el taller de Walter un muchacho llamado <b>Facundo</b>, que le dijo que era sobrino de la señora Quiroga y que la tía quería vender la camioneta rápido porque necesitaba la plata. Que Facundo le pidió que la publicara porque él tenía experiencia y que le iba a dar una comisión.</p>
+<p>Que él <b>nunca dijo que la camioneta era de su tía</b>; que a Nicolás le dijo que era «de una familia conocida». Que si en algún mensaje escribió «mi tía» fue por decir, porque Facundo le decía «la tía» y él lo repitió.</p>
+<p>Que mostró la camioneta con permiso de Facundo, y que Walter sabía que la estaba mostrando para la venta.</p>
+<p>Que de los dieciocho millones que recibió no se quedó nada, salvo quinientos mil pesos de comisión. Que el mismo <b>5 de agosto</b> le transfirió doce millones a la cuenta que le indicó Facundo, que era la de su pareja, Brenda Sosa, y que los <b>otros seis millones se los dio en efectivo esa misma tarde</b>, en un bar de calle 25 de Mayo. Que no tiene recibo porque confiaba en él.</p>
+<p>Que después Facundo dejó de contestarle y que por eso le fue dando excusas a Nicolás, porque no sabía qué decirle. Que lo de la internación de la tía se lo dijo Facundo. Que no tiene el número de Facundo porque lo borró cuando cambió de celular. Que está dispuesto a devolver su comisión.</p>
+<p>Que es todo cuanto quiere manifestar. Leída que le fue, la ratifica y firma junto a su defensor.</p>
+<div class="firma"><span>Diego Martín Ledesma</span><span>Dr. Pablo Romano · Defensor</span></div>
+</div>
+
+<!-- DECRETO FINAL -->
+<div class="pieza doc">
+<div class="membrete"><span>Unidad Fiscal de Estafas y Defraudaciones</span><span>Legajo 4127/2026</span></div>
+<div class="titulo-pieza">Decreto</div>
+<p>San Miguel de Tucumán, 20 de octubre de 2026.</p>
+<p>Visto el estado del presente legajo, y considerando la prueba reunida hasta aquí,</p>
+<p><b>DISPONGO:</b></p>
+<p>1. Solicitar al juez de garantías la fijación de audiencia para formalizar la investigación preparatoria respecto de Diego Martín Ledesma, por el hecho descripto en el decreto de apertura, calificado provisionalmente como estafa (art. 172 del Código Penal), en los términos del art. 158 del Código Procesal Penal.</p>
+<p>2. Librar oficio a Billetera Cerro S.A. para que informe los movimientos del CVU a nombre de Diego Martín Ledesma entre el 1 de agosto y el 30 de septiembre de 2026.</p>
+<p>3. Hacer saber a la víctima la fecha de la audiencia, una vez fijada. Se deja constancia de que, a la fecha, Nicolás Andrés Herrera no se ha constituido en querellante particular.</p>
+<div class="firma"><span>Dra. Laura Inés Medina · Fiscal</span></div>
+<p class="chico" style="margin-top:14mm; text-align:center">Fin de la versión condensada del legajo.</p>
+</div>
+
+</body>
+</html>
