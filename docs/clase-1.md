@@ -58,7 +58,8 @@ En `docs/materiales/clase-1/` (HTML con la marca del estudio y PDF generado con 
   B $8.683.411,92; C $50.495.397,26). Adjuntos de «Presentación: del chat al agente»; la calculadora se sirve como
   descarga, no en línea. La consigna 08 tiene los tres casos.
 - Pasos 3 a 6 del Encuentro 1 con su pedido cargado («Armalo con COTIO»).
-- `respaldos-pedidos.pdf` (solo docente, no subido): respuestas de Claude del 17/12/2026 a los pedidos 1 a 3 de Mariana
-  y 1 y 2 de Nicolás, con citas textuales de las fojas 10 y 16 cotejadas contra el legajo.
+- `respaldos-pedidos.pdf` (solo docente, no subido, 18 páginas): salidas reales de Claude (Opus 5.5) del 17/12/2026 a
+  los pedidos 1 a 3 de Mariana y 1 y 2 de Nicolás. Cada pedido corrió en un contexto nuevo con su adjunto, sin
+  internet; texto sin editar (los .md originales en `respaldos/`). Las citas de artículos no están controladas.
 - Adhesión de Tucumán a la Ley 22.172: Ley provincial 5191 (listados del Colegio de Escribanos y del Poder Judicial de
   Santiago del Estero). Liquidaciones de referencia recalculadas por separado con fracciones exactas: coinciden al centavo.
