@@ -2,10 +2,14 @@
 // justa, la guía del estudio y «Lo hice» para que el docente vea cuántos van. Cada alumno elige su IA
 // (queda guardada en el navegador) y esa aparece primero. Lo usan el aula, la página del QR y el modo clase.
 
-import { useEffect, useState } from 'react';
-import { BookOpen, Check, CheckCircle2, ChevronDown, Copy, ExternalLink, Loader2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { BookOpen, Wand2, Check, CheckCircle2, ChevronDown, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/util';
+
+// El armador se carga recién cuando alguien lo abre.
+const ArmadorCotio = lazy(() => import('@/components/cotio').then((m) => ({ default: m.ArmadorCotio })));
+const esCotio = (pedido: string) => (pedido.match(/^(contexto|objeto|tarea|input|output)\s*:/gim) ?? []).length >= 3;
 
 export type IAEnlace = 'claude' | 'chatgpt' | 'gemini' | 'otro';
 export interface EnlacePaso { ia: IAEnlace; texto: string; url: string }
@@ -124,6 +128,20 @@ function BotonIA({ enlace, pedido, chico }: { enlace: EnlacePaso; pedido: string
   );
 }
 
+/** Abre el armador COTIO con el pedido del paso, para que cada uno lo adapte a su caso. */
+function ArmarCotio({ pedido }: { pedido: string }) {
+  const [abierto, setAbierto] = useState(false);
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)}
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-accent/50 px-4 py-2 text-sm font-black text-accent transition-colors hover:bg-accent/10">
+        <Wand2 className="h-4 w-4" /> Armalo con COTIO, a tu manera
+      </button>
+    );
+  }
+  return <Suspense fallback={<Loader2 className="h-5 w-5 animate-spin text-accent" />}><ArmadorCotio inicial={pedido} /></Suspense>;
+}
+
 export interface MarcarPaso { hecho: boolean; alMarcar: (hecho: boolean) => Promise<void> | void }
 
 function LoHice({ hecho, alMarcar }: MarcarPaso) {
@@ -158,6 +176,7 @@ export function CuerpoPaso({ paso, marcar }: { paso: Paso; marcar?: MarcarPaso }
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/90">{paso.pedido}</p>
         </div>
       )}
+      {esCotio(paso.pedido) && <ArmarCotio pedido={paso.pedido} />}
       {paso.enlaces.length > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">

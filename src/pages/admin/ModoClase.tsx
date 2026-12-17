@@ -10,6 +10,7 @@ import { api, mensajeDe } from '@/lib/api';
 import { Aviso, Cargando } from '@/components/ui';
 import { cn } from '@/lib/util';
 import { horario } from '@/components/vivo';
+import { Nube } from '@/components/nube';
 import { CuerpoPaso, NOMBRE_IA, type EnlacePaso, type IAEnlace, type Paso } from '@/components/pasos';
 
 interface Alumno { id: string; nombre: string; apellido: string; origen: 'qr' | 'manual' | null; presente_desde: string | null }
@@ -177,6 +178,7 @@ function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, recursos, co
   const [panel, setPanel] = useState(false);
   const [herramienta, setHerramienta] = useState<'foco' | 'resaltador' | null>(null);
   const [respuestas, setRespuestas] = useState(false);
+  const [elegida, setElegida] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(0);
   const estado = useRef({ panel, herramienta, respuestas });
   estado.current = { panel, herramienta, respuestas };
@@ -203,7 +205,7 @@ function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, recursos, co
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, [alCerrar]);
-  const consigna = consignas.find((c) => c.abierta) ?? consignas[0] ?? null;
+  const consigna = consignas.find((c) => c.id === elegida) ?? consignas.find((c) => c.abierta) ?? consignas[0] ?? null;
 
   // En un portal: dentro de la página quedaría debajo del menú flotante.
   return createPortal(
@@ -241,13 +243,13 @@ function Proyeccion({ pasos, actual, presentes, codigo, enlace, qr, recursos, co
         </p>
         <p className="ml-auto hidden text-xs text-black/40 md:block">← → paso · M recursos · F foco · R resaltar · Esc salir</p>
       </div>
-      {respuestas && consigna && <RespuestasGrandes c={consigna} alCerrar={() => setRespuestas(false)} />}
+      {respuestas && consigna && <RespuestasGrandes key={consigna.id} c={consigna} consignas={consignas} alCerrar={() => setRespuestas(false)} />}
       {herramienta === 'resaltador' && <Resaltador borrar={borrar} />}
       {herramienta === 'foco' && <Foco />}
       {panel && (
-        <PanelM recursos={recursos} consigna={consigna} herramienta={herramienta} respuestas={respuestas}
+        <PanelM recursos={recursos} consignas={consignas} consigna={consigna} herramienta={herramienta} respuestas={respuestas}
           alHerramienta={(h) => setHerramienta((actual) => (actual === h ? null : h))}
-          alRespuestas={() => setRespuestas((v) => !v)} alBorrar={() => setBorrar((n) => n + 1)} alCerrar={() => setPanel(false)} />
+          alRespuestas={(id) => { if (id === consigna?.id && respuestas) setRespuestas(false); else { setElegida(id); setRespuestas(true); } }} alBorrar={() => setBorrar((n) => n + 1)} alCerrar={() => setPanel(false)} />
       )}
     </div>,
     document.body,
@@ -258,9 +260,9 @@ const urlArchivo = (r: Recurso, ver = false) => `/api/archivos/${r.id}${ver ? '?
 const sinExtension = (nombre: string) => nombre.replace(/\.[a-z0-9]{2,4}$/i, '');
 
 /** Panel de la «M»: lo que se puede mostrar en la proyección sin salir de ella. */
-function PanelM({ recursos, consigna, herramienta, respuestas, alHerramienta, alRespuestas, alBorrar, alCerrar }: {
-  recursos: Recurso[]; consigna: Consigna | null; herramienta: 'foco' | 'resaltador' | null; respuestas: boolean;
-  alHerramienta: (h: 'foco' | 'resaltador') => void; alRespuestas: () => void; alBorrar: () => void; alCerrar: () => void;
+function PanelM({ recursos, consignas, consigna, herramienta, respuestas, alHerramienta, alRespuestas, alBorrar, alCerrar }: {
+  recursos: Recurso[]; consignas: Consigna[]; consigna: Consigna | null; herramienta: 'foco' | 'resaltador' | null; respuestas: boolean;
+  alHerramienta: (h: 'foco' | 'resaltador') => void; alRespuestas: (id: string) => void; alBorrar: () => void; alCerrar: () => void;
 }) {
   const audios = recursos.filter((r) => r.mime.startsWith('audio/'));
   const otros = recursos.filter((r) => !r.mime.startsWith('audio/'));
@@ -278,10 +280,16 @@ function PanelM({ recursos, consigna, herramienta, respuestas, alHerramienta, al
           <button className={boton(herramienta === 'resaltador')} onClick={() => alHerramienta('resaltador')}><Highlighter className="h-4 w-4" /> Resaltar <kbd className="ml-auto text-xs opacity-60">R</kbd></button>
           {herramienta === 'resaltador' && <button className={cn(boton(false), 'col-span-2')} onClick={alBorrar}><Eraser className="h-4 w-4" /> Borrar lo resaltado <kbd className="ml-auto text-xs opacity-60">C</kbd></button>}
         </div>
-        {consigna && (
-          <button className={cn(boton(respuestas), 'w-full')} onClick={alRespuestas}>
-            <BarChart3 className="h-4 w-4 shrink-0" /> <span className="truncate">Respuestas: {consigna.enunciado}</span> <kbd className="ml-auto text-xs opacity-60">V</kbd>
-          </button>
+        {consignas.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-black uppercase tracking-widest text-white/50">Respuestas · V</p>
+            {[...consignas].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => (
+              <button key={c.id} className={cn(boton(respuestas && consigna?.id === c.id), 'w-full text-left')} onClick={() => alRespuestas(c.id)}>
+                <BarChart3 className="h-4 w-4 shrink-0" /> <span className="min-w-0 flex-1 truncate">{c.enunciado}</span>
+                <span className="shrink-0 text-xs opacity-70">{c.abierta ? '● ' : ''}{c.respuestas.length}</span>
+              </button>
+            ))}
+          </div>
         )}
         {audios.length > 0 && (
           <div className="space-y-3">
@@ -369,27 +377,81 @@ function Resaltador({ borrar }: { borrar: number }) {
   );
 }
 
-/** Las respuestas de la consigna, en grande, encima del paso. */
-function RespuestasGrandes({ c, alCerrar }: { c: Consigna; alCerrar: () => void }) {
+/** Votación anterior con las mismas opciones: la de «antes» cuando se repite una votación después del análisis. */
+function votacionAnterior(c: Consigna, consignas: Consigna[]) {
+  if (c.tipo !== 'opcion') return null;
+  const clave = JSON.stringify(c.opciones);
+  return consignas
+    .filter((o) => o.id !== c.id && o.tipo === 'opcion' && JSON.stringify(o.opciones) === clave && o.created_at < c.created_at)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+}
+
+const porcentajes = (c: Consigna) => {
   const total = c.respuestas.length;
+  return c.opciones.map((_, i) => (total ? Math.round((c.respuestas.filter((r) => r.opcion === i).length / total) * 100) : 0));
+};
+
+/** Las respuestas de la consigna, en grande, encima del paso: nube, tarjetas, barras o antes y después. */
+function RespuestasGrandes({ c, consignas, alCerrar }: { c: Consigna; consignas: Consigna[]; alCerrar: () => void }) {
+  const total = c.respuestas.length;
+  const textos = c.respuestas.map((r) => r.texto).filter((t) => t.trim());
+  const cortas = textos.length > 0 && textos.filter((t) => t.trim().split(/\s+/).length <= 4).length >= textos.length * 0.6;
+  const [vista, setVista] = useState<'nube' | 'tarjetas'>(cortas ? 'nube' : 'tarjetas');
+  const antes = votacionAnterior(c, consignas);
+  const pAntes = antes ? porcentajes(antes) : null;
+  const pAhora = porcentajes(c);
+  useEffect(() => {
+    if (c.tipo !== 'texto') return;
+    const alTeclear = (ev: KeyboardEvent) => { if (ev.key.toLowerCase() === 'n') setVista((v) => (v === 'nube' ? 'tarjetas' : 'nube')); };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [c.tipo]);
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-white px-6 py-10 md:px-16 animate-fade-in">
-      <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto">
-        <p className="text-sm font-black uppercase tracking-widest text-[#4c93b5]">{c.abierta ? 'En vivo' : 'Consigna cerrada'} · {total} {total === 1 ? 'respuesta' : 'respuestas'}</p>
+      <div className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#4c93b5]">
+            {c.abierta && <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#66b0cc] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#4c93b5]" /></span>}
+            {c.abierta ? 'En vivo' : 'Consigna cerrada'} · {total} {total === 1 ? 'respuesta' : 'respuestas'}
+          </p>
+          {c.tipo === 'texto' && total > 0 && (
+            <div className="flex rounded-xl bg-[#f5f8fa] p-1 text-sm font-bold">
+              {(['nube', 'tarjetas'] as const).map((v) => (
+                <button key={v} onClick={() => setVista(v)} className={cn('rounded-lg px-3 py-1.5 transition', vista === v ? 'bg-[#01101E] text-white' : 'text-black/50 hover:text-black')}>
+                  {v === 'nube' ? 'Nube' : 'Respuestas'}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <h2 className="mt-3 text-3xl font-black leading-tight md:text-5xl">{c.enunciado}</h2>
         {c.tipo === 'opcion' ? (
-          <div className="mt-10 space-y-6">
+          <div className="mt-10 space-y-7">
+            {antes && pAntes && (
+              <div className="flex flex-wrap items-center gap-5 text-sm font-bold text-black/60">
+                <span className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-[#c9d9e4]" /> Antes · {antes.respuestas.length} votos</span>
+                <span className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-[#01101E]" /> Después · {total} votos</span>
+              </div>
+            )}
             {c.opciones.map((o, i) => {
-              const n = c.respuestas.filter((r) => r.opcion === i).length;
-              const pct = total ? Math.round((n / total) * 100) : 0;
+              const delta = pAntes ? pAhora[i] - pAntes[i] : 0;
               return (
                 <div key={i}>
-                  <div className="flex justify-between gap-4 text-xl font-bold md:text-2xl"><span>{String.fromCharCode(65 + i)}. {o}</span><span className="text-black/50">{pct}%</span></div>
-                  <div className="mt-2 h-5 overflow-hidden rounded-full bg-[#c9d9e4]/50"><div className="h-full rounded-full bg-[#01101E] transition-all duration-700" style={{ width: `${pct}%` }} /></div>
+                  <div className="flex items-baseline justify-between gap-4 text-xl font-bold md:text-2xl">
+                    <span>{String.fromCharCode(65 + i)}. {o}</span>
+                    <span className="flex items-baseline gap-3">
+                      {pAntes && delta !== 0 && <span className={cn('text-base font-black', delta > 0 ? 'text-[#4c93b5]' : 'text-black/40')}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta)} pts</span>}
+                      <span className="text-black/50">{pAhora[i]}%</span>
+                    </span>
+                  </div>
+                  {pAntes && <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#f5f8fa]"><div className="h-full rounded-full bg-[#c9d9e4] transition-all duration-700" style={{ width: `${pAntes[i]}%` }} /></div>}
+                  <div className={cn('overflow-hidden rounded-full bg-[#c9d9e4]/40', pAntes ? 'mt-1.5 h-5' : 'mt-2 h-5')}><div className="h-full rounded-full bg-[#01101E] transition-all duration-700" style={{ width: `${pAhora[i]}%` }} /></div>
                 </div>
               );
             })}
           </div>
+        ) : vista === 'nube' ? (
+          <div className="mt-6"><Nube respuestas={textos} /></div>
         ) : (
           <div className="mt-10 columns-1 gap-4 md:columns-2 xl:columns-3">
             {c.respuestas.map((r, i) => (
@@ -402,6 +464,7 @@ function RespuestasGrandes({ c, alCerrar }: { c: Consigna; alCerrar: () => void 
           </div>
         )}
       </div>
+      <p className="mx-auto mt-4 w-full max-w-6xl text-xs text-black/40">{c.tipo === 'texto' ? 'N cambia entre nube y respuestas · ' : ''}V o Esc vuelve al paso</p>
       <button className="absolute right-6 top-6 rounded-lg p-2 hover:bg-black/5" onClick={alCerrar} aria-label="Volver al paso"><X className="h-6 w-6" /></button>
     </div>
   );
