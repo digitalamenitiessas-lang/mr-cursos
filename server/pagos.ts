@@ -155,7 +155,7 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   await controlarCupo(curso.id);
 
   // Código de beca: el monto sale de la tabla, nunca del navegador.
-  let beca: { codigo: string; porcentaje: number; monto_ars_centavos: number } | null = null;
+  let beca: { codigo: string; porcentaje: number; monto_ars_centavos: number; compartido: boolean } | null = null;
   if (d.beca) {
     beca = await reservarBeca(d.beca, curso.id, c.usuario.id);
     if (beca.porcentaje === 100) {
@@ -207,7 +207,7 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
     const pref = await mp('/checkout/preferences', {
       method: 'POST',
       body: JSON.stringify({
-        items: [{ id: curso.slug, title: beca ? `${curso.titulo} (beca ${beca.porcentaje} %)` : curso.titulo, quantity: 1, unit_price: monto / 100, currency_id: 'ARS' }],
+        items: [{ id: curso.slug, title: beca ? `${curso.titulo} (${beca.compartido ? 'precio especial' : `beca ${beca.porcentaje} %`})` : curso.titulo, quantity: 1, unit_price: monto / 100, currency_id: 'ARS' }],
         payer: { email: c.usuario.email, name: c.usuario.nombre, surname: c.usuario.apellido },
         external_reference: pago.id,
         back_urls: { success: vuelta, pending: vuelta, failure: vuelta },
@@ -229,20 +229,36 @@ ruta('POST', '/api/pagos/iniciar', { acceso: 'usuario', limite: { max: 20, venta
   return { url };
 });
 
-/** Valida el código y lo deja atado a esta cuenta (la primera que lo usa). */
+/** Valida el código. Los individuales quedan atados a la primera cuenta que los usa; los compartidos sirven para todos, una vez por cuenta. */
 async function reservarBeca(codigo: string, cursoId: string, usuarioId: string) {
   const b = await q1(
-    `update codigos_beca set usuario_id = coalesce(usuario_id, $3)
-      where codigo = $1 and curso_id = $2 and (usuario_id is null or usuario_id = $3)
-      returning codigo, porcentaje, monto_ars_centavos, usado_at, vence_at`,
+    `update codigos_beca set usuario_id = case when compartido then usuario_id else coalesce(usuario_id, $3) end
+      where codigo = $1 and curso_id = $2 and (compartido or usuario_id is null or usuario_id = $3)
+      returning codigo, porcentaje, monto_ars_centavos, usado_at, vence_at, compartido`,
     [codigo, cursoId, usuarioId],
   );
-  if (!b) throw new ErrorHttp(400, 'Ese código de beca no es válido para este curso o ya lo usó otra cuenta.');
-  if (b.vence_at && new Date(b.vence_at) <= new Date()) throw new ErrorHttp(400, 'Ese código de beca ya venció.');
+  if (!b) throw new ErrorHttp(400, 'Ese código no es válido para este curso o ya lo usó otra cuenta.');
+  if (b.vence_at && new Date(b.vence_at) <= new Date()) throw new ErrorHttp(400, 'Ese código ya venció.');
+  if (b.compartido) {
+    if (b.porcentaje === 100) throw new ErrorHttp(400, 'Ese código no es válido.');
+    return b as { codigo: string; porcentaje: number; monto_ars_centavos: number; compartido: boolean };
+  }
   const pagado = await q1(`select 1 from pagos where codigo_beca = $1 and estado = 'aprobado'`, [codigo]);
-  if (b.usado_at || pagado) throw new ErrorHttp(409, 'Ese código de beca ya se usó.');
-  return b as { codigo: string; porcentaje: number; monto_ars_centavos: number };
+  if (b.usado_at || pagado) throw new ErrorHttp(409, 'Ese código ya se usó.');
+  return b as { codigo: string; porcentaje: number; monto_ars_centavos: number; compartido: boolean };
 }
+
+// Qué da un código, para mostrarlo antes de pagar. No revela a quién se le dio.
+ruta('GET', '/api/becas/:codigo', { limite: { max: 60, ventanaSeg: 600 } }, async (c: Ctx) => {
+  const codigo = String(c.params.codigo || '').trim().toUpperCase().slice(0, 40);
+  const b = await q1(
+    `select b.porcentaje, b.monto_ars_centavos, b.compartido, b.vence_at from codigos_beca b join cursos c on c.id = b.curso_id
+      where b.codigo = $1 and c.slug = $2 and (b.vence_at is null or b.vence_at > now())`,
+    [codigo, String(c.url.searchParams.get('curso') || '')],
+  );
+  if (!b) throw new ErrorHttp(404, 'Ese código no es válido para este curso o ya venció.');
+  return { gratis: b.porcentaje === 100, monto_ars_centavos: b.monto_ars_centavos, compartido: b.compartido };
+});
 
 /** «2026-12-16T00:00:00.000-03:00»: el formato que pide Mercado Pago para los vencimientos. */
 function horaArgentina(d: Date): string {

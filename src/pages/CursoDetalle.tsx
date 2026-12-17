@@ -82,6 +82,15 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
   });
   const [codigoManual, setCodigoManual] = useState('');
   const [pideCodigo, setPideCodigo] = useState(false);
+  // Qué da el código (gratis o cuánto se paga), para mostrarlo antes de pagar.
+  const [infoBeca, setInfoBeca] = useState<{ gratis: boolean; monto_ars_centavos: number } | null>(null);
+  const [becaInvalida, setBecaInvalida] = useState<string | null>(null);
+  useEffect(() => {
+    setInfoBeca(null); setBecaInvalida(null);
+    if (!beca) return;
+    api<{ gratis: boolean; monto_ars_centavos: number }>(`/becas/${encodeURIComponent(beca)}?curso=${curso.slug}`)
+      .then(setInfoBeca).catch((e) => setBecaInvalida(mensajeDe(e)));
+  }, [beca, curso.slug]);
   function aplicarCodigo() {
     const c = codigoManual.trim().toUpperCase().slice(0, 40);
     if (!c) return;
@@ -154,20 +163,22 @@ function Compra({ curso, alInscribir }: { curso: Detalle; alInscribir: () => voi
       )}
       {beca && (
         <>
-          <Aviso tipo="info">Tu código de beca: <strong>{beca}</strong>. Con la beca completa quedás inscripto al instante; con la del 50 % pagás la mitad con Mercado Pago.</Aviso>
-          <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario btn-grande group w-full">
-            <span className="con-brillo absolute inset-0" />{ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <Award className="h-5 w-5" />} Usar mi beca
+          {becaInvalida ? <Aviso>{becaInvalida}</Aviso> : (
+            <Aviso tipo="info">Tu código: <strong>{beca}</strong>. {!infoBeca ? 'Revisando…' : infoBeca.gratis ? 'Quedás inscripto al instante, sin pagar.' : <>Pagás <strong>{ars(infoBeca.monto_ars_centavos)}</strong> con Mercado Pago y quedás inscripto.</>}</Aviso>
+          )}
+          <button onClick={() => pagar('mercadopago')} disabled={!!ocupado || !!becaInvalida} className="btn-primario btn-grande group w-full">
+            <span className="con-brillo absolute inset-0" />{ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <Award className="h-5 w-5" />} {infoBeca && !infoBeca.gratis ? `Pagar ${ars(infoBeca.monto_ars_centavos)} con Mercado Pago` : 'Usar mi beca'}
           </button>
           <button type="button" onClick={() => { try { localStorage.removeItem(claveBeca); } catch { /* nada */ } setBeca(''); setPideCodigo(true); }} className="enlace w-full text-center text-xs font-bold">Cambiar el código</button>
         </>
       )}
       {!beca && (pideCodigo ? (
         <div className="flex gap-2">
-          <input className="campo" placeholder="Código de beca" autoCapitalize="characters" value={codigoManual} onChange={(e) => setCodigoManual(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') aplicarCodigo(); }} />
+          <input className="campo" placeholder="Código" autoCapitalize="characters" value={codigoManual} onChange={(e) => setCodigoManual(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') aplicarCodigo(); }} />
           <button type="button" onClick={aplicarCodigo} className="btn-secundario shrink-0">Aplicar</button>
         </div>
       ) : (
-        <button type="button" onClick={() => setPideCodigo(true)} className="enlace w-full text-center text-sm font-bold">Tengo un código de beca</button>
+        <button type="button" onClick={() => setPideCodigo(true)} className="enlace w-full text-center text-sm font-bold">Tengo un código</button>
       ))}
       {conMp && !beca && (
         <button onClick={() => pagar('mercadopago')} disabled={!!ocupado} className="btn-primario group w-full flex-col !gap-0.5 !py-3.5">
